@@ -27,8 +27,7 @@ from api.models.iapp import (
     IAPPMechanicalTreatment,
     IAPPSurvey,
 )
-from api.models.auth import User
-from api.protocol.iapp import BIOCONTROL_ROLES
+from api.constants import BIOCONTROL_ROLES
 
 log = logging.getLogger(__name__)
 
@@ -194,7 +193,7 @@ class FilteredIappQueryset:
         "biological_dispersals",
     )
 
-    def __init__(self, filter_objects=None, user: User = None):
+    def __init__(self, filter_objects=None, user=None):
         self.filter_objects = filter_objects or [{}]
 
         self.queryset = IAPPSite.objects.all().prefetch_related(*self.PREFETCH)
