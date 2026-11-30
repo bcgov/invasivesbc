@@ -253,7 +253,7 @@ class FilteredIappQueryset:
         self.is_filtered = True
         for obj in self.filter_objects:
             if raw_ids := obj.get("ids_to_filter", None):
-                pass
+                self.queryset = self.queryset.filter(site_id__in=raw_ids)
 
             for f in obj.get("tableFilters", []):
                 # Reusable OuterRef filter expr
