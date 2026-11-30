@@ -30,7 +30,7 @@ const BugReportView = () => {
   const [reportDetails, setReportDetails] = useState<Record<string, string> | null>(null);
   const { fetchBugReportById } = useBugReportPage();
   const dispatch = useDispatch();
-  const { id: reportId } = useParams<{ id: string }>();
+  const { reportId } = useParams<{ reportId: string }>();
 
   const load = useCallback(async () => {
     if (!reportId) return;

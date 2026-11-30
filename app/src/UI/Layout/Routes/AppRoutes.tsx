@@ -51,9 +51,7 @@ const SummaryPage = React.lazy(() => import('UI/Features/SummaryPage/SummaryPage
 const LocalRecordsListRoute = () => {
   const { id } = useParams<{ id: string }>();
   if (id) {
-    return (
-      <>{id === RecordSetId.OfflineActivities ? <OfflineRecordSet setID={id} /> : <RecordSet setID={id} />}</>
-    );
+    return <>{id === RecordSetId.OfflineActivities ? <OfflineRecordSet setID={id} /> : <RecordSet setID={id} />}</>;
   }
   return null;
 };
@@ -78,10 +76,7 @@ const AppRoutes = () => {
       <Route path="/Records/LegacyForm/:id/:mode" Component={() => <Activity />}></Route>
 
       <Route path="/Records/IAPP/:id/:mode" Component={() => <IAPPRecord />} />
-      <Route
-        path="/Records/List/Local/:id"
-        Component={LocalRecordsListRoute}
-      />
+      <Route path="/Records/List/Local/:id" Component={LocalRecordsListRoute} />
 
       <Route path="/Records" Component={() => <Records />} />
 
@@ -245,7 +240,7 @@ const AppRoutes = () => {
       />
 
       <Route
-        path="/Admin/bugReports/:id"
+        path="/Admin/bugReports/:reportId"
         Component={() => (
           <Suspense fallback={<Spinner />}>
             <FeatureGated requires="BUG_REPORT">
