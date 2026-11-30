@@ -6,18 +6,30 @@ import { useEffect, useState } from 'react';
 import { getCurrentJWT } from 'state/sagas/auth/auth';
 import ErrorOccurredPage from 'UI/Features/SystemStatusPages/ErrorOccurredPage/ErrorOccurredPage';
 import NotFoundPage from '../SystemStatusPages/NotFoundPage/NotFoundPage';
-import Fieldset from 'UI/Features/Records/Activity/forms/common/Fieldset/Fieldset';
-import TextInput from 'UI/Features/Records/Activity/forms/common/TextInput/TextInput';
-import TextArea from 'UI/Features/Records/Activity/forms/common/TextArea/TextArea';
-// import IAPPSurveyTable from './IAPPSurveyTable';
+import IAPPSurveyTable from './IAPPSurveyTable';
+import { IappSiteOut } from 'api/api-schema';
 // import IAPPMechTreatmentTable from './IAPPMechTreatmentTable';
 // import IAPPChemicalTreatmentTable from './IAPPChemicalTreatmentTable';
 // import IAPPBiologicalTreatmentTable from './IAPPBiologicalTreatmentTable';
 // import IAPPBiologicalDispersalTable from './IAPPBiologicalDispersalTable';
+import './iappSummary.css';
 
+type InfoProps = {
+  term: string;
+  definition?: number | string | undefined | null;
+};
+const Info = ({ term, definition }: InfoProps) => {
+  if (!definition) return;
+  return (
+    <div className="list-item">
+      <dt>{term}</dt>
+      <dd>{definition}</dd>
+    </div>
+  );
+};
 const IAPPSummary = () => {
   const { id, mode } = useParams<{ id: string; mode: string }>();
-  const [site, setSite] = useState<Record<PropertyKey, any>>();
+  const [site, setSite] = useState<IappSiteOut>();
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<boolean>(false);
   const API_V2_BASE = useSelector((state) => state.Configuration.current.runtime.API_V2_BASE);
@@ -44,43 +56,34 @@ const IAPPSummary = () => {
   return (
     <OverlayContentWrapper>
       <div id="iapp-summary" style={{ padding: '1rem', margin: '1rem' }}>
-        <Fieldset label={`Legacy IAPP Site: ${site.site_id}`}>
-          <TextInput value={site?.date_created ?? ''} label={'Date Created'} readOnly width={'Third'} required />
-          <TextInput value={site?.paper_file_id ?? ''} label={'Paper File ID'} readOnly width={'Third'} required />
-          <TextInput value={site?.map_sheet ?? ''} label={'Mapsheet'} readOnly width={'Third'} required />
-          <TextInput value={site?.utm_zone ?? ''} label={'UTM Zone'} readOnly width={'Third'} required />
-          <TextInput value={site?.utm_easting ?? ''} label={'UTM Easting'} readOnly width={'Third'} required />
-          <TextInput value={site?.utm_northing ?? ''} label={'UTM Northing'} readOnly width={'Third'} required />
-          <TextInput value={site?.longitude ?? ''} label={'Longitude'} readOnly width={'Third'} required />
-          <TextInput value={site?.latitude ?? ''} label={'Latitude'} readOnly width={'Third'} required />
-          <TextInput value={site?.elevation ?? ''} label={'Elevation'} readOnly width={'Third'} required />
-          <TextInput value={site?.range_unit_id ?? ''} label={'Range Unit ID'} readOnly width={'Third'} required />
-          <TextInput
-            value={site?.specific_use_code ?? ''}
-            label={'Site Specific Use'}
-            readOnly
-            width={'Third'}
-            required
-          />
-          <TextInput value={site?.aspect_code ?? ''} label={'Aspect'} readOnly width={'Third'} required />
-          <TextInput value={site?.slope_code ?? ''} label={'Slope (%)'} readOnly width={'Third'} required />
-          <TextInput value={site?.soil_texture_code ?? ''} label={'Soil Texture'} readOnly width={'Third'} required />
-          <TextInput value={site?.entered_by ?? ''} label={'Entered By'} readOnly width={'Third'} required />
-          <TextInput value={site?.updated_by ?? ''} label={'Updated By'} readOnly width={'Third'} required />
-          <TextInput value={site?.date_entered ?? ''} label={'Date Entered'} readOnly width={'Third'} required />
-          <TextInput value={site?.date_updated ?? ''} label={'Date Updated'} readOnly width={'Third'} required />
-          <TextArea value={site?.jurisdictions ?? ''} label={'Jurisdictions'} readOnly width={'Third'} required />
-          <TextArea
-            value={site?.access_description}
-            label={'Site Location Details'}
-            readOnly
-            width={'Third'}
-            required
-          />
-          <TextArea value={site?.general_comment} label={'Site Comments'} readOnly width={'Third'} required />
-        </Fieldset>
+        <h1>Legacy IAPP Site: {site.site_id}</h1>
+        <div className="record-metadata">
+          <dl>
+            <Info term={'Date Created'} definition={site?.date_created} />
+            <Info term={'Paper File ID'} definition={site?.paper_file_id} />
+            <Info term={'Mapsheet'} definition={site?.map_sheet} />
+            <Info term={'UTM Zone'} definition={site?.utm_zone} />
+            <Info term={'UTM Easting'} definition={site?.utm_easting} />
+            <Info term={'UTM Northing'} definition={site?.utm_northing} />
+            <Info term={'Longitude'} definition={site?.longitude} />
+            <Info term={'Latitude'} definition={site?.latitude} />
+            <Info term={'Elevation'} definition={site?.elevation} />
+            <Info term={'Range Unit ID'} definition={site?.range_unit_id} />
+            <Info term={'Site Specific Use'} definition={site?.specific_use_code} />
+            <Info term={'Aspect'} definition={site?.aspect_code} />
+            <Info term={'Slope (%)'} definition={site?.slope_code} />
+            <Info term={'Soil Texture'} definition={site?.soil_texture_code} />
+            <Info term={'Entered By'} definition={site?.entered_by} />
+            <Info term={'Updated By'} definition={site?.updated_by} />
+            <Info term={'Date Entered'} definition={site?.date_entered} />
+            <Info term={'Date Updated'} definition={site?.date_updated} />
+            <Info term={'Jurisdictions'} definition={site?.jurisdictions} />
+            <Info term={'Site Location Details'} definition={site?.access_description} />
+            <Info term={'Site Comments'} definition={site?.general_comment} />
+          </dl>
+        </div>
 
-        {/* <IAPPSurveyTable rows={site.surveys} /> */}
+        <IAPPSurveyTable rows={site.surveys} />
         {/* <IAPPMechTreatmentTable rows={site.mechanical_treatments} /> */}
         {/* <IAPPChemicalTreatmentTable rows={site.chemical_treatments} /> */}
         {/* <IAPPBiologicalTreatmentTable rows={site.biological_treatments} /> */}
