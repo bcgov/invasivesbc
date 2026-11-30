@@ -61,6 +61,12 @@ class WellKnownRoles(Enum):
     DATA_MANAGER_BOTH = "DATA_MANAGER_BOTH"
 
 
+BIOCONTROL_ROLES = (
+    WellKnownRoles.ADMINISTRATOR.value,
+    WellKnownRoles.MASTER_ADMINISTRATOR.value,
+    WellKnownRoles.BIOCONTROL_USER.value,
+)
+
 ACTIVITY_TO_PLANT = {
     ActivitySubtypes.Biocontrol_Collection.name: [TerrestrialBiocontrolCollectionEntry],
     ActivitySubtypes.Biocontrol_Release.name: [TerrestrialBiocontrolReleaseEntry],
