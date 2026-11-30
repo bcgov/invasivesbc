@@ -2,6 +2,7 @@ from datetime import date
 from ninja import Schema
 from typing import Optional, List, Any
 from api.models.iapp import IAPPSite
+from api.protocol.iapp.iapp_survey_row_out import IAPPSurveyRowOut
 
 
 def prefetch_distinct_list(
@@ -45,7 +46,7 @@ class IappSiteOut(Schema):
     date_entered: Optional[date] = None
     updated_by: Optional[str] = None
     date_updated: Optional[date] = None
-    surveys: List[Any] = []
+    surveys: List[IAPPSurveyRowOut] = []
     mechanical_treatments: List[Any] = []
     chemical_treatments: List[Any] = []
     biological_treatments: List[Any] = []
@@ -167,9 +168,8 @@ class IappSiteOut(Schema):
         return max(date, default=None)
 
     @staticmethod
-    def resolve_surveys(obj: IAPPSite) -> List[Any]:
-        return []
-        return [e for e in obj.surveys.all()]
+    def resolve_surveys(obj: IAPPSite) -> List[IAPPSurveyRowOut]:
+        return obj.surveys.all().order_by("-survey_date")
 
     @staticmethod
     def resolve_mechanical_treatments(obj: IAPPSite) -> List[Any]:
