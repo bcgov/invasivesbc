@@ -1,5 +1,5 @@
-from ninja import Schema, Field
-from typing import Optional, Any
+from ninja import Schema
+from typing import Optional
 from datetime import date
 
 
