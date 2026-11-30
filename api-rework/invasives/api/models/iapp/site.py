@@ -29,6 +29,16 @@ class IAPPSite(models.Model):
         super().save(*args, **kwargs)
         self.refresh_from_db(fields=["albers"])
 
+    computed_map_symbol = models.CharField(max_length=256, blank=True, null=True)
+    computed_tile_shape = geomodels.GeometryField(
+        srid=3857,
+        spatial_index=True,
+        geography=False,
+        null=True,
+        blank=True,
+        db_comment="Baked spatial reference for vector tiles generation.",
+    )
+
     class Meta:
         db_table = '"iapp"."site"'
 
