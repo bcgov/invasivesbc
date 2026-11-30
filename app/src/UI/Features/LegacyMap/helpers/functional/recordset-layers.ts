@@ -66,7 +66,7 @@ function buildRecordsetLayerDefinitionsFromRecordset(
     if (rec.recordSetType === RecordSetType.Activity) {
       return `apiv2:///ninja/tiles/activity/{z}/{x}/{y}?filterObjects=${filters}`;
     } else if (rec.recordSetType === RecordSetType.IAPP) {
-      return `api:///api/vectors/iapp/{z}/{x}/{y}?filterObject=${filters}`;
+      return `apiv2:///ninja/tiles/iapp/{z}/{x}/{y}?filterObjects=${filters}`;
     }
     return '';
   })();
