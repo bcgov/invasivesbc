@@ -4,7 +4,8 @@ from django.shortcuts import get_object_or_404
 from api.protocol.recordset import FilterObjectsIn
 from api.models.iapp import IAPPSite
 from api.utils.filtered_iapp_queryset import FilteredIappQueryset
-from . import IAPPRowResponse, IappSiteOut, BIOCONTROL_ROLES
+from api.constants import BIOCONTROL_ROLES
+from . import IAPPRowResponse, IappSiteOut
 
 ROOT_PATH = "/iapp"
 router = Router(auth=NinjaAnyRoleRequired())
