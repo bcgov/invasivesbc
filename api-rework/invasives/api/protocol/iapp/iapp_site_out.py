@@ -3,6 +3,9 @@ from ninja import Schema
 from typing import Optional, List, Any
 from api.models.iapp import IAPPSite
 from api.protocol.iapp.iapp_survey_row_out import IAPPSurveyRowOut
+from api.protocol.iapp.iapp_mechanical_treatment_out import (
+    IAPPMechanicalTreatmentRowOut,
+)
 
 
 def prefetch_distinct_list(
@@ -47,7 +50,7 @@ class IappSiteOut(Schema):
     updated_by: Optional[str] = None
     date_updated: Optional[date] = None
     surveys: List[IAPPSurveyRowOut] = []
-    mechanical_treatments: List[Any] = []
+    mechanical_treatments: List[IAPPMechanicalTreatmentRowOut] = []
     chemical_treatments: List[Any] = []
     biological_treatments: List[Any] = []
     biological_dispersals: List[Any] = []
@@ -172,9 +175,10 @@ class IappSiteOut(Schema):
         return obj.surveys.all().order_by("-survey_date")
 
     @staticmethod
-    def resolve_mechanical_treatments(obj: IAPPSite) -> List[Any]:
-        return []
-        return [e for e in obj.mechanical_treatments.all()]
+    def resolve_mechanical_treatments(
+        obj: IAPPSite,
+    ) -> List[IAPPMechanicalTreatmentRowOut]:
+        return obj.mechanical_treatments.all().order_by("-treatment_date")
 
     @staticmethod
     def resolve_chemical_treatments(obj: IAPPSite) -> List[Any]:

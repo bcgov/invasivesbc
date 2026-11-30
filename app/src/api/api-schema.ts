@@ -3312,6 +3312,39 @@ export interface components {
             /** Filtertype */
             filterType: "spatialFilterDrawn" | "spatialFilterUploaded" | "tableFilter" | "mostRecentObservation";
         };
+        /** IAPPMechanicalTreatmentRowOut */
+        IAPPMechanicalTreatmentRowOut: {
+            /** Mechanicaltreatmentid */
+            mechanicaltreatmentid: number;
+            /** Treatment Date */
+            treatment_date: string | null;
+            /** Site Paper File Id */
+            site_paper_file_id: string | null;
+            /** Invasive Plant */
+            invasive_plant: string | null;
+            /** Treatment Agency */
+            treatment_agency: string | null;
+            /** Employer */
+            employer: string | null;
+            /** Primary Applicator */
+            primary_applicator: string | null;
+            /** Other Applicators */
+            other_applicators: string | null;
+            /** Estimated Area Hectares */
+            estimated_area_hectares: number | null;
+            /** Treatment Method */
+            treatment_method: string | null;
+            /** Treatment Comments */
+            treatment_comments: string | null;
+            /** Entered By */
+            entered_by: string | null;
+            /** Date Entered */
+            date_entered: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /** Date Updated */
+            date_updated: string | null;
+        };
         /** IAPPSurveyRowOut */
         IAPPSurveyRowOut: {
             /** Surveyid */
@@ -3407,7 +3440,7 @@ export interface components {
              * Mechanical Treatments
              * @default []
              */
-            mechanical_treatments: unknown[];
+            mechanical_treatments: components["schemas"]["IAPPMechanicalTreatmentRowOut"][];
             /**
              * Chemical Treatments
              * @default []
@@ -4025,6 +4058,7 @@ export type IappRowOut = components['schemas']['IappRowOut'];
 export type FilterObjects = components['schemas']['FilterObjects'];
 export type FilterObjectsIn = components['schemas']['FilterObjectsIn'];
 export type TableFilterIn = components['schemas']['TableFilterIn'];
+export type IappMechanicalTreatmentRowOut = components['schemas']['IAPPMechanicalTreatmentRowOut'];
 export type IappSurveyRowOut = components['schemas']['IAPPSurveyRowOut'];
 export type IappSiteOut = components['schemas']['IappSiteOut'];
 export type DraftActivityPlantRowOut = components['schemas']['DraftActivityPlantRowOut'];

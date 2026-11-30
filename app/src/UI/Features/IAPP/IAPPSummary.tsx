@@ -8,7 +8,7 @@ import ErrorOccurredPage from 'UI/Features/SystemStatusPages/ErrorOccurredPage/E
 import NotFoundPage from '../SystemStatusPages/NotFoundPage/NotFoundPage';
 import IAPPSurveyTable from './IAPPSurveyTable';
 import { IappSiteOut } from 'api/api-schema';
-// import IAPPMechTreatmentTable from './IAPPMechTreatmentTable';
+import IAPPMechTreatmentTable from './IAPPMechTreatmentTable';
 // import IAPPChemicalTreatmentTable from './IAPPChemicalTreatmentTable';
 // import IAPPBiologicalTreatmentTable from './IAPPBiologicalTreatmentTable';
 // import IAPPBiologicalDispersalTable from './IAPPBiologicalDispersalTable';
@@ -84,7 +84,7 @@ const IAPPSummary = () => {
         </div>
 
         <IAPPSurveyTable rows={site.surveys} />
-        {/* <IAPPMechTreatmentTable rows={site.mechanical_treatments} /> */}
+        <IAPPMechTreatmentTable rows={site.mechanical_treatments} />
         {/* <IAPPChemicalTreatmentTable rows={site.chemical_treatments} /> */}
         {/* <IAPPBiologicalTreatmentTable rows={site.biological_treatments} /> */}
         {/* <IAPPBiologicalDispersalTable rows={site.biological_dispersals} /> */}
