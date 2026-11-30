@@ -9,6 +9,8 @@ from django.contrib.gis.db.models.functions import Transform
 
 from api.ninja_authentication import NinjaAnyRoleRequired
 from api.utils.filtered_activity_queryset import FilteredActivityQueryset
+from api.utils.filtered_iapp_queryset import FilteredIappQueryset
+
 from api.models.mapping import ZoneOfInterest
 from api.permissions.activity_access import filter_activities_by_access
 
@@ -103,6 +105,69 @@ async def req_activity_vector_tile(request, z: int, x: int, y: int):
                 AsColumn("short_id", "short_id"),
                 AsColumn("type", "type"),
                 AsColumn("subtype", "subtype"),
+                AsColumn("mvt_geom", "mvt_geom"),
+                AsColumn("map_symbol", "map_symbol"),
+            )
+        )
+        tile_bytes = mvt_query.get("tile_bytes")
+
+        if not tile_bytes:
+            return HttpResponse(status=204, content_type=CONTENT_TYPE)
+        return HttpResponse(bytes(tile_bytes), content_type=CONTENT_TYPE)
+
+    except asyncio.CancelledError:
+        raise
+
+
+@router.get("/iapp/{z}/{x}/{y}")
+async def req_iapp_vector_tile(request, z: int, x: int, y: int):
+    try:
+        raw_filters = request.GET.get("filterObjects", "")
+        if not raw_filters:
+            return HttpResponse(content="Bad Request", status=400)
+
+        max_tile = 2**z
+        if z < 0 or z > 24:
+            return HttpResponse(
+                {"error": "Zoom level out of bounds (0-24)."},
+                content_type=CONTENT_TYPE,
+                status=400,
+            )
+
+        if x < 0 or x >= max_tile or y < 0 or y >= max_tile:
+            return HttpResponse(
+                {"error": f"Tile X/Y coordinates out of bounds for zoom {z}."},
+                content_type=CONTENT_TYPE,
+                status=400,
+            )
+
+        filter_objects = [json.loads(raw_filters)]
+        iapp_queryset = await sync_to_async(FilteredIappQueryset)(
+            filter_objects=filter_objects, user=request.auth
+        )
+        if not await iapp_queryset.aexists():
+            return HttpResponse(status=204, content_type=CONTENT_TYPE)
+
+        tile_geom = ST_TileEnvelope(z, x, y)
+        mvt_features = (
+            iapp_queryset.filter(geometry__intersects=tile_geom)
+            .values("site_id", "computed_map_symbol", "computed_tile_shape")
+            .annotate(
+                mvt_geom=ST_AsMVTGeom(
+                    # TODO: Populate computed_tile_shape and change source)
+                    Transform(F("geometry"), 3857),
+                    tile_geom,
+                    4096,
+                    64,
+                    True,
+                    output_field=BinaryField(),
+                ),
+                map_symbol=F("computed_map_symbol"),
+            )
+        )
+        mvt_query = await mvt_features.aaggregate(
+            tile_bytes=ST_AsMVT(
+                AsColumn("site_id", "site_id"),
                 AsColumn("mvt_geom", "mvt_geom"),
                 AsColumn("map_symbol", "map_symbol"),
             )
