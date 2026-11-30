@@ -3770,14 +3770,14 @@ export interface components {
              * Format: date
              */
             date: string;
+            /** Issue Type */
+            issue_type: string;
             /** Time */
             time: string;
             /** Offline Online */
             offline_online: string;
             /** Reproducible */
             reproducible: string;
-            /** Issue Type */
-            issue_type: string;
             /** Id */
             id?: number | null;
             /** Title */
@@ -3792,6 +3792,8 @@ export interface components {
         };
         /** SingleBugReportOut */
         SingleBugReportOut: {
+            /** Issue Type */
+            issue_type: string;
             /** Id */
             id?: number | null;
             /** Title */
@@ -3809,8 +3811,6 @@ export interface components {
             expected_behavior?: string | null;
             /** Reproducible */
             reproducible: boolean;
-            /** Issue Type */
-            issue_type: string;
             /** Offline */
             offline: boolean;
             /** Online */

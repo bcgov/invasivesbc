@@ -2,6 +2,7 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { BugReportRowOut } from 'api/api-schema';
 import { CustomNoRowsOverlay } from 'UI/Features/Admin/components/CustomNoRowsOverlay';
 import Button from 'UI/Reusable/Button/Button';
 import useBugReportPage from 'UI/Features/BugReportPage/bugReportPage.hooks';
@@ -13,7 +14,7 @@ const BugReports = () => {
   const { fetchBugReports } = useBugReportPage();
   const navigate = useNavigate();
 
-  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [rows, setRows] = useState<BugReportRowOut[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
 
   const load = async () => {
@@ -27,8 +28,9 @@ const BugReports = () => {
       }
     } catch (e) {
       console.error('[onSubmit]', e);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   React.useEffect(() => {

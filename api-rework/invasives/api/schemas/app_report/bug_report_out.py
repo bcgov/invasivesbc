@@ -10,6 +10,7 @@ class BugReportResponseOut(Schema):
 
 class BugReportRowOut(ModelSchema):
     date: date
+    issue_type: str
     time: str
     offline_online: str
     reproducible: str
@@ -21,13 +22,16 @@ class BugReportRowOut(ModelSchema):
             "id",
             "title",
             "device",
-            "issue_type",
             "status",
         )
 
     @staticmethod
     def resolve_date(obj):
         return obj.created_timestamp.date()
+
+    @staticmethod
+    def resolve_issue_type(obj):
+        return obj.issue_type.full
 
     @staticmethod
     def resolve_time(obj):
@@ -47,6 +51,8 @@ class BugReportRowOut(ModelSchema):
 
 
 class SingleBugReportOut(ModelSchema):
+    issue_type: str
+
     class Meta:
         model = BugReport
         fields = (
@@ -57,8 +63,11 @@ class SingleBugReportOut(ModelSchema):
             "device",
             "expected_behavior",
             "reproducible",
-            "issue_type",
             "offline",
             "online",
             "status",
         )
+
+    @staticmethod
+    def resolve_issue_type(obj):
+        return obj.issue_type.full
