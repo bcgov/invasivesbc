@@ -157,7 +157,7 @@ const ReportBugForm = () => {
       <SingleSelect
         label={'Type of issue'}
         name={'issue_type'}
-        options={bugIssueTypeCodes}
+        options={bugIssueTypeCodes ?? []}
         required
         rules={{ required: true }}
         width={Width.Half}

@@ -1,12 +1,14 @@
 import { Divider } from '@mui/material';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 
-import { useSelector } from 'utils/use_selector';
-import './bugReportView.css';
+import { useDispatch } from 'utils/use_selector';
+import Alerts from 'state/actions/alerts/Alerts';
 import useBugReportPage from 'UI/Features/BugReportPage/bugReportPage.hooks';
 import OverlayContentWrapper from 'UI/Reusable/OverlayContentWrapper/OverlayContentWrapper';
 import LoadingPage from 'UI/Features/SystemStatusPages/LoadingPage/LoadingPage';
+import { alertMessages } from '../bugReportPage.consts';
+import './bugReportView.css';
 
 type InfoProps = {
   term: string;
@@ -27,33 +29,30 @@ const BugReportView = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [reportDetails, setReportDetails] = useState<Record<string, string> | null>(null);
   const { fetchBugReportById } = useBugReportPage();
+  const dispatch = useDispatch();
   const { id: reportId } = useParams<{ id: string }>();
 
-  const bugIssueTypeCodes = useSelector((state) => state.ActivityPage?.formCodes?.BugReportTypeCode);
-
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!reportId) return;
-    setLoading(true);
 
     try {
       const res = await fetchBugReportById(Number(reportId));
       if (res?.ok) {
-        const reports = await res.json();
-        const issueType = bugIssueTypeCodes.find((code) => code.code === reports.issue_type)?.full_name;
-        reports.issue_type = issueType;
-        setReportDetails(reports);
+        const report = await res.json();
+        setReportDetails(report);
       }
     } catch (e) {
-      console.error('Could not fetch bug report details', e);
+      dispatch(Alerts.create(alertMessages.fail));
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    load();
   }, [reportId]);
 
-  if (loading || !bugIssueTypeCodes) return <LoadingPage />;
+  useEffect(() => {
+    if (reportId) load();
+  }, [load]);
+
+  if (loading) return <LoadingPage />;
 
   return (
     <OverlayContentWrapper backButton>
