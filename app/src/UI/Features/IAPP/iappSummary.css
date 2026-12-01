@@ -3,19 +3,27 @@
     font-size: 1.5rem;
   }
 
-  .record-metadata {
+  .iapp-metadata {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
     width: 100%;
     margin: 0 !important;
 
-    dl {
+    dl,
+    dl .forced-row {
       display: grid;
-      width: calc(var(--form-container-width) * 1);
+      align-items: flex-start;
+      width: var(--form-container-width);
       grid-template-columns: 1fr 1fr 1fr;
       box-sizing: border-box;
+    }
 
+    dl .forced-row {
+      grid-column: span 3;
+    }
+
+    dl {
       .list-item {
         background-color: #fff;
         padding: 5px 10px;
