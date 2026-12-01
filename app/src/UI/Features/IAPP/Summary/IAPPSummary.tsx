@@ -5,7 +5,7 @@ import { useParams } from 'react-router';
 import { useEffect, useState } from 'react';
 import { getCurrentJWT } from 'state/sagas/auth/auth';
 import ErrorOccurredPage from 'UI/Features/SystemStatusPages/ErrorOccurredPage/ErrorOccurredPage';
-import NotFoundPage from '../SystemStatusPages/NotFoundPage/NotFoundPage';
+import NotFoundPage from '../../SystemStatusPages/NotFoundPage/NotFoundPage';
 import IAPPSurveyTable from './IAPPSurveyTable';
 import { IappSiteOut } from 'api/api-schema';
 import IAPPMechTreatmentTable from './IAPPMechTreatmentTable';
