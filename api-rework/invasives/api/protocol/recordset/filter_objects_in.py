@@ -5,7 +5,7 @@ from pydantic import field_validator, Field
 
 class TableFilterIn(Schema):
     field: Optional[str] = None
-    filter: Optional[str] = None
+    filter: Optional[str | int] = None
     operator: (
         Literal["CONTAINS"] | Literal["DOES NOT CONTAIN"] | Literal["CONTAINED IN"]
     )
