@@ -57,7 +57,7 @@ const IAPPSummary = () => {
     <OverlayContentWrapper>
       <div id="iapp-summary" style={{ padding: '1rem', margin: '1rem' }}>
         <h1>Legacy IAPP Site: {site.site_id}</h1>
-        <div className="record-metadata">
+        <div className="iapp-metadata">
           <dl>
             <Info term={'Date Created'} definition={site?.date_created} />
             <Info term={'Paper File ID'} definition={site?.paper_file_id} />
@@ -77,9 +77,13 @@ const IAPPSummary = () => {
             <Info term={'Updated By'} definition={site?.updated_by} />
             <Info term={'Date Entered'} definition={site?.date_entered} />
             <Info term={'Date Updated'} definition={site?.date_updated} />
-            <Info term={'Jurisdictions'} definition={site?.jurisdictions} />
-            <Info term={'Site Location Details'} definition={site?.access_description} />
-            <Info term={'Site Comments'} definition={site?.general_comment} />
+            {/* These boxes can contain large text entries
+          and should be set to their own row to avoid whitespace issues */}
+            <div className="forced-row">
+              <Info term={'Jurisdictions'} definition={site?.jurisdictions} />
+              <Info term={'Site Location Details'} definition={site?.access_description} />
+              <Info term={'Site Comments'} definition={site?.general_comment} />
+            </div>
           </dl>
         </div>
 
