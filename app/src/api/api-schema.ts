@@ -3953,6 +3953,7 @@ export type IappRowOut = components['schemas']['IappRowOut'];
 export type FilterObjects = components['schemas']['FilterObjects'];
 export type FilterObjectsIn = components['schemas']['FilterObjectsIn'];
 export type TableFilterIn = components['schemas']['TableFilterIn'];
+export type IappBiologicalDispersalRowOut = components['schemas']['IAPPBiologicalDispersalRowOut'];
 export type IappBiologicalTreatmentOut = components['schemas']['IAPPBiologicalTreatmentOut'];
 export type IappChemicalTreatmentRowOut = components['schemas']['IAPPChemicalTreatmentRowOut'];
 export type IappMechanicalTreatmentRowOut = components['schemas']['IAPPMechanicalTreatmentRowOut'];

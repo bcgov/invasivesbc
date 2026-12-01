@@ -11,7 +11,7 @@ import { IappSiteOut } from 'api/api-schema';
 import IAPPMechTreatmentTable from './IAPPMechTreatmentTable';
 import IAPPChemicalTreatmentTable from './IAPPChemicalTreatmentTable';
 import IAPPBiologicalTreatmentTable from './IAPPBiologicalTreatmentTable';
-// import IAPPBiologicalDispersalTable from './IAPPBiologicalDispersalTable';
+import IAPPBiologicalDispersalTable from './IAPPBiologicalDispersalTable';
 import './iappSummary.css';
 
 type InfoProps = {
@@ -87,7 +87,7 @@ const IAPPSummary = () => {
         <IAPPMechTreatmentTable rows={site.mechanical_treatments} />
         <IAPPChemicalTreatmentTable rows={site.chemical_treatments} />
         <IAPPBiologicalTreatmentTable rows={site.biological_treatments} />
-        {/* <IAPPBiologicalDispersalTable rows={site.biological_dispersals} /> */}
+        <IAPPBiologicalDispersalTable rows={site.biological_dispersals} />
       </div>
     </OverlayContentWrapper>
   );
