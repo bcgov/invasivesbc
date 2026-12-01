@@ -3312,6 +3312,51 @@ export interface components {
             /** Filtertype */
             filterType: "spatialFilterDrawn" | "spatialFilterUploaded" | "tableFilter" | "mostRecentObservation";
         };
+        /** IAPPBiologicalTreatmentOut */
+        IAPPBiologicalTreatmentOut: {
+            /** Biotreatmentid */
+            biotreatmentid: number | null;
+            /** Treatment Date */
+            treatment_date: string | null;
+            /** Treatment Paper File Id */
+            treatment_paper_file_id: string | null;
+            /** Invasive Plant */
+            invasive_plant: string | null;
+            /** Treatment Agency */
+            treatment_agency: string | null;
+            /** Employer */
+            employer: string | null;
+            /** Primary Applicator */
+            primary_applicator: string | null;
+            /** Other Applicators */
+            other_applicators: string | null;
+            /** Biological Agent */
+            biological_agent: string | null;
+            /** Agent Life Stage */
+            agent_life_stage: string | null;
+            /** Release Time */
+            release_time: string | null;
+            /** Bioagent Source */
+            bioagent_source: string | null;
+            /** Release Quantity */
+            release_quantity: number | null;
+            /** Treatment Comments */
+            treatment_comments: string | null;
+            /** Utm Zone */
+            utm_zone: number | null;
+            /** Utm Easting */
+            utm_easting: number | null;
+            /** Utm Northing */
+            utm_northing: number | null;
+            /** Entered By */
+            entered_by: string | null;
+            /** Date Entered */
+            date_entered: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /** Date Updated */
+            date_updated: string | null;
+        };
         /** IAPPChemicalTreatmentRowOut */
         IAPPChemicalTreatmentRowOut: {
             /** Chemicaltreatmentid */
@@ -3509,7 +3554,7 @@ export interface components {
              * Biological Treatments
              * @default []
              */
-            biological_treatments: unknown[];
+            biological_treatments: components["schemas"]["IAPPBiologicalTreatmentOut"][];
             /**
              * Biological Dispersals
              * @default []
@@ -4117,6 +4162,7 @@ export type IappRowOut = components['schemas']['IappRowOut'];
 export type FilterObjects = components['schemas']['FilterObjects'];
 export type FilterObjectsIn = components['schemas']['FilterObjectsIn'];
 export type TableFilterIn = components['schemas']['TableFilterIn'];
+export type IappBiologicalTreatmentOut = components['schemas']['IAPPBiologicalTreatmentOut'];
 export type IappChemicalTreatmentRowOut = components['schemas']['IAPPChemicalTreatmentRowOut'];
 export type IappMechanicalTreatmentRowOut = components['schemas']['IAPPMechanicalTreatmentRowOut'];
 export type IappSurveyRowOut = components['schemas']['IAPPSurveyRowOut'];
