@@ -6,6 +6,9 @@ from api.protocol.iapp.iapp_survey_row_out import IAPPSurveyRowOut
 from api.protocol.iapp.iapp_mechanical_treatment_out import (
     IAPPMechanicalTreatmentRowOut,
 )
+from api.protocol.iapp.iapp_chemical_treatment_row_out import (
+    IAPPChemicalTreatmentRowOut,
+)
 
 
 def prefetch_distinct_list(
@@ -51,7 +54,7 @@ class IappSiteOut(Schema):
     date_updated: Optional[date] = None
     surveys: List[IAPPSurveyRowOut] = []
     mechanical_treatments: List[IAPPMechanicalTreatmentRowOut] = []
-    chemical_treatments: List[Any] = []
+    chemical_treatments: List[IAPPChemicalTreatmentRowOut] = []
     biological_treatments: List[Any] = []
     biological_dispersals: List[Any] = []
 
@@ -182,8 +185,7 @@ class IappSiteOut(Schema):
 
     @staticmethod
     def resolve_chemical_treatments(obj: IAPPSite) -> List[Any]:
-        return []
-        return [e for e in obj.chemical_treatments.all()]
+        return obj.chemical_treatments.all().order_by("-treatment_date")
 
     @staticmethod
     def resolve_biological_treatments(obj: IAPPSite) -> List[Any]:
