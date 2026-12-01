@@ -7,6 +7,7 @@ from api.protocol.iapp import (
     IAPPChemicalTreatmentRowOut,
     IAPPMechanicalTreatmentRowOut,
     IAPPSurveyRowOut,
+    IAPPBiologicalDispersalRowOut,
 )
 
 
@@ -55,7 +56,7 @@ class IappSiteOut(Schema):
     mechanical_treatments: List[IAPPMechanicalTreatmentRowOut] = []
     chemical_treatments: List[IAPPChemicalTreatmentRowOut] = []
     biological_treatments: List[IAPPBiologicalTreatmentOut] = []
-    biological_dispersals: List[Any] = []
+    biological_dispersals: List[IAPPBiologicalDispersalRowOut] = []
 
     @staticmethod
     def resolve_date_created(obj: IAPPSite):
@@ -183,7 +184,7 @@ class IappSiteOut(Schema):
         return obj.mechanical_treatments.all().order_by("-treatment_date")
 
     @staticmethod
-    def resolve_chemical_treatments(obj: IAPPSite) -> List[Any]:
+    def resolve_chemical_treatments(obj: IAPPSite) -> List[IAPPChemicalTreatmentRowOut]:
         return obj.chemical_treatments.all().order_by("-treatment_date")
 
     @staticmethod
@@ -193,6 +194,7 @@ class IappSiteOut(Schema):
         return obj.biological_treatments.all().order_by("-treatment_date")
 
     @staticmethod
-    def resolve_biological_dispersals(obj: IAPPSite) -> List[Any]:
-        return []
-        return [e for e in obj.biological_dispersals.all()]
+    def resolve_biological_dispersals(
+        obj: IAPPSite,
+    ) -> List[IAPPBiologicalDispersalRowOut]:
+        return obj.biological_dispersals.all()

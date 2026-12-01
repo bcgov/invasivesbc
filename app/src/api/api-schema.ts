@@ -3312,6 +3312,63 @@ export interface components {
             /** Filtertype */
             filterType: "spatialFilterDrawn" | "spatialFilterUploaded" | "tableFilter" | "mostRecentObservation";
         };
+        /** IAPPBiologicalDispersalRowOut */
+        IAPPBiologicalDispersalRowOut: {
+            /** Biologicaldispersalid */
+            biologicaldispersalid: number | null;
+            /** Inspection Date */
+            inspection_date: string | null;
+            /** Dispersal Paper File Id */
+            dispersal_paper_file_id: string | null;
+            /** Dispersal Agency */
+            dispersal_agency: string | null;
+            /** Primary Surveyor */
+            primary_surveyor: string | null;
+            /** Other Surveyors */
+            other_surveyors: string | null;
+            /** Biological Agent */
+            biological_agent: unknown | null;
+            /** Agent Count */
+            agent_count: number | null;
+            /** Plant Count */
+            plant_count: number | null;
+            /** Count Duration */
+            count_duration: number | null;
+            /** Rootfeeding Damage */
+            rootfeeding_damage: string;
+            /** Foliar Feeding Damage */
+            foliar_feeding_damage: string;
+            /** Seedfeeding Damage */
+            seedfeeding_damage: string;
+            /** Oviposition Marks */
+            oviposition_marks: string;
+            /** Eggs Present */
+            eggs_present: string;
+            /** Larvae Present */
+            larvae_present: string;
+            /** Pupae Present */
+            pupae_present: string;
+            /** Adults Present */
+            adults_present: string;
+            /** Tunnels Present */
+            tunnels_present: string;
+            /** Dispersal Utm Zone */
+            dispersal_utm_zone: number | null;
+            /** Dispersal Utm Easting */
+            dispersal_utm_easting: number | null;
+            /** Dispersal Utm Northing */
+            dispersal_utm_northing: number | null;
+            /** Monitoring Comments */
+            monitoring_comments: string | null;
+            /** Entered By */
+            entered_by: string | null;
+            /** Date Entered */
+            date_entered: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /** Date Updated */
+            date_updated: string | null;
+        };
         /** IAPPBiologicalTreatmentOut */
         IAPPBiologicalTreatmentOut: {
             /** Biotreatmentid */
@@ -3342,12 +3399,12 @@ export interface components {
             release_quantity: number | null;
             /** Treatment Comments */
             treatment_comments: string | null;
-            /** Utm Zone */
-            utm_zone: number | null;
-            /** Utm Easting */
-            utm_easting: number | null;
-            /** Utm Northing */
-            utm_northing: number | null;
+            /** Release Utm Zone */
+            release_utm_zone: number | null;
+            /** Release Utm Easting */
+            release_utm_easting: number | null;
+            /** Release Utm Northing */
+            release_utm_northing: number | null;
             /** Entered By */
             entered_by: string | null;
             /** Date Entered */
@@ -3559,7 +3616,7 @@ export interface components {
              * Biological Dispersals
              * @default []
              */
-            biological_dispersals: unknown[];
+            biological_dispersals: components["schemas"]["IAPPBiologicalDispersalRowOut"][];
         };
         /** DraftActivityPlantRowOut */
         DraftActivityPlantRowOut: {
@@ -4162,6 +4219,7 @@ export type IappRowOut = components['schemas']['IappRowOut'];
 export type FilterObjects = components['schemas']['FilterObjects'];
 export type FilterObjectsIn = components['schemas']['FilterObjectsIn'];
 export type TableFilterIn = components['schemas']['TableFilterIn'];
+export type IappBiologicalDispersalRowOut = components['schemas']['IAPPBiologicalDispersalRowOut'];
 export type IappBiologicalTreatmentOut = components['schemas']['IAPPBiologicalTreatmentOut'];
 export type IappChemicalTreatmentRowOut = components['schemas']['IAPPChemicalTreatmentRowOut'];
 export type IappMechanicalTreatmentRowOut = components['schemas']['IAPPMechanicalTreatmentRowOut'];

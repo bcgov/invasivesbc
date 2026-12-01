@@ -136,7 +136,6 @@ max_bio_treat = build_simple_subq(
     IAPPBiologicalTreatment, key="biological_agent", max=True
 )
 
-max_biocontrol_subq = ""
 min_bio_mon = build_simple_subq(
     IAPPBiologicalMonitoring, key="biological_agent", max=True
 )
