@@ -270,6 +270,8 @@ class FilteredIappQueryset:
                     continue
 
                 q = Q()
+                q_block = Q()
+                q_group = Q()
                 match field:
                     case Column.SITE.value:
                         q = Q(site_id=val)
@@ -361,7 +363,11 @@ class FilteredIappQueryset:
                             q = ~q & Q(
                                 site_selections__invasive_plant_management_area__isnull=False
                             )
-                self.queryset = self.queryset.filter(q)
+                if operator_two == "OR":
+                    q_group |= q_block
+                    q_block = Q()
+                q_block |= q
+            self.queryset = self.queryset.filter(q)
 
         return self
 
