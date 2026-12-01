@@ -79,9 +79,26 @@ const RecordSearch = () => {
         });
 
       let ibcSuggestions = [];
-      const iappSuggestions = [];
-      try {
-        if (partialRecordId.length >= MINIMUM_LOOKUP_LENGTH) {
+      let iappSuggestions = [];
+      if (partialRecordId.match(/^[0-9]{2,}$/)) {
+        try {
+          const res = await fetch(`${API_V2_BASE}/ninja/iapp/rows`, {
+            method: 'POST',
+            headers: {
+              Authorization: await getCurrentJWT(),
+              'Content-Type': 'application/json'
+            },
+            body: recordsetFilters('site_id')
+          });
+          if (res?.ok) {
+            iappSuggestions = (await res.json())?.entries ?? [];
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      if (partialRecordId.length >= MINIMUM_LOOKUP_LENGTH) {
+        try {
           const res = await fetch(`${API_V2_BASE}/ninja/recordset/rows`, {
             method: 'POST',
             headers: {
@@ -92,24 +109,6 @@ const RecordSearch = () => {
           });
           if (res?.ok) {
             ibcSuggestions = (await res.json()).entries;
-          }
-        }
-      } catch (e) {
-        console.error(e);
-      }
-
-      if (partialRecordId.match(/^[0-9]{2,}$/)) {
-        try {
-          const res = await fetch(`${API_BASE}/api/v2/iapp`, {
-            method: 'POST',
-            headers: {
-              Authorization: await getCurrentJWT(),
-              'Content-Type': 'application/json'
-            },
-            body: recordsetFilters('site_id')
-          });
-          if (res?.ok) {
-            ibcSuggestions = (await res.json())?.result ?? [];
           }
         } catch (e) {
           console.error(e);
