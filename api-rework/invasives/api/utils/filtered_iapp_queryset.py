@@ -1,4 +1,6 @@
-import logging, psycopg
+import logging, psycopg, json
+from django.contrib.gis.geos import GEOSGeometry
+from psycopg.rows import dict_row
 from django.db.models import (
     Exists,
     Q,
@@ -273,127 +275,183 @@ class FilteredIappQueryset:
                 if not val:
                     continue
 
-                match field:
-                    case Column.SITE.value:
-                        current_q = Q(site_id=val)
-                        current_q = ~current_q if negation else current_q
-                    case Column.PAPER_FILE.value:
-                        current_q = Q(
-                            site_selections__site_paper_file_id__icontains=val
-                        )
-                        if negation:
-                            current_q = ~current_q & Q(
-                                site_selections__site_paper_file_id__isnull=False
-                            )
-                    case Column.JURISIDICTIONS.value:
-                        current_q = Q(site_selections__jurisdictions__icontains=val)
-                        if negation:
-                            current_q = ~current_q & Q(
-                                site_selections__jurisdictions__isnull=False
-                            )
-                    case Column.MIN_SURVEY.value:
-                        current_q = Q(site_selections__site_created_date__icontains=val)
-                        if not negation:
-                            current_q = ~current_q & Q(
-                                site_selections__site_created_date__isnull=False
-                            )
-                    case Column.MAX_SURVEY.value:
-                        self.guarded_annotation(
-                            "most_recent_survey", most_recent_survey_subq
-                        )
-                        current_q = Q(most_recent_survey__icontains=val)
-                        if negation:
-                            current_q = ~current_q & Q(most_recent_survey__isnull=False)
-                    case Column.ALL_SPECIES.value:
-                        current_q = Q(
-                            site_selections__all_species_on_site__icontains=val
-                        )
-                        if negation:
-                            current_q = ~current_q & Q(
-                                site_selections__all_species_on_site__isnull=False
-                            )
-                    case Column.BIO_AGENT.value:
-                        f = {
-                            "biological_agent__icontains": val,
-                            "biological_agent__isnull": False,
-                            **pk,
-                        }
-                        bt_exists = Exists(IAPPBiologicalTreatment.objects.filter(**f))
-                        bd_exists = Exists(IAPPBiologicalDispersal.objects.filter(**f))
-                        bm_exists = Exists(IAPPBiologicalMonitoring.objects.filter(**f))
+                match type:
+                    case "spatialFilterDrawn":
+                        try:
+                            if geom := f.get("geojson", {}).get("geometry"):
+                                geometry = GEOSGeometry(json.dumps(geom))
+                                current_q = Q(geometry__intersects=geometry)
+                        except Exception:
+                            log.error("[spatialFilterDrawn]", exc_info=True)
+                    case "spatialFilterUploaded":
+                        try:
+                            with psycopg.connect(
+                                LEGACY_DB_CONNECTION_STRING, row_factory=dict_row
+                            ) as conn:
+                                with conn.cursor() as cursor:
+                                    # language=PostgreSQL
+                                    query = "SELECT geog from admin_defined_shapes WHERE id = %s LIMIT 1;"
+                                    cursor.execute(query, (val,))
+                                    result = cursor.fetchone()
+                                    if geog := result["geog"]:
+                                        current_q = Q(
+                                            geometry__intersects=GEOSGeometry(geog)
+                                        )
+                        except Exception:
+                            log.error("[spatialFilterUploaded]", exc_info=True)
+                    case "tableFilter":
+                        match field:
+                            case Column.SITE.value:
+                                current_q = Q(site_id=val)
+                                current_q = ~current_q if negation else current_q
+                            case Column.PAPER_FILE.value:
+                                current_q = Q(
+                                    site_selections__site_paper_file_id__icontains=val
+                                )
+                                if negation:
+                                    current_q = ~current_q & Q(
+                                        site_selections__site_paper_file_id__isnull=False
+                                    )
+                            case Column.JURISIDICTIONS.value:
+                                current_q = Q(
+                                    site_selections__jurisdictions__icontains=val
+                                )
+                                if negation:
+                                    current_q = ~current_q & Q(
+                                        site_selections__jurisdictions__isnull=False
+                                    )
+                            case Column.MIN_SURVEY.value:
+                                current_q = Q(
+                                    site_selections__site_created_date__icontains=val
+                                )
+                                if not negation:
+                                    current_q = ~current_q & Q(
+                                        site_selections__site_created_date__isnull=False
+                                    )
+                            case Column.MAX_SURVEY.value:
+                                self.guarded_annotation(
+                                    "most_recent_survey", most_recent_survey_subq
+                                )
+                                current_q = Q(most_recent_survey__icontains=val)
+                                if negation:
+                                    current_q = ~current_q & Q(
+                                        most_recent_survey__isnull=False
+                                    )
+                            case Column.ALL_SPECIES.value:
+                                current_q = Q(
+                                    site_selections__all_species_on_site__icontains=val
+                                )
+                                if negation:
+                                    current_q = ~current_q & Q(
+                                        site_selections__all_species_on_site__isnull=False
+                                    )
+                            case Column.BIO_AGENT.value:
+                                f = {
+                                    "biological_agent__icontains": val,
+                                    "biological_agent__isnull": False,
+                                    **pk,
+                                }
+                                bt_exists = Exists(
+                                    IAPPBiologicalTreatment.objects.filter(**f)
+                                )
+                                bd_exists = Exists(
+                                    IAPPBiologicalDispersal.objects.filter(**f)
+                                )
+                                bm_exists = Exists(
+                                    IAPPBiologicalMonitoring.objects.filter(**f)
+                                )
 
-                        current_q = Q(bt_exists | bd_exists | bm_exists)
-                        if negation:
-                            current_q = ~current_q
+                                current_q = Q(bt_exists | bd_exists | bm_exists)
+                                if negation:
+                                    current_q = ~current_q
 
-                    case Column.AGENCIES.value:
-                        current_q = Q(surveys__survey_agency__icontains=val)
-                        if negation:
-                            current_q = ~current_q & Q(
-                                surveys__survey_agency__isnull=False
-                            )
-                    case Column.HAS_BIO_TREATMENT.value:
-                        current_q = Q(
-                            Exists(IAPPBiologicalTreatment.objects.filter(**pk))
-                        )
-                        current_q = _handle_bool_yes_no(val, current_q, negation)
+                            case Column.AGENCIES.value:
+                                current_q = Q(surveys__survey_agency__icontains=val)
+                                if negation:
+                                    current_q = ~current_q & Q(
+                                        surveys__survey_agency__isnull=False
+                                    )
+                            case Column.HAS_BIO_TREATMENT.value:
+                                current_q = Q(
+                                    Exists(IAPPBiologicalTreatment.objects.filter(**pk))
+                                )
+                                current_q = _handle_bool_yes_no(
+                                    val, current_q, negation
+                                )
 
-                    case Column.HAS_CHEM_TREATMENT.value:
-                        current_q = Q(
-                            Exists(IAPPChemicalTreatment.objects.filter(**pk))
-                        )
-                        current_q = _handle_bool_yes_no(val, current_q, negation)
+                            case Column.HAS_CHEM_TREATMENT.value:
+                                current_q = Q(
+                                    Exists(IAPPChemicalTreatment.objects.filter(**pk))
+                                )
+                                current_q = _handle_bool_yes_no(
+                                    val, current_q, negation
+                                )
 
-                    case Column.HAS_MECH_TREATMENT.value:
-                        current_q = Q(
-                            Exists(IAPPMechanicalTreatment.objects.filter(**pk))
-                        )
-                        current_q = _handle_bool_yes_no(val, current_q, negation)
+                            case Column.HAS_MECH_TREATMENT.value:
+                                current_q = Q(
+                                    Exists(IAPPMechanicalTreatment.objects.filter(**pk))
+                                )
+                                current_q = _handle_bool_yes_no(
+                                    val, current_q, negation
+                                )
 
-                    case Column.HAS_BIO_DISPERSAL.value:
-                        current_q = Q(
-                            Exists(IAPPBiologicalDispersal.objects.filter(**pk))
-                        )
-                        current_q = _handle_bool_yes_no(val, current_q, negation)
+                            case Column.HAS_BIO_DISPERSAL.value:
+                                current_q = Q(
+                                    Exists(IAPPBiologicalDispersal.objects.filter(**pk))
+                                )
+                                current_q = _handle_bool_yes_no(
+                                    val, current_q, negation
+                                )
 
-                    case Column.HAS_MONITOR.value:
-                        current_q = Q(
-                            Exists(IAPPBiologicalMonitoring.objects.filter(**pk))
-                        )
-                        current_q |= Q(
-                            Exists(IAPPChemicalMonitoring.objects.filter(**pk))
-                        )
-                        current_q |= Q(
-                            Exists(IAPPMechanicalMonitoring.objects.filter(**pk))
-                        )
-                        current_q = _handle_bool_yes_no(val, current_q, negation)
+                            case Column.HAS_MONITOR.value:
+                                current_q = Q(
+                                    Exists(
+                                        IAPPBiologicalMonitoring.objects.filter(**pk)
+                                    )
+                                )
+                                current_q |= Q(
+                                    Exists(IAPPChemicalMonitoring.objects.filter(**pk))
+                                )
+                                current_q |= Q(
+                                    Exists(
+                                        IAPPMechanicalMonitoring.objects.filter(**pk)
+                                    )
+                                )
+                                current_q = _handle_bool_yes_no(
+                                    val, current_q, negation
+                                )
 
-                    case Column.REGIONAL_DISTRICT.value:
-                        current_q = Q(site_selections__regional_district__icontains=val)
-                        if negation:
-                            current_q = ~current_q & Q(
-                                site_selections__regional_district__isnull=False
-                            )
-                    case Column.RISO.value:
-                        current_q = Q(
-                            site_selections__regional_invasive_species_organization__icontains=val
-                        )
-                        if negation:
-                            current_q = ~current_q & Q(
-                                site_selections__regional_invasive_species_organization__isnull=False
-                            )
-                    case Column.IPMA.value:
-                        current_q = Q(
-                            site_selections__invasive_plant_management_area__icontains=val
-                        )
-                        if negation:
-                            current_q = ~current_q & Q(
-                                site_selections__invasive_plant_management_area__isnull=False
-                            )
+                            case Column.REGIONAL_DISTRICT.value:
+                                current_q = Q(
+                                    site_selections__regional_district__icontains=val
+                                )
+                                if negation:
+                                    current_q = ~current_q & Q(
+                                        site_selections__regional_district__isnull=False
+                                    )
+                            case Column.RISO.value:
+                                current_q = Q(
+                                    site_selections__regional_invasive_species_organization__icontains=val
+                                )
+                                if negation:
+                                    current_q = ~current_q & Q(
+                                        site_selections__regional_invasive_species_organization__isnull=False
+                                    )
+                            case Column.IPMA.value:
+                                current_q = Q(
+                                    site_selections__invasive_plant_management_area__icontains=val
+                                )
+                                if negation:
+                                    current_q = ~current_q & Q(
+                                        site_selections__invasive_plant_management_area__isnull=False
+                                    )
                 if operator_two == "OR":
+                    # Start new filter block
                     q_set |= q_block
                     q_block = Q()
-                q_block |= current_q
+                q_block &= current_q  # Add current filter to block
+
+            q_set |= q_block  # Add current block to the filter set
             self.queryset = self.queryset.filter(q_set)
 
         return self
@@ -495,7 +553,7 @@ class FilteredIappQueryset:
             )
             self.queryset = self.queryset.order_by(order_expr).distinct()
         except FieldError as e:
-            logging.error(f"Error when sorting iapp query by {sort_column}, {e}")
+            log.error(f"Error when sorting iapp query by {sort_column}, {e}")
             self.queryset = self.queryset.order_by(Column.SITE.value)
         self._is_sorted = True
         return self
