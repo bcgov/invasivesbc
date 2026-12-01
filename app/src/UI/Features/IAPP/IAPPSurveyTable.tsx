@@ -41,7 +41,7 @@ const IAPPSurveyTable = ({ rows = [] }: PropTypes) => {
           {rows.map((r) => (
             <tr>
               {cols.map(({ key }) => (
-                <td>{r?.[key]}</td>
+                <td>{r?.[key] || <span className="null-value" aria-hidden={true} />}</td>
               ))}
             </tr>
           ))}

@@ -3300,7 +3300,7 @@ export interface components {
             /** Field */
             field?: string | null;
             /** Filter */
-            filter?: string | null;
+            filter?: string | number | null;
             /** Operator */
             operator: "CONTAINS" | "DOES NOT CONTAIN" | "CONTAINED IN";
             /** Operator2 */
@@ -3311,6 +3311,65 @@ export interface components {
             } | null;
             /** Filtertype */
             filterType: "spatialFilterDrawn" | "spatialFilterUploaded" | "tableFilter" | "mostRecentObservation";
+        };
+        /** IAPPChemicalTreatmentRowOut */
+        IAPPChemicalTreatmentRowOut: {
+            /** Chemicaltreatmentid */
+            chemicaltreatmentid: number | null;
+            /** Treatment Date */
+            treatment_date: string | null;
+            /** Treatment Paper File Id */
+            treatment_paper_file_id: string | null;
+            /** Invasive Plant */
+            invasive_plant: string | null;
+            /** Pmp Number */
+            pmp_number: string | null;
+            /** Service Licence Number */
+            service_licence_number: string | null;
+            /** Treatment Agency */
+            treatment_agency: string | null;
+            /** Employer */
+            employer: string | null;
+            /** Primary Applicator */
+            primary_applicator: string | null;
+            /** Other Applicators */
+            other_applicators: string | null;
+            /** Method */
+            method: string | null;
+            /** Herbicide */
+            herbicide: string | null;
+            /** Area Treated Hectares */
+            area_treated_hectares: number | null;
+            /** Application Rate Litres Per Hectare */
+            application_rate_litres_per_hectare: number | null;
+            /** Amount Of Mix Used Litres */
+            amount_of_mix_used_litres: number | null;
+            /** Dilution Percent */
+            dilution_percent: number | null;
+            /** Delivery Rate Litres Per Hectare */
+            delivery_rate_litres_per_hectare: number | null;
+            /** Amount Of Undiluted Herbicide Used Litres */
+            amount_of_undiluted_herbicide_used_litres: number | null;
+            /** Tank Mix */
+            tank_mix: string | null;
+            /** Wind Speed */
+            wind_speed: number | null;
+            /** Wind Direction */
+            wind_direction: number | null;
+            /** Temperature */
+            temperature: number | null;
+            /** Humidity */
+            humidity: number | null;
+            /** Treatment Comments */
+            treatment_comments: string | null;
+            /** Entered By */
+            entered_by: string | null;
+            /** Date Entered */
+            date_entered: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /** Date Updated */
+            date_updated: string | null;
         };
         /** IAPPMechanicalTreatmentRowOut */
         IAPPMechanicalTreatmentRowOut: {
@@ -3445,7 +3504,7 @@ export interface components {
              * Chemical Treatments
              * @default []
              */
-            chemical_treatments: unknown[];
+            chemical_treatments: components["schemas"]["IAPPChemicalTreatmentRowOut"][];
             /**
              * Biological Treatments
              * @default []
@@ -4058,6 +4117,7 @@ export type IappRowOut = components['schemas']['IappRowOut'];
 export type FilterObjects = components['schemas']['FilterObjects'];
 export type FilterObjectsIn = components['schemas']['FilterObjectsIn'];
 export type TableFilterIn = components['schemas']['TableFilterIn'];
+export type IappChemicalTreatmentRowOut = components['schemas']['IAPPChemicalTreatmentRowOut'];
 export type IappMechanicalTreatmentRowOut = components['schemas']['IAPPMechanicalTreatmentRowOut'];
 export type IappSurveyRowOut = components['schemas']['IAPPSurveyRowOut'];
 export type IappSiteOut = components['schemas']['IappSiteOut'];
