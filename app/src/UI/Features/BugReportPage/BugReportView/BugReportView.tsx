@@ -43,6 +43,7 @@ const BugReportView = () => {
       }
     } catch (e) {
       dispatch(Alerts.create(alertMessages.fail));
+      console.error(e);
     } finally {
       setLoading(false);
     }
