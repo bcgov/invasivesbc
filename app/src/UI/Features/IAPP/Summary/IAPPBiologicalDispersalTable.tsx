@@ -1,8 +1,9 @@
+import { IappBiologicalDispersalRowOut } from 'api/api-schema';
 import Accordion from 'UI/Reusable/Accordion/Accordion';
 import StyledTable from 'UI/Reusable/StyledTable/StyledTable';
 
 type PropTypes = {
-  rows: Array<Record<PropertyKey, unknown>>;
+  rows: Array<IappBiologicalDispersalRowOut>;
 };
 const IAPPBiologicalDispersalTable = ({ rows = [] }: PropTypes) => {
   const cols = [
