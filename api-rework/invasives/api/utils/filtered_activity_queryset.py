@@ -180,18 +180,18 @@ class FilteredActivityQueryset:
                 if id_q:
                     self.queryset = self.queryset.filter(id_q)
 
-            or_group = Q()
+            q = Q()
+            q_group = Q()
             for f in obj.get("tableFilters", []):
-                current_q = self._build_single_filter_q(f)
                 if f.get("operator2") == "OR":
-                    or_group |= current_q
-                else:
-                    if or_group:
-                        self.queryset = self.queryset.filter(or_group)
-                        or_group = Q()
-                    self.queryset = self.queryset.filter(current_q)
-            if or_group:
-                self.queryset = self.queryset.filter(or_group)
+                    if q_group:
+                        # Apply current rules, reset block, add Q
+                        self.queryset = self.queryset.filter(q_group)
+                        q |= q_group
+                        q_group = Q()
+                q_group &= self._build_single_filter_q(f)
+            q |= q_group
+            self.queryset = self.queryset.filter(q)
 
         # Only 1:M table filters can duplicate rows; an ID-only request can't
         if any(obj.get("tableFilters") for obj in self.filter_objects):
