@@ -40,7 +40,7 @@ const IAPPChemicalTreatmentTable = ({ rows = [] }: PropTypes) => {
 
   if (rows.length === 0) return;
   return (
-    <Accordion title={'Chemical Treatment'} initState={rows.length > 0}>
+    <Accordion title={`Chemical Treatment (${rows.length})`} initState={rows.length > 0}>
       <StyledTable>
         <thead>
           <tr>

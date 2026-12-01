@@ -2,12 +2,11 @@ from datetime import date
 from ninja import Schema
 from typing import Optional, List, Any
 from api.models.iapp import IAPPSite
-from api.protocol.iapp.iapp_survey_row_out import IAPPSurveyRowOut
-from api.protocol.iapp.iapp_mechanical_treatment_out import (
-    IAPPMechanicalTreatmentRowOut,
-)
-from api.protocol.iapp.iapp_chemical_treatment_row_out import (
+from api.protocol.iapp import (
+    IAPPBiologicalTreatmentOut,
     IAPPChemicalTreatmentRowOut,
+    IAPPMechanicalTreatmentRowOut,
+    IAPPSurveyRowOut,
 )
 
 
@@ -55,7 +54,7 @@ class IappSiteOut(Schema):
     surveys: List[IAPPSurveyRowOut] = []
     mechanical_treatments: List[IAPPMechanicalTreatmentRowOut] = []
     chemical_treatments: List[IAPPChemicalTreatmentRowOut] = []
-    biological_treatments: List[Any] = []
+    biological_treatments: List[IAPPBiologicalTreatmentOut] = []
     biological_dispersals: List[Any] = []
 
     @staticmethod
@@ -188,9 +187,10 @@ class IappSiteOut(Schema):
         return obj.chemical_treatments.all().order_by("-treatment_date")
 
     @staticmethod
-    def resolve_biological_treatments(obj: IAPPSite) -> List[Any]:
-        return []
-        return [e for e in obj.biological_treatments.all()]
+    def resolve_biological_treatments(
+        obj: IAPPSite,
+    ) -> List[IAPPBiologicalTreatmentOut]:
+        return obj.biological_treatments.all().order_by("-treatment_date")
 
     @staticmethod
     def resolve_biological_dispersals(obj: IAPPSite) -> List[Any]:
