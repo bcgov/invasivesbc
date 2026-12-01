@@ -500,6 +500,7 @@ export const TreatmentsTable = (props) => {
   };
 
   const createData = (treatment) => {
+    let returnObj: Record<PropertyKey, unknown> = {};
     switch (type) {
       case 'Mechanical Treatment':
         returnObj = {
