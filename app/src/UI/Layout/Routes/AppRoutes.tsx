@@ -3,7 +3,6 @@ import React, { Suspense, useEffect } from 'react';
 import { LandingComponent } from 'UI/Features/Landing/Landing';
 import { Records } from 'UI/Features/Records/Records';
 import { Activity } from 'UI/Features/Records/Record';
-import { IAPPRecord } from 'UI/Features/IAPP/IAPPRecord';
 import { RecordSetId } from 'interfaces/UserRecordSet';
 import { OfflineRecordSet } from 'UI/Features/Records/RecordSet/OfflineRecordSet';
 import { RecordSet } from 'UI/Features/Records/RecordSet/RecordSet';
@@ -15,7 +14,7 @@ import BatchLayout from 'UI/Features/Batch/BatchLayout';
 import { FeatureGated } from 'UI/Reusable/Predicates/FeatureGated';
 import BugReportView from 'UI/Features/BugReportPage/BugReportView/BugReportView';
 
-const IAPPSummary = React.lazy(() => import('UI/Features/IAPP/IAPPSummary'));
+const IAPPSummary = React.lazy(() => import('UI/Features/IAPP/Summary/IAPPSummary'));
 const EmailSettings = React.lazy(() => import('UI/Features/Admin/email-setup/EmailSettings'));
 const EmailTemplates = React.lazy(() => import('UI/Features/Admin/email-setup/EmailTemplates'));
 const PendingRequests = React.lazy(() => import('UI/Features/Admin/requests/PendingRequests'));
