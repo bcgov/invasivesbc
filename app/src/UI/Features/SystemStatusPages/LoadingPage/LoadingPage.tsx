@@ -8,9 +8,18 @@ import './loadingPage.css';
  */
 type PropTypes = {
   msg?: ReactNode | string;
+  borderless?: boolean;
 };
 
-const LoadingPage = ({ msg }: PropTypes) => {
+const LoadingPage = ({ msg, borderless = false }: PropTypes) => {
+  if (borderless) {
+    return (
+      <div>
+        {msg ? msg : <p>Getting requested data...</p>}
+        <Spinner />
+      </div>
+    );
+  }
   return (
     <div id="system-status-loading">
       <BackButton className="back-btn" />
