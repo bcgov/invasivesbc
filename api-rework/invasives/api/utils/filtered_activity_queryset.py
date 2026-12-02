@@ -455,9 +455,9 @@ class FilteredActivityQueryset:
             return query  # Not implemented
         elif filter_type == "spatialFilterDrawn":
             try:
-                if shape := f.get("geojson", {}).get("geometry"):
-                    geometry = json.dumps(shape)
-                query = Q(shape__intersects=GEOSGeometry(json.dumps(geometry)))
+                if geom := f.get("geojson", {}).get("geometry"):
+                    geometry = GEOSGeometry(json.dumps(geom))
+                    query = Q(shape__intersects=geometry)
             except Exception:
                 log.error("[spatialFilterDrawn]", exc_info=True)
         elif filter_type == "spatialFilterUploaded":
@@ -470,8 +470,9 @@ class FilteredActivityQueryset:
                             "SELECT geog FROM admin_defined_shapes WHERE id = %s LIMIT 1;",
                             (value,),
                         )
-                        if result := cursor.fetchone():
-                            query = Q(shape__intersects=GEOSGeometry(result["geog"]))
+                        result = cursor.fetchone()
+                        if geog := result["geog"]:
+                            query = Q(shape__intersects=GEOSGeometry(geog))
             except Exception:
                 log.error("[spatialFilterUploaded]", exc_info=True)
         elif not value:
