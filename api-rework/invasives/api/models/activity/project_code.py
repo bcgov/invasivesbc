@@ -3,7 +3,7 @@ from api.models.activity import RepeatedFormData, DraftRepeatedFormData
 
 
 class ProjectCodeMixin(models.Model):
-    description = models.CharField(max_length=64)
+    description = models.CharField(max_length=64, db_index=True)
 
     class Meta:
         abstract = True
@@ -17,7 +17,7 @@ class ProjectCode(ProjectCodeMixin, RepeatedFormData):
 
 
 class DraftProjectCode(ProjectCodeMixin, DraftRepeatedFormData):
-    description = models.CharField(max_length=64, blank=True, null=True)
+    description = models.CharField(max_length=64, blank=True, null=True, db_index=True)
 
     class Meta:
         db_table = '"draft_activity"."project_code"'

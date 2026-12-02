@@ -6,7 +6,7 @@ from api.utils.timezones import local_today
 
 class BaseCode(models.Model):
     code = models.CharField(primary_key=True, max_length=64)
-    full = models.CharField(max_length=128)
+    full = models.CharField(max_length=128, db_index=True)
     code_sort_order = models.PositiveSmallIntegerField(default=0)
     valid_from = models.DateField(auto_now_add=True)
     valid_to = models.DateField(default=None, null=True)

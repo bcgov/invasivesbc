@@ -33,6 +33,7 @@ class User(AbstractBaseUser):
     username = models.CharField(
         null=True,
         blank=True,
+        db_index=True,
         max_length=64,
         db_comment="Legacy method of linking users, still preferred as the display value for 'created by' in records. Originating from IAPP.",
     )
