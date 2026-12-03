@@ -47,7 +47,6 @@ class BugReportTest(BaseTestCase):
 
         ## New Bug Report Created -- Accepted
         res = self.post(url="/bug_report", payload=BUG_REPORT_ONE_CONFIG)
-        print(f"Num users {User.objects.all().count()}")
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         data = res.json()
         BUG_REPORT_ID = data["id"]
