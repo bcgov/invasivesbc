@@ -122,9 +122,14 @@ class ActivityPlantRowOut(ModelSchema):
     @staticmethod
     def resolve_updated_by(obj: Activity):
         """Get last update record, or return creator name if absent"""
-        if update := ActivityModificationRecord.objects.filter(activity=obj).last():
-            return update.user.username
-        return obj.creating_user.username
+        if (
+            update := ActivityModificationRecord.objects.filter(activity=obj)
+            .order_by("-version")
+            .select_related("user")
+            .last()
+        ):
+            return update.user.moniker
+        return obj.creating_user.moniker
 
     @staticmethod
     def resolve_species_biocontrol_full(obj: Activity):
@@ -179,7 +184,7 @@ class ActivityPlantRowOut(ModelSchema):
     def resolve_created_by(obj: Activity):
         if not obj.creating_user:
             return obj.created_by
-        return obj.creating_user.username
+        return obj.creating_user.moniker
 
     @staticmethod
     def resolve_species_positive_full(obj: Activity):
@@ -303,7 +308,9 @@ class DraftActivityPlantRowOut(ActivityPlantRowOut):
 
     @staticmethod
     def resolve_updated_by(obj: DraftActivity):
-        return obj.created_by
+        if not obj.creating_user:
+            return obj.created_by
+        return obj.creating_user.moniker
 
     @staticmethod
     def resolve_species_biocontrol_full(obj: DraftActivity):
@@ -363,7 +370,7 @@ class DraftActivityPlantRowOut(ActivityPlantRowOut):
     def resolve_created_by(obj: DraftActivity):
         if not obj.creating_user:
             return obj.created_by
-        return obj.creating_user.username
+        return obj.creating_user.moniker
 
     @staticmethod
     def resolve_species_positive_full(obj: DraftActivity):

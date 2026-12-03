@@ -22,7 +22,10 @@ export enum Role {
   MUSSEL_INSPECTION_OFFICER = 'mussel_inspection_officer',
   MASTER_ADMINISTRATOR = 'master_administrator',
   PRIMARY_BIOCONTROL_USER = 'biocontrol_user',
-  NOT_ACTIVATED = 'not_activated'
+  NOT_ACTIVATED = 'not_activated',
+  DATA_MANAGER_BOTH = 'data_manager_both',
+  DATA_MANAGER_PLANTS = 'data_manager_plants',
+  DATA_MANAGER_ANIMALS = 'data_manager_animals'
 }
 
 export const SECURITY_ON = process.env.SECURITY_ON === 'false' ? false : true;
@@ -42,6 +45,9 @@ export const ACTIVATED_ROLES = [
   Role.CONTRACTOR_STAFF_PLANTS,
   Role.CONTRACTOR_STAFF_ANIMALS,
   Role.CONTRACTOR_STAFF_BOTH,
+  Role.DATA_MANAGER_BOTH,
+  Role.DATA_MANAGER_PLANTS,
+  Role.DATA_MANAGER_ANIMALS,
   Role.INDIGENOUS_RISO_MANAGER_ANIMALS,
   Role.INDIGENOUS_RISO_MANAGER_PLANTS,
   Role.INDIGENOUS_RISO_MANAGER_BOTH,

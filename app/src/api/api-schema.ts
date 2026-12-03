@@ -1890,6 +1890,8 @@ export interface components {
             linking_activities: components["schemas"]["ActivityPlantRowOut"][];
             /** Created By */
             created_by: string | null;
+            /** Updated By */
+            updated_by: string | null;
         };
         /** MicrositeConditionOut */
         MicrositeConditionOut: {
@@ -3304,7 +3306,7 @@ export interface components {
             /** Field */
             field?: string | null;
             /** Filter */
-            filter?: string | null;
+            filter?: string | number | null;
             /** Operator */
             operator: "CONTAINS" | "DOES NOT CONTAIN" | "CONTAINED IN";
             /** Operator2 */

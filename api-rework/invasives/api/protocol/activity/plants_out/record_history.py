@@ -12,4 +12,4 @@ class RecordHistoryOut(ModelSchema):
 
     @staticmethod
     def resolve_user(obj):
-        return obj.user.username if obj.user.username else obj.user.display_name
+        return obj.user.moniker
