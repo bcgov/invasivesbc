@@ -6,12 +6,7 @@ import CheckboxUI from 'UI/Features/Records/Activity/forms/common/CheckboxUI/Che
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/NumberInput';
 import ArrayField from 'UI/Features/Records/Activity/forms/common/ArrayField/ArrayField';
-import {
-  minArrayLength,
-  greaterThan,
-  isValidInteger,
-  greaterThanEqual
-} from 'UI/Features/Records/Activity/forms/common/validators';
+import { minArrayLength, isValidInteger, greaterThanEqual } from 'UI/Features/Records/Activity/forms/common/validators';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
 import ErrorMessage from 'UI/Features/Records/Activity/forms/common/ErrorMessage/ErrorMessage';
 import useFieldPath from 'UI/Features/Records/Activity/forms/plant/hooks/useFieldPath';
