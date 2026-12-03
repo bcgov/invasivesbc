@@ -12,6 +12,7 @@ import MultiSelect from 'UI/Features/Records/Activity/forms/common/MultiSelect/M
 import {
   checkSum,
   greaterThan,
+  isValidInteger,
   minArrayLength,
   noRepeatKey
 } from 'UI/Features/Records/Activity/forms/common/validators';
@@ -172,7 +173,12 @@ const ObservationPlantAquatic = () => {
               label={'Percent Covered (%)'}
               tooltip={tooltips.plant.waterbody.shoreline_percent}
               width={Width.Half}
-              {...register(getPath(`shoreline_types.${index}.percent_covered`), { valueAsNumber: true })}
+              {...register(getPath(`shoreline_types.${index}.percent_covered`), {
+                valueAsNumber: true,
+                validate: {
+                  isValidInteger: (val) => isValidInteger(val)
+                }
+              })}
             />
           </>
         )}
@@ -185,14 +191,26 @@ const ObservationPlantAquatic = () => {
           label="Maximum Depth (m)"
           tooltip={tooltips.plant.waterbody.depth}
           width={Width.Half}
-          {...register(getWbPath('max_depth_m'), { valueAsNumber: true, validate: (val) => greaterThan(val, 0) })}
+          {...register(getWbPath('max_depth_m'), {
+            valueAsNumber: true,
+            validate: {
+              isValidInteger: (val) => isValidInteger(val),
+              min: (val) => greaterThan(val, 0)
+            }
+          })}
         />
         <NumberInput
           error={get(errors, getWbPath('secchi_depth'))}
           label="Secchi Depth (m)"
           tooltip={tooltips.plant.waterbody.secchi_depth}
           width={Width.Half}
-          {...register(getWbPath('secchi_depth'), { valueAsNumber: true, validate: (val) => greaterThan(val, 0) })}
+          {...register(getWbPath('secchi_depth'), {
+            valueAsNumber: true,
+            validate: {
+              isValidInteger: (val) => isValidInteger(val),
+              min: (val) => greaterThan(val, 0)
+            }
+          })}
         />
         <TextInput
           error={get(errors, getWbPath('colour'))}

@@ -6,7 +6,12 @@ import CheckboxUI from 'UI/Features/Records/Activity/forms/common/CheckboxUI/Che
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/NumberInput';
 import ArrayField from 'UI/Features/Records/Activity/forms/common/ArrayField/ArrayField';
-import { minArrayLength, greaterThan } from 'UI/Features/Records/Activity/forms/common/validators';
+import {
+  minArrayLength,
+  greaterThan,
+  isValidInteger,
+  greaterThanEqual
+} from 'UI/Features/Records/Activity/forms/common/validators';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
 import ErrorMessage from 'UI/Features/Records/Activity/forms/common/ErrorMessage/ErrorMessage';
 import useFieldPath from 'UI/Features/Records/Activity/forms/plant/hooks/useFieldPath';
@@ -75,7 +80,10 @@ const TargetPlantPhenology = () => {
                   required: true,
                   onChange: handleChange,
                   valueAsNumber: true,
-                  validate: (val) => greaterThan(val, 0)
+                  validate: {
+                    isValidInteger: (val) => isValidInteger(val),
+                    min: (val) => greaterThanEqual(val, 0)
+                  }
                 })}
               />
             )}
@@ -88,7 +96,10 @@ const TargetPlantPhenology = () => {
             {...register(getPath('winter_dormant'), {
               required: true,
               onChange: handleChange,
-              valueAsNumber: true
+              valueAsNumber: true,
+              validate: {
+                isValidInteger: (val) => isValidInteger(val)
+              }
             })}
           />
           <NumberInput
@@ -99,7 +110,10 @@ const TargetPlantPhenology = () => {
             {...register(getPath('seedlings'), {
               required: true,
               onChange: handleChange,
-              valueAsNumber: true
+              valueAsNumber: true,
+              validate: {
+                isValidInteger: (val) => isValidInteger(val)
+              }
             })}
           />
           <NumberInput
@@ -110,7 +124,10 @@ const TargetPlantPhenology = () => {
             {...register(getPath('rosettes'), {
               required: true,
               onChange: handleChange,
-              valueAsNumber: true
+              valueAsNumber: true,
+              validate: {
+                isValidInteger: (val) => isValidInteger(val)
+              }
             })}
           />
           <NumberInput
@@ -121,7 +138,10 @@ const TargetPlantPhenology = () => {
             {...register(getPath('bolts'), {
               required: true,
               onChange: handleChange,
-              valueAsNumber: true
+              valueAsNumber: true,
+              validate: {
+                isValidInteger: (val) => isValidInteger(val)
+              }
             })}
           />
           <NumberInput
@@ -132,7 +152,10 @@ const TargetPlantPhenology = () => {
             {...register(getPath('flowering'), {
               required: true,
               onChange: handleChange,
-              valueAsNumber: true
+              valueAsNumber: true,
+              validate: {
+                isValidInteger: (val) => isValidInteger(val)
+              }
             })}
           />
           <NumberInput
@@ -143,7 +166,10 @@ const TargetPlantPhenology = () => {
             {...register(getPath('seeds_forming'), {
               required: true,
               onChange: handleChange,
-              valueAsNumber: true
+              valueAsNumber: true,
+              validate: {
+                isValidInteger: (val) => isValidInteger(val)
+              }
             })}
           />
           <NumberInput
@@ -154,7 +180,10 @@ const TargetPlantPhenology = () => {
             {...register(getPath('senescent'), {
               required: true,
               onChange: handleChange,
-              valueAsNumber: true
+              valueAsNumber: true,
+              validate: {
+                isValidInteger: (val) => isValidInteger(val)
+              }
             })}
           />
           {errors?.subtype_data?.target_plant_phenology?.root && (

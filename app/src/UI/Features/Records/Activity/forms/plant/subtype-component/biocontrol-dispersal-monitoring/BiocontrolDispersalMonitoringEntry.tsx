@@ -7,7 +7,7 @@ import { MonitoringType, YesNoBool, YesNoUnknown } from 'UI/Features/Records/Act
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import MultiSelect from 'UI/Features/Records/Activity/forms/common/MultiSelect/MultiSelect';
 import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/NumberInput';
-import { greaterThanEqual, noFutureDate } from 'UI/Features/Records/Activity/forms/common/validators';
+import { greaterThanEqual, isValidInteger, noFutureDate } from 'UI/Features/Records/Activity/forms/common/validators';
 import DateInput from 'UI/Features/Records/Activity/forms/common/DateInput/DateInput';
 import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips';
 import BiocontrolCount from 'UI/Features/Records/Activity/forms/plant/subtype-component/common/BiocontrolCount';
@@ -133,7 +133,10 @@ const BiocontrolDispersalMonitoringEntry = ({ index }: PropTypes) => {
           {...register(getPath('count_duration_minutes'), {
             valueAsNumber: true,
             shouldUnregister: true,
-            validate: (val) => greaterThanEqual(val, 1)
+            validate: {
+              isValidInteger: (val) => isValidInteger(val),
+              min: (val) => greaterThanEqual(val, 1)
+            }
           })}
         />
       )}
@@ -144,7 +147,10 @@ const BiocontrolDispersalMonitoringEntry = ({ index }: PropTypes) => {
           width={Width.Half}
           {...register(getPath('plant_count'), {
             shouldUnregister: true,
-            validate: (val) => greaterThanEqual(val, 1)
+            validate: {
+              isValidInteger: (val) => isValidInteger(val),
+              min: (val) => greaterThanEqual(val, 1)
+            }
           })}
         />
       )}
@@ -168,7 +174,10 @@ const BiocontrolDispersalMonitoringEntry = ({ index }: PropTypes) => {
             required: true,
             valueAsNumber: true,
             shouldUnregister: true,
-            validate: (val) => greaterThanEqual(val, 1)
+            validate: {
+              isValidInteger: (val) => isValidInteger(val),
+              min: (val) => greaterThanEqual(val, 1)
+            }
           })}
         />
       ) : (

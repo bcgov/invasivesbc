@@ -9,7 +9,12 @@ import Fieldset from 'UI/Features/Records/Activity/forms/common/Fieldset/Fieldse
 import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/NumberInput';
 import { BiocontrolReleaseMonitoringSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
-import { distinctEntries, lessThanEqual, greaterThanEqual } from 'UI/Features/Records/Activity/forms/common/validators';
+import {
+  distinctEntries,
+  lessThanEqual,
+  greaterThanEqual,
+  isValidInteger
+} from 'UI/Features/Records/Activity/forms/common/validators';
 import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips';
 import ArrayField from 'UI/Features/Records/Activity/forms/common/ArrayField/ArrayField';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
@@ -86,7 +91,10 @@ const BiocontrolReleaseMonitoring = () => {
               {...register(getPath('agent_density'), {
                 valueAsNumber: true,
                 shouldUnregister: true,
-                validate: (val) => lessThanEqual(val, 100)
+                validate: {
+                  isValidInteger: (val) => isValidInteger(val),
+                  max: (val) => lessThanEqual(val, 100)
+                }
               })}
             />
             <NumberInput
@@ -97,7 +105,10 @@ const BiocontrolReleaseMonitoring = () => {
               {...register(getPath('plant_attack'), {
                 valueAsNumber: true,
                 shouldUnregister: true,
-                validate: (val) => lessThanEqual(val, 100)
+                validate: {
+                  isValidInteger: (val) => isValidInteger(val),
+                  max: (val) => lessThanEqual(val, 100)
+                }
               })}
             />
             <NumberInput
@@ -110,7 +121,10 @@ const BiocontrolReleaseMonitoring = () => {
                 required: isSpreadResultsPresent,
                 valueAsNumber: true,
                 shouldUnregister: true,
-                validate: { minDistance: (val) => greaterThanEqual(val, 0) }
+                validate: {
+                  isValidInteger: (val) => isValidInteger(val),
+                  minDistance: (val) => greaterThanEqual(val, 0)
+                }
               })}
             />
             <NumberInput
@@ -124,6 +138,7 @@ const BiocontrolReleaseMonitoring = () => {
                 shouldUnregister: true,
                 required: isSpreadResultsPresent,
                 validate: {
+                  isValidInteger: (val) => isValidInteger(val),
                   minDegrees: (val) => greaterThanEqual(val, 0),
                   maxDegrees: (val) => lessThanEqual(val, 360)
                 }

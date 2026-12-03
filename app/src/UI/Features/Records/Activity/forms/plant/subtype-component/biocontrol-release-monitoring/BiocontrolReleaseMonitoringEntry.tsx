@@ -7,7 +7,7 @@ import { MonitoringType, YesNoBool, YesNoUnknown } from 'UI/Features/Records/Act
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import MultiSelect from 'UI/Features/Records/Activity/forms/common/MultiSelect/MultiSelect';
 import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/NumberInput';
-import { greaterThanEqual, noFutureDate } from 'UI/Features/Records/Activity/forms/common/validators';
+import { greaterThanEqual, isValidInteger, noFutureDate } from 'UI/Features/Records/Activity/forms/common/validators';
 import DateInput from 'UI/Features/Records/Activity/forms/common/DateInput/DateInput';
 import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips';
 import BiocontrolCount from 'UI/Features/Records/Activity/forms/plant/subtype-component/common/BiocontrolCount';
@@ -112,7 +112,10 @@ const BiocontrolReleaseMonitoringEntry = ({ index }: PropTypes) => {
         tooltip={tooltips.basic.historical_iapp}
         error={get(errors, getPath('historical_iapp_site'))}
         {...register(getPath('historical_iapp_site'), {
-          valueAsNumber: true
+          valueAsNumber: true,
+          validate: {
+            isValidInteger: (val) => isValidInteger(val)
+          }
         })}
       />
       <FormSpacer width={Width.Half} />
@@ -153,7 +156,10 @@ const BiocontrolReleaseMonitoringEntry = ({ index }: PropTypes) => {
           width={Width.Half}
           {...register(getPath('count_duration_minutes'), {
             valueAsNumber: true,
-            validate: (val) => greaterThanEqual(val, 1)
+            validate: {
+              isValidInteger: (val) => isValidInteger(val),
+              min: (val) => greaterThanEqual(val, 1)
+            }
           })}
         />
       )}
@@ -164,7 +170,10 @@ const BiocontrolReleaseMonitoringEntry = ({ index }: PropTypes) => {
           width={Width.Half}
           {...register(getPath('plant_count'), {
             valueAsNumber: true,
-            validate: (val) => greaterThanEqual(val, 1)
+            validate: {
+              isValidInteger: (val) => isValidInteger(val),
+              min: (val) => greaterThanEqual(val, 1)
+            }
           })}
         />
       )}
@@ -187,7 +196,10 @@ const BiocontrolReleaseMonitoringEntry = ({ index }: PropTypes) => {
           {...register(getPath('number_of_sweeps'), {
             required: true,
             valueAsNumber: true,
-            validate: (val) => greaterThanEqual(val, 1)
+            validate: {
+              isValidInteger: (val) => isValidInteger(val),
+              min: (val) => greaterThanEqual(val, 1)
+            }
           })}
         />
       ) : (

@@ -4,7 +4,7 @@ import ArrayField from 'UI/Features/Records/Activity/forms/common/ArrayField/Arr
 import Fieldset from 'UI/Features/Records/Activity/forms/common/Fieldset/Fieldset';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
 import { EntryBasePath, TerrestrialMechTreatment } from 'UI/Features/Records/Activity/forms/plant/interfaces';
-import { distinctEntries, minArrayLength } from 'UI/Features/Records/Activity/forms/common/validators';
+import { distinctEntries, greaterThan, minArrayLength } from 'UI/Features/Records/Activity/forms/common/validators';
 import { useSelector } from 'utils/use_selector';
 import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips';
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
@@ -55,11 +55,14 @@ const TreatmentMechPlantTerrestrial = () => {
               error={get(errors, `${basePath}.treated_area_msq`)}
               label={'Treated Area (m2)'}
               required
+              acceptFloats
               width={Width.Half}
               {...register(`${basePath}.treated_area_msq`, {
                 required: true,
                 valueAsNumber: true,
-                min: { value: 1, message: 'Area must be greater than or equal to 1m' }
+                validate: {
+                  min: (val) => greaterThan(val, 1)
+                }
               })}
             />
             <SingleSelect

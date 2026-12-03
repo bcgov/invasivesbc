@@ -7,7 +7,7 @@ import {
   BiocontrolReleaseMonitoringSchema,
   BiocontrolReleaseSchema
 } from 'UI/Features/Records/Activity/forms/plant/interfaces';
-import { distinctEntries, greaterThan } from 'UI/Features/Records/Activity/forms/common/validators';
+import { distinctEntries, greaterThan, isValidInteger } from 'UI/Features/Records/Activity/forms/common/validators';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
 import SingleSelect from 'UI/Features/Records/Activity/forms/common/SingleSelect/SingleSelect';
 import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/NumberInput';
@@ -99,7 +99,10 @@ const BiocontrolCount = ({ index, estimate = false, extended = false }: PropType
             {...register(`${CONFIG.path}.${entryIndex}.quantity`, {
               required: true,
               valueAsNumber: true,
-              validate: (val) => greaterThan(val, 0)
+              validate: {
+                isValidInteger: (val) => isValidInteger(val),
+                min: (val) => greaterThan(val, 0)
+              }
             })}
           />
           {extended && (
