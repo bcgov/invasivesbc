@@ -66,7 +66,7 @@ const getDefaultFormState = (subtype: ActivitySubtypes, options?: DefaultFormOpt
     employer: [],
     subtype: subtype,
     funding_agencies: [],
-    jurisdictions: [{ jurisdiction: '', percent_covered: 0 }],
+    jurisdictions: [{ jurisdiction: '', percent_covered: NaN }],
     projects: [],
     location_description: '',
     access_description: '',

@@ -18,7 +18,8 @@ import {
   greaterThanEqual,
   noFutureDate,
   noRepeatKey,
-  greaterThan
+  greaterThan,
+  isValidInteger
 } from 'UI/Features/Records/Activity/forms/common/validators';
 import ArrayField from 'UI/Features/Records/Activity/forms/common/ArrayField/ArrayField';
 import SubtypeComposite from 'UI/Features/Records/Activity/forms/plant/subtype-component/SubtypeComposite';
@@ -209,7 +210,7 @@ const Form = () => {
             }
           }}
           width={Width.Half}
-          emptyValue={{ jurisdiction: '', percent_covered: 0 }}
+          emptyValue={{ jurisdiction: '', percent_covered: NaN }}
           renderRow={(index) => (
             <>
               <SingleSelect
@@ -230,6 +231,7 @@ const Form = () => {
                   required: true,
                   valueAsNumber: true,
                   validate: {
+                    isValidInteger: (val) => isValidInteger(val),
                     min: (val) => greaterThan(val, 0),
                     max: (val) => lessThanEqual(val, 100)
                   }
