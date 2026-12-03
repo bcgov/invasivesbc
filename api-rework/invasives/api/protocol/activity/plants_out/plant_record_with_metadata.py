@@ -20,14 +20,18 @@ class Metadata(AllPlantMixin, Schema):
     created_date: datetime = Field(..., alias="created_timestamp")
     batch_id: Optional[int]
     linking_activities: List[ActivityPlantRowOut]
-    created_by: Optional[str]
-    updated_by: Optional[str]
+    created_by: Optional[str] = None
+    updated_by: Optional[str] = None
 
     @staticmethod
     def resolve_history(obj: Record) -> List[RecordHistoryOut]:
         if isinstance(obj, DraftActivity):
             return []
-        return ActivityModificationRecord.objects.filter(activity=obj).order_by("-date")
+        return (
+            ActivityModificationRecord.objects.filter(activity=obj)
+            .select_related("user")
+            .order_by("-version")
+        )
 
     @staticmethod
     def resolve_created_by(obj: Record) -> str:
@@ -44,6 +48,8 @@ class Metadata(AllPlantMixin, Schema):
 
     @staticmethod
     def resolve_updated_by(obj: Record):
+        if isinstance(obj, DraftActivity):
+            return obj.creating_user.moniker
         mod = (
             ActivityModificationRecord.objects.filter(activity=obj)
             .select_related("user")
