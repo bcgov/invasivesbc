@@ -1,16 +1,40 @@
 from django.contrib.gis.geos import GEOSGeometry
+from functools import lru_cache
 import json, psycopg, logging
-from django.db.models import F, Min, Q, When, Value, CharField, Case
-from django.db.models.functions import Coalesce
+from django.db.models import (
+    F,
+    Min,
+    Q,
+    When,
+    Value,
+    CharField,
+    Case,
+    Exists,
+    OuterRef,
+    Subquery,
+)
+from django.db.models.functions import Coalesce, Trim, Lower
 from enum import Enum
 from psycopg.rows import dict_row
 from django.core.exceptions import FieldError
 from api.models.activity import (
-    ActivitySubtypes,
     Activity,
+    ActivitySubtypes,
     DraftActivity,
     ActivityType,
+    ProjectCode,
+    RisoArea,
+    Jurisdiction,
+    Employer,
+    FundingAgency,
+    DraftProjectCode,
+    DraftRisoArea,
+    DraftJurisdiction,
+    DraftEmployer,
+    DraftFundingAgency,
 )
+from api.models.audits import ActivityModificationRecord
+from django.db.models import QuerySet
 from api.models.auth import User
 from api.serializers.activity_recordset_row import (
     ActivityRecordsetRowSerializer,
@@ -22,32 +46,84 @@ from invasivesbc.settings import LEGACY_DB_CONNECTION_STRING
 log = logging.getLogger(__name__)
 
 
+@lru_cache(maxsize=1)
+def _subtype_readable_map() -> dict[str, str]:
+    return {m.name: m.readableFormat for m in ActivitySubtypes}
+
+
+def _subtype_readable_case():
+    """
+    Annotation for filtering on Subtype by Readable or Coded title
+    e.g. "Monitoring_Biocontrol_Release_Plant_Terrestrial" or "Biocontrol Release Monitoring"
+    """
+    return Case(
+        *[
+            When(subtype=name, then=Value(readable))
+            for name, readable in _subtype_readable_map().items()
+        ],
+        default=F("subtype"),
+        output_field=CharField(),
+    )
+
+
+def build_simple_subq(
+    model,
+    key: str = None,
+    is_str: bool = True,
+    min: bool = False,
+    max: bool = False,
+    exists: bool = False,
+):
+    base_q = model.objects.filter(site_id=OuterRef("pk"))
+
+    if exists:
+        return Exists(base_q)
+    if not key:
+        raise ValueError("No key defined")
+    base_q = base_q.filter(**{f"{key}__isnull": False})
+
+    if is_str:
+        base_q = (
+            base_q.annotate(_trimmed=Trim(F(key)))
+            .exclude(_trimmed__isnull=True)
+            .exclude(_trimmed="")
+        )
+
+    if min:
+        base_q = base_q.order_by(key)
+    elif max:
+        base_q = base_q.order_by(f"-{key}")
+
+    value = "_trimmed" if is_str else key
+    return Subquery(base_q.values(value)[:1])
+
+
 class Column(Enum):
     """Expected Columns that may be filtered on by end user"""
 
-    ACTIVITY_DATE = "activity_date"
+    ACTIVITY_ID = "short_id"
+    ACTIVITY_TYPE = "activity_type"
     ACTIVITY_SUBTYPE = "activity_subtype"
-    BIO_ZONE = "biogeoclimatic_zones"
-    BIOCONTROL_AGENT = "species_biocontrol_full"
-    DISTRICTS = "regional_districts"
-    ELEVATION = "elevation"
-    EMPLOYERS = "employers"
-    FUNDING_AGENCY = "agency"
-    JURISDICTION = "jurisdiction_display"
-    ID = "activity_id"
-    IPMA = "invasive_plant_management_areas"
-    MOTI = "moti_districts"
-    NEGATIVE_PLANT = "species_negative_full"
-    OWNERSHIP = "ownership"
-    PLANT = "invasive_plant"
-    POSITIVE_PLANT = "species_positive_full"
+    ACTIVITY_DATE = "activity_date"
     PROJECT_CODE = "project_code"
-    RISOS = "regional_invasive_species_organization_areas"
-    SHORT_ID = "short_id"
-    SUBTYPE = "subtype"
-    TREATED_PLANT = "species_treated_full"
-    TYPE = "activity_type"
+    JURISDICTION = "jurisdiction_display"
+    EMPLOYERS = "employers"
+    AGENCIES = "agency"
+    INVASIVE_PLANT = "invasive_plant"
+    PLANT_POSITIVE = "species_positive_full"
+    PLANT_NEGATIVE = "species_negative_full"
+    PLANT_TREATED = "species_treated_full"
+    BIOCONTROL_AGENT = "species_biocontrol_full"
+    CREATED_BY = "created_by"
     UPDATED_BY = "updated_by"
+    RISO = "regional_invasive_species_organization_areas"
+    REGIONAL_DISTRICTS = "regional_districts"
+    IPMA = "invasive_plant_management_areas"
+    BIOGEOCLIMATIC_ZONES = "biogeoclimatic_zones"
+    ELEVATION = "elevation"
+    BATCH_ID = "batch_id"
+    OWNERSHIP = "ownership"
+    MOTI = "moti_districts"
 
 
 class FilteredActivityQueryset:
@@ -60,13 +136,13 @@ class FilteredActivityQueryset:
         meta = self.filter_objects[0]
 
         # Determine draft status up front
-        self.should_filter_drafts = draft_override or any(
+        self.filter_drafts = draft_override or any(
             f.get("field") == "form_status" for f in meta.get("tableFilters", [])
         )
-        self.prefix = "draft" if self.should_filter_drafts else ""
+        self.prefix = "draft" if self.filter_drafts else ""
         self.root = self.prefix + "activitydatarecord"
 
-        if self.should_filter_drafts:
+        if self.filter_drafts:
             if not user:
                 raise Exception("User was not provided for draft filtering.")
             self.model = DraftActivity
@@ -83,7 +159,7 @@ class FilteredActivityQueryset:
 
         self.serializer_class = (
             DraftActivityRecordsetRowSerializer
-            if self.should_filter_drafts
+            if self.filter_drafts
             else ActivityRecordsetRowSerializer
         )
 
@@ -95,26 +171,6 @@ class FilteredActivityQueryset:
         leading_set = f"{self.root}_set__{self.prefix}"
         leading = f"{self.root}__{self.prefix}"
         self.leading = leading
-
-        self.SORT_MAPPING = {
-            Column.SUBTYPE.value: "subtype",
-            Column.ACTIVITY_SUBTYPE.value: "subtype",
-            Column.PROJECT_CODE.value: f"{leading}projectcode__description",
-            Column.FUNDING_AGENCY.value: f"{leading}fundingagency__agency__full",
-            Column.JURISDICTION.value: f"{leading}jurisdiction__jurisdiction__full",
-            Column.EMPLOYERS.value: f"{leading}employer__employer__full",
-            Column.ID.value: "id",
-            Column.TYPE.value: "type",
-            Column.ACTIVITY_DATE.value: "date",
-            Column.RISOS.value: f"{leading}risoarea__organization",
-            Column.DISTRICTS.value: "computed_regional_districts",
-            Column.OWNERSHIP.value: "computed_ownership",
-            Column.MOTI.value: "computed_moti_districts",
-            Column.IPMA.value: "computed_invasive_plant_management_areas",
-            Column.BIO_ZONE.value: "computed_biogeoclimatic_zone",
-            Column.ELEVATION.value: "computed_elevation_m",
-            Column.UPDATED_BY.value: "created_by",
-        }
 
         # Paths where an invasive plant record will be found
         plant_column = "invasive_plant"
@@ -155,13 +211,12 @@ class FilteredActivityQueryset:
     def __iter__(self):
         return iter(self.queryset)
 
-    @property
-    def query(self):
-        return self.queryset
-
     def apply_filters(self):
         if self._is_filtered:
             return self
+
+        q_set = Q()
+        q_block = Q()
         for obj in self.filter_objects:
             if raw_ids := obj.get("ids_to_filter"):
                 uuids, short_ids = [], []
@@ -180,20 +235,17 @@ class FilteredActivityQueryset:
                 if id_q:
                     self.queryset = self.queryset.filter(id_q)
 
-            or_group = Q()
             for f in obj.get("tableFilters", []):
-                current_q = self._build_single_filter_q(f)
                 if f.get("operator2") == "OR":
-                    or_group |= current_q
-                else:
-                    if or_group:
-                        self.queryset = self.queryset.filter(or_group)
-                        or_group = Q()
-                    self.queryset = self.queryset.filter(current_q)
-            if or_group:
-                self.queryset = self.queryset.filter(or_group)
+                    q_set |= q_block
+                    q_block = Q()
+                q_block &= self._build_single_filter_q(f)
+        if not q_set:
+            q_set = q_block
+        else:
+            q_set |= q_block
+        self.queryset = self.queryset.filter(q_set)
 
-        # Only 1:M table filters can duplicate rows; an ID-only request can't
         if any(obj.get("tableFilters") for obj in self.filter_objects):
             self.queryset = self.queryset.distinct()
 
@@ -220,102 +272,164 @@ class FilteredActivityQueryset:
         if self._is_sorted:
             return self
 
-        self.apply_filters()
         meta = self.filter_objects[0] if self.filter_objects else {}
-        sort_column = meta.get("sortColumn", Column.ACTIVITY_DATE.value).replace(
-            "activity_",
-            "",  # Cull leading activity_ as is not used in backend any longer
-        )
-        direction = meta.get("sortOrder", "DESC")
+        order_by = "short_id"
+        sort_column = meta.get("sortColumn", None)
+        is_asc = meta.get("sortOrder", None) == "ASC"
 
-        if sort_column in [Column.POSITIVE_PLANT.value, Column.NEGATIVE_PLANT.value]:
-            obs_type = "Negative" if "negative" in sort_column else "Positive"
-            condition = Q(type=ActivityType.Observation.value) & (
-                Q(
-                    **{
-                        f"{self.leading}terrestrialplantobservationentries__observation_type": obs_type
-                    }
+        match sort_column:
+            case Column.ACTIVITY_ID.value:
+                order_by = "short_id"
+            case Column.ACTIVITY_TYPE.value:
+                order_by = "type"
+            case Column.ACTIVITY_SUBTYPE.value:
+                order_by = "subtype_readable"
+                if order_by not in self.queryset.query.annotations:
+                    self.queryset = self.queryset.annotate(
+                        subtype_readable=Lower(_subtype_readable_case())
+                    )
+            case Column.ACTIVITY_DATE.value:
+                order_by = "date"
+            case Column.REGIONAL_DISTRICTS.value:
+                order_by = "computed_regional_districts"
+            case Column.IPMA.value:
+                order_by = "computed_invasive_plant_management_areas"
+            case Column.BIOGEOCLIMATIC_ZONES.value:
+                order_by = "computed_biogeoclimatic_zone"
+            case Column.ELEVATION.value:
+                order_by = "computed_elevation_m"
+            case Column.BATCH_ID.value:
+                order_by = "batch_id"
+            case Column.OWNERSHIP.value:
+                order_by = "computed_ownership"
+            case Column.MOTI.value:
+                order_by = "computed_moti_districts"
+            case Column.CREATED_BY.value:
+                order_by = "creating_user__username"
+            case Column.UPDATED_BY.value:
+                if self.filter_drafts:
+                    order_by = "creating_user__username"
+                else:
+                    order_by = "_user_sort"
+                    latest_mod_username = (
+                        ActivityModificationRecord.objects.filter(
+                            activity_id=OuterRef("pk")
+                        )
+                        .order_by("-version", "-pk")
+                        .annotate(_u=Lower("user__username"))
+                        .values("_u")[:1]
+                    )
+                # Subquery returns None when there is no mod record, so fall back to creator.
+                self.guarded_annotation("_latest_mod_user", query=latest_mod_username)
+                self.queryset = self.queryset.annotate(
+                    _user_sort=Coalesce(
+                        F("_latest_mod_user"),
+                        Lower("creating_user__username"),
+                    )
                 )
-                | Q(
-                    **{
-                        f"{self.leading}aquaticplantobservationentry__observation_type": obs_type
-                    }
+            case Column.PROJECT_CODE.value:
+                model = DraftProjectCode if self.filter_drafts else ProjectCode
+                order_by = "description"
+                subq = self._build_simple_subq(
+                    model, order_by, asc=is_asc, code_table_ref=False
                 )
-            )
-            self.queryset = self.queryset.annotate(
-                observation_species=Min(
-                    Coalesce(*[F(path) for path in self.ALL_PLANT_PATHS[:2]]),
-                    filter=condition,
+                self.guarded_annotation(order_by, query=subq)
+            case Column.JURISDICTION.value:
+                model = DraftJurisdiction if self.filter_drafts else Jurisdiction
+                order_by = "jurisdiction"
+                subq = self._build_simple_subq(model, order_by, asc=is_asc)
+                self.guarded_annotation(order_by, query=subq)
+            case Column.EMPLOYERS.value:
+                model = DraftEmployer if self.filter_drafts else Employer
+                order_by = "employer"
+                subq = self._build_simple_subq(model, order_by, asc=is_asc)
+                self.guarded_annotation(order_by, query=subq)
+            case Column.AGENCIES.value:
+                model = DraftFundingAgency if self.filter_drafts else FundingAgency
+                order_by = "agency"
+                subq = self._build_simple_subq(model, order_by, asc=is_asc)
+                self.guarded_annotation(order_by, query=subq)
+            case Column.INVASIVE_PLANT.value:
+                order_by = "invasive_plant_sort"
+                self.queryset = self.queryset.annotate(
+                    invasive_plant_sort=Min(
+                        Coalesce(*[F(f"{path}__full") for path in self.ALL_PLANT_PATHS])
+                    )
                 )
-            )
-            order_by_field = "observation_species"
 
-        elif sort_column == Column.SUBTYPE.value:
-            when_conditions = [
-                When(subtype=member.name, then=Value(member.readableFormat))
-                for member in ActivitySubtypes
-            ]
+            case Column.PLANT_POSITIVE.value:
+                order_by = "positive_observation"
+                obs_type = "Positive"
 
-            self.queryset = self.queryset.annotate(
-                subtype_readable=Case(
-                    *when_conditions, default=F("subtype"), output_field=CharField()
+                field = "__observation_type"
+                ter_target = f"{self.leading}terrestrialplantobservationentries{field}"
+                aq_target = f"{self.leading}aquaticplantobservationentry{field}"
+
+                condition = Q(type=ActivityType.Observation.value) & (
+                    Q(**{ter_target: obs_type}) | Q(**{aq_target: obs_type})
                 )
-            )
-            order_by_field = "subtype_readable"
-
-        elif sort_column == Column.PLANT.value:
-            self.queryset = self.queryset.annotate(
-                invasive_plant_sort=Min(
-                    Coalesce(*[F(f"{path}__full") for path in self.ALL_PLANT_PATHS])
+                self.queryset = self.queryset.annotate(
+                    positive_observation=Min(
+                        Coalesce(*[F(path) for path in self.ALL_PLANT_PATHS[:2]]),
+                        filter=condition,
+                    )
                 )
-            )
-            order_by_field = "invasive_plant_sort"
 
-        elif sort_column == Column.TREATED_PLANT.value:
-            self.queryset = self.queryset.annotate(
-                species_treated_sort=Min(
-                    Coalesce(*[F(path) for path in self.ALL_PLANT_PATHS[2:]])
+            case Column.PLANT_NEGATIVE.value:
+                order_by = "negative_observation"
+                obs_type = "Negative"
+
+                field = "__observation_type"
+                ter_target = f"{self.leading}terrestrialplantobservationentries{field}"
+                aq_target = f"{self.leading}aquaticplantobservationentry{field}"
+
+                condition = Q(type=ActivityType.Observation.value) & (
+                    Q(**{ter_target: obs_type}) | Q(**{aq_target: obs_type})
                 )
-            )
-            order_by_field = "species_treated_sort"
-
-        elif sort_column == Column.BIOCONTROL_AGENT.value:
-            self.queryset = self.queryset.annotate(
-                species_biocontrol_full=Min(
-                    Coalesce(*[F(path) for path in self.BIOCONTROL_PATHS])
+                self.queryset = self.queryset.annotate(
+                    negative_observation=Min(
+                        Coalesce(
+                            *[F(f"{path}__full") for path in self.ALL_PLANT_PATHS[:2]]
+                        ),
+                        filter=condition,
+                    )
                 )
-            )
-            order_by_field = "species_biocontrol_full"
+            case Column.PLANT_TREATED.value:
+                order_by = "species_treated_sort"
+                self.queryset = self.queryset.annotate(
+                    species_treated_sort=Min(
+                        Coalesce(
+                            *[F(f"{path}__full") for path in self.ALL_PLANT_PATHS[2:]]
+                        )
+                    )
+                )
 
-        elif sort_column in [
-            Column.PROJECT_CODE.value,
-            Column.FUNDING_AGENCY.value,
-            Column.JURISDICTION.value,
-            Column.RISOS.value,
-        ]:
-            # Remaining 1:M Fields, Wrap in Min() To remove Duplicate Entries when sorted on.
-            raw_db_path = self.SORT_MAPPING.get(sort_column)
-            order_by_field = f"{sort_column}_sort"
-            self.queryset = self.queryset.annotate(**{order_by_field: Min(raw_db_path)})
+            case Column.BIOCONTROL_AGENT.value:
+                order_by = "species_biocontrol_full"
+                self.queryset = self.queryset.annotate(
+                    species_biocontrol_full=Min(
+                        Coalesce(*[F(path) for path in self.BIOCONTROL_PATHS])
+                    )
+                )
 
-        else:
-            # Regular 1:1 Fields, no need for special annotations
-            order_by_field = self.SORT_MAPPING.get(sort_column, sort_column)
+            case Column.RISO.value:
+                model = DraftRisoArea if self.filter_drafts else RisoArea
+                order_by = "riso_area"
+                subq = self._build_simple_subq(
+                    model, "organization", asc=is_asc, code_table_ref=False
+                )
+                self.guarded_annotation(order_by, query=subq)
 
         try:
             order_expr = (
-                F(order_by_field).asc(nulls_last=True)
-                if direction == "ASC"
-                else F(order_by_field).desc(nulls_last=True)
+                F(order_by).asc(nulls_last=True)
+                if is_asc
+                else F(order_by).desc(nulls_last=True)
             )
-            self.queryset = self.queryset.order_by(order_expr)
-
+            self.queryset = self.queryset.order_by(order_expr).distinct()
         except FieldError as e:
-            draft = "Draft" if self.should_filter_drafts else ""
-            logging.error(
-                f"Ran into error when sorting query by {order_by_field} on {draft}Activity Recordset: {e}"
-            )
-            self.queryset = self.queryset.order_by("-date")
+            log.error(f"Error sorting IBC query by {sort_column}, {e}")
+            self.queryset = self.queryset.order_by("-short_id")
 
         self._is_sorted = True
         return self
@@ -330,38 +444,22 @@ class FilteredActivityQueryset:
         return self
 
     def _build_single_filter_q(self, f):
-        field = f.get("field", "").replace("activity_", "")
+        field: str = f.get("field", "")
         value = f.get("filter")
         operator = f.get("operator")
         filter_type = f.get("filterType")
-        one_to_many_relations = [
-            "employers",
-            "project_code",
-            "jurisdiction_display",
-            "invasive_plant",
-            "species_positive_full",
-            "species_negative_full",
-            "has_current_positive",
-            "has_current_negative",
-            "species_treated_full",
-            "species_biocontrol_full",
-            "agency",
-            "regional_invasive_species_organization_areas",
-        ]
-        if filter_type == "mostRecentObservation":
-            return Q()
+        is_negation: bool = operator == "DOES NOT CONTAIN"
+        query = Q()
 
+        if filter_type == "mostRecentObservation":
+            return query  # Not implemented
         elif filter_type == "spatialFilterDrawn":
             try:
-                return Q(
-                    shape__intersects=GEOSGeometry(
-                        json.dumps(f.get("geojson", {}).get("geometry"))
-                    )
-                )
+                if geom := f.get("geojson", {}).get("geometry"):
+                    geometry = GEOSGeometry(json.dumps(geom))
+                    query = Q(shape__intersects=geometry)
             except Exception:
-                log.error("Error while handling 'spatialFilterDrawn'", exc_info=True)
-                return Q()
-
+                log.error("[spatialFilterDrawn]", exc_info=True)
         elif filter_type == "spatialFilterUploaded":
             try:
                 with psycopg.connect(
@@ -373,66 +471,201 @@ class FilteredActivityQueryset:
                             (value,),
                         )
                         result = cursor.fetchone()
-                        return (
-                            Q(shape__intersects=GEOSGeometry(result["geog"]))
-                            if result
-                            else Q()
-                        )
+                        if geog := result["geog"]:
+                            query = Q(shape__intersects=GEOSGeometry(geog))
             except Exception:
-                log.error("Error while handling 'spatialFilterUploaded'", exc_info=True)
-                return Q()
-
-        if field == Column.PLANT.value:
-            current_q = Q()
-            for path in self.ALL_PLANT_PATHS:
-                current_q |= Q(**{f"{path}__full__icontains": value})
-
-        elif field == Column.TREATED_PLANT.value:
-            current_q = Q()
-            for path in self.ALL_PLANT_PATHS[2:]:
-                current_q |= Q(**{f"{path}__full__icontains": value})
-
-        elif field in [Column.POSITIVE_PLANT.value, Column.NEGATIVE_PLANT.value]:
-            obs_type = "Negative" if "negative" in field else "Positive"
-            type_condition = Q(type=ActivityType.Observation.value) & (
-                Q(
-                    **{
-                        f"{self.leading}terrestrialplantobservationentries__observation_type": obs_type
-                    }
-                )
-                | Q(
-                    **{
-                        f"{self.leading}aquaticplantobservationentry__observation_type": obs_type
-                    }
-                )
-            )
-            search_q = Q()
-            for path in self.ALL_PLANT_PATHS[:2]:
-                search_q |= Q(**{f"{path}__full__icontains": value})
-            current_q = type_condition & search_q
-
-        elif field == Column.BIOCONTROL_AGENT.value:
-            current_q = Q()
-            for path in self.BIOCONTROL_PATHS:
-                current_q |= Q(**{f"{path}__icontains": value})
-
-        elif field == Column.SUBTYPE.value:
-            matching_enum_names = [
-                m.name
-                for m in ActivitySubtypes
-                if value.lower() in m.readableFormat.lower()
-            ]
-            current_q = Q(subtype__in=matching_enum_names)
-
+                log.error("[spatialFilterUploaded]", exc_info=True)
+        elif not value:
+            return Q()
         else:
-            db_path = self.SORT_MAPPING.get(field, field)
-            current_q = Q(**{f"{db_path}__icontains": value})
-        if operator == "DOES NOT CONTAIN":
-            if field in one_to_many_relations:
-                matching_ids = self.model.objects.filter(current_q).values("id")
-                return ~Q(pk__in=matching_ids)
-            return ~current_q
-        return current_q
+            match field:
+                case Column.INVASIVE_PLANT.value:
+                    query = self._build_plant_q(self.ALL_PLANT_PATHS, value)
+                case Column.PLANT_TREATED.value:
+                    query = self._build_plant_q(self.TREATMENT_PATHS, value)
+                case Column.PLANT_POSITIVE.value:
+                    query = self._build_plant_q(
+                        self.ALL_PLANT_PATHS[:2], value, obs_type="Positive"
+                    )
+                case Column.PLANT_NEGATIVE.value:
+                    query = self._build_plant_q(
+                        self.ALL_PLANT_PATHS[:2], value, obs_type="Negative"
+                    )
+                case Column.BIOCONTROL_AGENT.value:
+                    query = self._biocontrol_q(value)
+                case Column.ACTIVITY_ID.value:
+                    query = Q(short_id__icontains=value)
+                case Column.ACTIVITY_TYPE.value:
+                    query = Q(type__icontains=value)
+                case Column.ACTIVITY_DATE.value:
+                    query = Q(date__icontains=value)
+                case Column.OWNERSHIP.value:
+                    query = Q(computed_ownership__icontains=value)
+                case Column.MOTI.value:
+                    query = Q(computed_moti_districts__icontains=value)
+                case Column.IPMA.value:
+                    query = Q(computed_invasive_plant_management_areas__icontains=value)
+                case Column.REGIONAL_DISTRICTS.value:
+                    query = Q(computed_regional_districts__icontains=value)
+                case Column.BIOGEOCLIMATIC_ZONES.value:
+                    query = Q(computed_biogeoclimatic_zone__icontains=value)
+                case Column.ELEVATION.value:
+                    query = Q(computed_elevation_m__icontains=value)
+                case Column.CREATED_BY.value:
+                    query = Q(creating_user__username__icontains=value)
+                case Column.ACTIVITY_SUBTYPE.value:
+                    needle = value.lower()
+                    matches = [
+                        name
+                        for name, readable in _subtype_readable_map().items()
+                        if needle in readable.lower() or needle in name.lower()
+                    ]
+                    query = Q(subtype__in=matches)
+                case Column.PROJECT_CODE.value:
+                    model = DraftProjectCode if self.filter_drafts else ProjectCode
+                    has_matching_pc = Exists(
+                        model.objects.filter(
+                            activity_data_record__activity_id=OuterRef("pk"),
+                            description__icontains=value,
+                        )
+                    )
+                    query = Q(has_matching_pc)
+                case Column.JURISDICTION.value:
+                    model = DraftJurisdiction if self.filter_drafts else Jurisdiction
+                    has_matching_jurisdiction = Exists(
+                        model.objects.filter(
+                            activity_data_record__activity_id=OuterRef("pk"),
+                            jurisdiction__full__icontains=value,
+                        )
+                    )
+                    query = Q(has_matching_jurisdiction)
+                case Column.EMPLOYERS.value:
+                    model = DraftEmployer if self.filter_drafts else Employer
+                    has_matching_agency = Exists(
+                        model.objects.filter(
+                            activity_data_record__activity_id=OuterRef("pk"),
+                            employer__full__icontains=value,
+                        )
+                    )
+                    query = Q(has_matching_agency)
+                case Column.AGENCIES.value:
+                    model = DraftFundingAgency if self.filter_drafts else FundingAgency
+                    has_matching_agency = Exists(
+                        model.objects.filter(
+                            activity_data_record__activity_id=OuterRef("pk"),
+                            agency__full__icontains=value,
+                        )
+                    )
+                    query = Q(has_matching_agency)
+                case Column.UPDATED_BY.value:
+                    if self.filter_drafts:
+                        query = Q(creating_user__username__icontains=value)
+                    else:
+                        """Match latest mod record's user, or creating_user if no mod record exists."""
+                        latest_mod_qs = ActivityModificationRecord.objects.filter(
+                            activity_id=OuterRef("pk")
+                        ).order_by("-version", "-pk")
+
+                        self.queryset = self.queryset.annotate(
+                            _latest_mod_version=Subquery(
+                                latest_mod_qs.values("version")[:1]
+                            ),
+                            _latest_mod_matches_user=Exists(
+                                ActivityModificationRecord.objects.filter(
+                                    activity_id=OuterRef("pk"),
+                                    version=OuterRef("_latest_mod_version"),
+                                    user__username__icontains=value,
+                                )
+                            ),
+                        )
+                        has_mod_record_and_matches = Q(
+                            _latest_mod_version__isnull=False,
+                            _latest_mod_matches_user=True,
+                        )
+                        no_mod_record_and_creator_matches = Q(
+                            _latest_mod_version__isnull=True,
+                            creating_user__username__icontains=value,
+                        )
+                        query = (
+                            has_mod_record_and_matches
+                            | no_mod_record_and_creator_matches
+                        )
+                case Column.RISO.value:
+                    model = DraftRisoArea if self.filter_drafts else RisoArea
+                    has_matching_riso = Exists(
+                        model.objects.filter(
+                            activity_data_record__activity_id=OuterRef("pk"),
+                            jurisdiction__full__icontains=value,
+                        )
+                    )
+                    query = Q(has_matching_riso)
+
+        if is_negation:
+            return ~query
+        return query
+
+    def _build_simple_subq(
+        self, model, key: str, asc: bool = True, code_table_ref: bool = True
+    ):
+        """Create a simple SubQuery for Sort ordering (case-insensitive)"""
+        field_path = f"{key}__full" if code_table_ref else key
+        main_order = (
+            Lower(field_path).asc(nulls_last=True)
+            if asc
+            else Lower(field_path).desc(nulls_last=True)
+        )
+
+        return (
+            model.objects.filter(activity_data_record__activity_id=OuterRef("pk"))
+            .order_by(main_order)
+            .values(field_path)[:1]
+        )
+
+    def guarded_annotation(
+        self, annotation: str, query: QuerySet, output_field=CharField
+    ):
+        """Prevent annotations from overwriting existing ones."""
+        if annotation not in self.queryset.query.annotations:
+            field_instance = (
+                output_field() if isinstance(output_field, type) else output_field
+            )
+            expr = (
+                Subquery(query, output_field=field_instance)
+                if field_instance is not None
+                else Subquery(query)
+            )
+            self.queryset = self.queryset.annotate(**{annotation: expr})
+
+    ## For Querying Multiple Biocontrol Fields at once
+    def _biocontrol_pk_subq(self, path: str, value: str):
+        return self.model.objects.filter(**{f"{path}__icontains": value}).values("pk")
+
+    def _biocontrol_q(self, value: str) -> Q:
+        q = Q()
+        for path in self.BIOCONTROL_PATHS:
+            q |= Q(pk__in=self._biocontrol_pk_subq(path, value))
+        return q
+
+    ## For Querying Multiple Plant Fields at once
+    def _plant_pk_subq(self, path: str, value: str, obs_type: str | None = None):
+        """
+        Activity pks that have a matching plant via ONE entry path.
+        `path` looks like '<...>aquaticplantobservationentry__invasive_plant'.
+        """
+        filters = {f"{path}__full__icontains": value}
+        if obs_type:
+            entry_path = path.rsplit("__", 1)[0]  # drop the trailing '__invasive_plant'
+            filters[f"{entry_path}__observation_type"] = obs_type
+            filters["type"] = ActivityType.Observation.value
+        # Everything is in one filter() call so Django reuses the same joined row
+        # for the plant and the observation_type check.
+        return self.model.objects.filter(**filters).values("pk")
+
+    def _build_plant_q(self, paths, value, obs_type: str | None = None) -> Q:
+        q = Q()
+        for path in paths:
+            q |= Q(pk__in=self._plant_pk_subq(path, value, obs_type))
+        return q
 
     # Bridge functions to avoid needing to branch into queryset for endpoint specific functionality (Tiles)
     def exists(self):
@@ -461,3 +694,7 @@ class FilteredActivityQueryset:
     def values(self, *args, **kwargs):
         self.queryset = self.queryset.values(*args, **kwargs)
         return self
+
+    @property
+    def query(self):
+        return self.queryset

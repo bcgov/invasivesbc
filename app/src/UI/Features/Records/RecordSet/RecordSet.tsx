@@ -10,8 +10,9 @@ import { RecordSetId } from 'interfaces/UserRecordSet';
 import Activity from 'state/actions/activity/Activity';
 import BackButton from 'UI/Reusable/BackButton/BackButton';
 import IIappTableRow from 'interfaces/TableRows/IIappTableRow';
-import './RecordSet.css';
 import { ActivityPlantRowOut } from 'api/api-schema';
+import LoadingPage from 'UI/Features/SystemStatusPages/LoadingPage/LoadingPage';
+import './RecordSet.css';
 
 type RecordTableData = { type: 'IAPP'; data: IIappTableRow[] } | { type: 'Activity'; data: ActivityPlantRowOut[] };
 
@@ -69,7 +70,7 @@ export const RecordSet = ({ setID }: PropTypes) => {
       <div className="recordSet_container">
         <Filters recordsetId={setID} />
         {!isDraftRecordset && <ExcelExporter setName={setID} />}
-        {userRecordProps && <RecordTable setId={setID} {...userRecordProps} />}
+        {userRecordProps ? <RecordTable setId={setID} {...userRecordProps} /> : <LoadingPage borderless />}
       </div>
       <RecordSetFooter recordSet={recordSet} />
     </>
