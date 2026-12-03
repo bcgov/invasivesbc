@@ -513,6 +513,8 @@ class FilteredActivityQueryset:
                     query = Q(computed_elevation_m__icontains=value)
                 case Column.CREATED_BY.value:
                     query = Q(creating_user__username__icontains=value)
+                case Column.BATCH_ID.value:
+                    query = Q(batch_id__icontains=value)
                 case Column.ACTIVITY_SUBTYPE.value:
                     needle = value.lower()
                     matches = [
