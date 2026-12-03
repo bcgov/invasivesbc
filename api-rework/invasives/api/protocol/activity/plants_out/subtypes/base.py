@@ -41,9 +41,8 @@ class LinkedActivityOut(Schema):
 
     @staticmethod
     def resolve_label(obj: Activity):
-        usr = obj.creating_user
-        creator = usr.username if usr.username else usr.display_name
-        return f"{obj.short_id} | {obj.date} | {creator}"
+        usr = obj.creating_user.moniker
+        return f"{obj.short_id} | {obj.date} | {usr}"
 
 
 class ProjectOut(Schema):
