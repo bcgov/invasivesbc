@@ -8,8 +8,6 @@ from api.protocol.activity.activity_plant_row_out import ActivityPlantRowOut
 from api.models.audits import ActivityModificationRecord
 from api.schemas import RecordAction
 from api.permissions.activity_access import (
-    SENSITIVE_ROLES,
-    _role_names,
     filter_activities_by_access,
     get_activity_permissions,
 )
@@ -23,20 +21,17 @@ class Metadata(AllPlantMixin, Schema):
     batch_id: Optional[int]
     linking_activities: List[ActivityPlantRowOut]
     created_by: Optional[str]
+    updated_by: Optional[str]
 
     @staticmethod
-    def resolve_history(obj: Record, context) -> List[RecordHistoryOut]:
-        if isinstance(obj, DraftActivity) or not (
-            _role_names(context["request"].auth) & SENSITIVE_ROLES
-        ):
+    def resolve_history(obj: Record) -> List[RecordHistoryOut]:
+        if isinstance(obj, DraftActivity):
             return []
         return ActivityModificationRecord.objects.filter(activity=obj).order_by("-date")
 
     @staticmethod
     def resolve_created_by(obj: Record) -> str:
-        if obj.creating_user != None:
-            return obj.creating_user.username
-        return obj.created_by or ""
+        return obj.creating_user.moniker
 
     @staticmethod
     def resolve_linking_activities(obj: Record, context) -> List[ActivityPlantRowOut]:
@@ -46,6 +41,18 @@ class Metadata(AllPlantMixin, Schema):
             obj.activity_set.all(),
             context["request"].auth,
         ).order_by("-date")
+
+    @staticmethod
+    def resolve_updated_by(obj: Record):
+        mod = (
+            ActivityModificationRecord.objects.filter(activity=obj)
+            .select_related("user")
+            .order_by("-version")
+            .first()
+        )
+        if mod and mod.user:
+            return mod.user.moniker
+        return obj.creating_user.moniker
 
 
 class ActivityPermissionsOut(Schema):

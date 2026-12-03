@@ -57,3 +57,7 @@ class User(AbstractBaseUser):
     def has_any_role(self, roles: List[WellKnownRoles]) -> bool:
         """Check if the user has AT LEAST ONE of the specified roles."""
         return self.roles.filter(name__in=roles).exists()
+
+    @property
+    def moniker(self):
+        return self.username or self.display_name
