@@ -182,6 +182,8 @@ class ActivityPlantRowOut(ModelSchema):
 
     @staticmethod
     def resolve_created_by(obj: Activity):
+        if not obj.creating_user:
+            return obj.created_by
         return obj.creating_user.moniker
 
     @staticmethod
@@ -306,7 +308,9 @@ class DraftActivityPlantRowOut(ActivityPlantRowOut):
 
     @staticmethod
     def resolve_updated_by(obj: DraftActivity):
-        return obj.created_by
+        if not obj.creating_user:
+            return obj.created_by
+        return obj.creating_user.moniker
 
     @staticmethod
     def resolve_species_biocontrol_full(obj: DraftActivity):
@@ -364,6 +368,8 @@ class DraftActivityPlantRowOut(ActivityPlantRowOut):
 
     @staticmethod
     def resolve_created_by(obj: DraftActivity):
+        if not obj.creating_user:
+            return obj.created_by
         return obj.creating_user.moniker
 
     @staticmethod
