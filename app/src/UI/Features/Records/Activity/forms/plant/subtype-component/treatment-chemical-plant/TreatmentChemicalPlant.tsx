@@ -20,7 +20,8 @@ import {
   lessThanEqual,
   lessThan,
   greaterThanEqual,
-  noFutureDate
+  noFutureDate,
+  isValidInteger
 } from 'UI/Features/Records/Activity/forms/common/validators';
 import CheckboxUI from 'UI/Features/Records/Activity/forms/common/CheckboxUI/CheckboxUI';
 import useFilteredServiceLicenseCodes from 'UI/Features/Records/Activity/forms/plant/hooks/useFilteredServiceLicenseCodes';
@@ -177,6 +178,7 @@ const TreatmentChemicalPlant = () => {
             required: true,
             valueAsNumber: true,
             validate: {
+              isValidInteger: (val) => isValidInteger(val),
               minValueBeforeVerify: (val) => userVerifiedTemperatureAccurate || greaterThanEqual(val, MIN_ALLOWED_TEMP),
               maxValueBeforeVerify: (val) =>
                 userVerifiedTemperatureAccurate
@@ -197,6 +199,7 @@ const TreatmentChemicalPlant = () => {
             deps: [getContextPath('wind_direction')],
             // If user verifies weather accurate, check for clearly accidental values (extra digits)
             validate: {
+              isValidInteger: (val) => isValidInteger(val),
               minSpeed: (val) => greaterThanEqual(val, 0),
               maxSpeed: (val) =>
                 userVerifiedWindspeedAccurate ? lessThan(val, 100) : lessThanEqual(val, MAX_WIND_SPEED)
@@ -227,6 +230,7 @@ const TreatmentChemicalPlant = () => {
           {...register(getContextPath('humidity'), {
             valueAsNumber: true,
             validate: {
+              isValidInteger: (val) => isValidInteger(val),
               min: (val) => greaterThanEqual(val, 0),
               max: (val) => lessThanEqual(val, 100)
             }

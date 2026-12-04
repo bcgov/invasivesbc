@@ -6,7 +6,7 @@ import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips'
 import { YesNoUnknown } from 'UI/Features/Records/Activity/forms/enums';
 import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/NumberInput';
 import { BiocontrolReleaseSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
-import { greaterThanEqual, noFutureDate } from 'UI/Features/Records/Activity/forms/common/validators';
+import { greaterThanEqual, isValidInteger, noFutureDate } from 'UI/Features/Records/Activity/forms/common/validators';
 import TextInput from 'UI/Features/Records/Activity/forms/common/TextInput/TextInput';
 import DateInput from 'UI/Features/Records/Activity/forms/common/DateInput/DateInput';
 import BiocontrolCount from 'UI/Features/Records/Activity/forms/plant/subtype-component/common/BiocontrolCount';
@@ -78,7 +78,10 @@ const BiocontrolReleaseEntry = ({ index }: PropTypes) => {
         {...register(getPath('mortality'), {
           required: true,
           valueAsNumber: true,
-          validate: (val) => greaterThanEqual(val, 0)
+          validate: {
+            isValidInteger: (val) => isValidInteger(val),
+            min: (val) => greaterThanEqual(val, 0)
+          }
         })}
       />
       <TextInput

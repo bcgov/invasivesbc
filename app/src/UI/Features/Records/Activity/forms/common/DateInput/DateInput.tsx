@@ -1,11 +1,30 @@
-import { Controller, useFormContext } from 'react-hook-form';
+import { Controller, ControllerProps, useFormContext } from 'react-hook-form';
 import TooltipWithIcon from 'UI/Reusable/TooltipWithIcon/TooltipWithIcon';
 import ErrorMessage from 'UI/Features/Records/Activity/forms/common/ErrorMessage/ErrorMessage';
-import { getInputWidth } from 'UI/Features/Records/Activity/forms/common/utils';
+import { getInputWidth, Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import OptionalField from 'UI/Features/Records/Activity/forms/common/OptionalField/OptionalField';
+import { InputHTMLAttributes } from 'react';
 import './dateInput.css';
 
-const DateInput = ({ includeTime = false, width, name, label, rules, required = false, tooltip, ...props }) => {
+interface PropTypes extends InputHTMLAttributes<HTMLInputElement> {
+  width: `${Width}`;
+  name: string;
+  tooltip?: string;
+  label: string;
+  includeTime?: boolean;
+  required?: boolean;
+  rules: ControllerProps['rules'];
+}
+const DateInput = ({
+  includeTime = false,
+  width,
+  name,
+  label,
+  rules,
+  required = false,
+  tooltip,
+  ...props
+}: PropTypes) => {
   const { control } = useFormContext();
 
   return (

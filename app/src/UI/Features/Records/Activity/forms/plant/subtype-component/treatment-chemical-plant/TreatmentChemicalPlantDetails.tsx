@@ -20,7 +20,8 @@ import {
   lessThanEqual,
   minArrayLength,
   noRepeatKey,
-  maxArrayLength
+  maxArrayLength,
+  isValidInteger
 } from 'UI/Features/Records/Activity/forms/common/validators';
 import useFieldPath from 'UI/Features/Records/Activity/forms/plant/hooks/useFieldPath';
 
@@ -177,6 +178,7 @@ const TreatmentChemicalPlantDetails = () => {
                 required: true,
                 valueAsNumber: true,
                 validate: {
+                  isValidInteger: (val) => isValidInteger(val),
                   min: (val) => greaterThan(val, 0),
                   max: (val) => lessThanEqual(val, 100)
                 }
@@ -212,7 +214,9 @@ const TreatmentChemicalPlantDetails = () => {
         {...register(getPath('amount_mix_used_l'), {
           valueAsNumber: true,
           required: true,
-          validate: (val) => greaterThan(val, 0)
+          validate: {
+            min: (val) => greaterThan(val, 0)
+          }
         })}
       />
 
@@ -241,11 +245,14 @@ const TreatmentChemicalPlantDetails = () => {
             tooltip={tooltips.plant.chemical.calculation_fields.area_treated_msq}
             error={get(errors, getPath('area_treated_sqm'))}
             required
+            acceptFloats
             {...register(getPath('area_treated_sqm'), {
               required: true,
               valueAsNumber: true,
               shouldUnregister: true,
-              validate: (val) => greaterThan(val, 0)
+              validate: {
+                min: (val) => greaterThan(val, 0)
+              }
             })}
           />
         </>
@@ -262,6 +269,7 @@ const TreatmentChemicalPlantDetails = () => {
             valueAsNumber: true,
             shouldUnregister: true,
             validate: {
+              isValidInteger: (val) => isValidInteger(val),
               isPositive: (val) => greaterThan(val, 0),
               isLessThanAppRate: (val) => validateDeliveryRate(val)
             }

@@ -21,14 +21,14 @@ class DraftEntry(CleanSchema):
     disposal_method: Optional[DisposalMethodCodeType]
     invasive_plant: Optional[TerrestrialPlantCodeType]
     mechanical_method: Optional[PlantMechanicalTreatmentMethodCodeType]
-    treated_area_msq: Optional[int]
+    treated_area_msq: Optional[float]
 
 
 class Entry(DraftEntry):
     disposal_method: DisposalMethodCodeType
     invasive_plant: TerrestrialPlantCodeType
     mechanical_method: PlantMechanicalTreatmentMethodCodeType
-    treated_area_msq: int = Field(..., gt=0)
+    treated_area_msq: float = Field(..., gt=0)
 
 
 class DraftSubtypeData(CleanSchema):

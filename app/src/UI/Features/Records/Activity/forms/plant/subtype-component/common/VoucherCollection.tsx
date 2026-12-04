@@ -11,7 +11,7 @@ import FormSpacer from 'UI/Features/Records/Activity/forms/common/FormSpacer/For
 import DateInput from 'UI/Features/Records/Activity/forms/common/DateInput/DateInput';
 import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/NumberInput';
 import useFieldPath from 'UI/Features/Records/Activity/forms/plant/hooks/useFieldPath';
-import { noFutureDate } from 'UI/Features/Records/Activity/forms/common/validators';
+import { isValidInteger, noFutureDate } from 'UI/Features/Records/Activity/forms/common/validators';
 
 type Observation = TerrestrialPlantObservationSchema | AquaticPlantObservationSchema;
 
@@ -89,7 +89,10 @@ const VoucherCollection = ({ index }) => {
           width={Width.Third}
           {...register(getPath('utm_zone'), {
             required: true,
-            valueAsNumber: true
+            valueAsNumber: true,
+            validate: {
+              isValidInteger: (val) => isValidInteger(val)
+            }
           })}
         />
 
@@ -100,7 +103,10 @@ const VoucherCollection = ({ index }) => {
           width={Width.Third}
           {...register(getPath('utm_easting'), {
             required: true,
-            valueAsNumber: true
+            valueAsNumber: true,
+            validate: {
+              isValidInteger: (val) => isValidInteger(val)
+            }
           })}
         />
 
@@ -111,7 +117,10 @@ const VoucherCollection = ({ index }) => {
           width={Width.Third}
           {...register(getPath('utm_northing'), {
             required: true,
-            valueAsNumber: true
+            valueAsNumber: true,
+            validate: {
+              isValidInteger: (val) => isValidInteger(val)
+            }
           })}
         />
       </Fieldset>

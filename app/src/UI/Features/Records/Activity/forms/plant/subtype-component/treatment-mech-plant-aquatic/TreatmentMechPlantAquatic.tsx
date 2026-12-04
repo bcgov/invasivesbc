@@ -10,7 +10,8 @@ import {
   minArrayLength,
   noRepeatKey,
   greaterThan,
-  distinctEntries
+  distinctEntries,
+  isValidInteger
 } from 'UI/Features/Records/Activity/forms/common/validators';
 import SingleSelect from 'UI/Features/Records/Activity/forms/common/SingleSelect/SingleSelect';
 import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips';
@@ -77,6 +78,7 @@ const TreatmentMechPlantAquatic = () => {
                 required: true,
                 valueAsNumber: true,
                 validate: {
+                  isValidInteger: (val) => isValidInteger(val),
                   min: (val) => greaterThan(val, 0),
                   max: (val) => lessThanEqual(val, 100)
                 }
@@ -125,7 +127,10 @@ const TreatmentMechPlantAquatic = () => {
                 {...register(`${basePath}.treated_area_msq`, {
                   required: true,
                   valueAsNumber: true,
-                  min: { value: 1, message: 'Area must be greater than or equal to 1m' }
+                  validate: {
+                    isValidInteger: (val) => isValidInteger(val),
+                    min: (val) => greaterThan(val, 0)
+                  }
                 })}
               />
               <SingleSelect

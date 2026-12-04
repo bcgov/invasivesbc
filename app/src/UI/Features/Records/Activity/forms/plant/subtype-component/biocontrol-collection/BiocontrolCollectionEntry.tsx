@@ -7,7 +7,7 @@ import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips'
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/NumberInput';
 import { MonitoringType } from 'UI/Features/Records/Activity/forms/enums';
-import { greaterThanEqual, noFutureDate } from 'UI/Features/Records/Activity/forms/common/validators';
+import { greaterThanEqual, isValidInteger, noFutureDate } from 'UI/Features/Records/Activity/forms/common/validators';
 import TextArea from 'UI/Features/Records/Activity/forms/common/TextArea/TextArea';
 import FormSpacer from 'UI/Features/Records/Activity/forms/common/FormSpacer/FormSpacer';
 import BiocontrolCount from 'UI/Features/Records/Activity/forms/plant/subtype-component/common/BiocontrolCount';
@@ -78,7 +78,8 @@ const BiocontrolCollectionEntry = ({ index }: PropTypes) => {
         tooltip={tooltips.basic.historical_iapp}
         error={get(errors, getPath('historical_iapp_site'))}
         {...register(getPath('historical_iapp_site'), {
-          valueAsNumber: true
+          valueAsNumber: true,
+          validate: (val) => isValidInteger(val)
         })}
       />
       <FormSpacer width={Width.Half} />
@@ -100,7 +101,10 @@ const BiocontrolCollectionEntry = ({ index }: PropTypes) => {
           {...register(getPath('time_collection_duration_minutes'), {
             valueAsNumber: true,
             shouldUnregister: true,
-            validate: (val) => greaterThanEqual(val, 1)
+            validate: {
+              isValidInteger: (val) => isValidInteger(val),
+              min: (val) => greaterThanEqual(val, 1)
+            }
           })}
         />
       )}
@@ -112,7 +116,10 @@ const BiocontrolCollectionEntry = ({ index }: PropTypes) => {
           {...register(getPath('plant_count_collection'), {
             valueAsNumber: true,
             shouldUnregister: true,
-            validate: (val) => greaterThanEqual(val, 1)
+            validate: {
+              isValidInteger: (val) => isValidInteger(val),
+              min: (val) => greaterThanEqual(val, 1)
+            }
           })}
         />
       )}
@@ -135,7 +142,10 @@ const BiocontrolCollectionEntry = ({ index }: PropTypes) => {
             required: true,
             valueAsNumber: true,
             shouldUnregister: true,
-            validate: (val) => greaterThanEqual(val, 1)
+            validate: {
+              isValidInteger: (val) => isValidInteger(val),
+              min: (val) => greaterThanEqual(val, 1)
+            }
           })}
         />
       ) : (
