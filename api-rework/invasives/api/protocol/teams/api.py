@@ -3,7 +3,6 @@ from rest_framework import status
 from ninja import Router
 from django.db import transaction
 from typing import List
-from api.constants import WellKnownRoles
 from pydantic import PositiveInt
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
