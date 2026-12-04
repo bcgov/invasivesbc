@@ -18,12 +18,16 @@ TEAM_MANAGERS = (
 class TeamMemberOut(ModelSchema):
     join_date: date
     leave_date: Optional[date] = None
-    name: str = Field(..., validation_alias=AliasPath("user", "display_name"))
     subject: str = Field(..., validation_alias=AliasPath("user", "subject"))
+    name: str
 
     class Meta:
         model = TeamMember
         fields = ["join_date", "leave_date"]
+
+    @staticmethod
+    def resolve_name(obj):
+        return obj.user.moniker
 
 
 class InvitationOut(ModelSchema):
@@ -33,14 +37,12 @@ class InvitationOut(ModelSchema):
     date_stamp: datetime
     description: str = Field(..., validation_alias=AliasPath("team", "description"))
     employers: Optional[str] = None
-    founder: str = Field(
-        ..., validation_alias=AliasPath("team", "founder", "display_name")
-    )
     founding_date: date = Field(
         ..., validation_alias=AliasPath("team", "founding_date")
     )
-    invitee: str = Field(..., validation_alias=AliasPath("recipient", "display_name"))
     name: str = Field(..., validation_alias=AliasPath("team", "name"))
+    founder: str
+    invitee: str
     status: InviteStatus
 
     class Meta:
@@ -50,6 +52,14 @@ class InvitationOut(ModelSchema):
             "id",
             "status",
         ]
+
+    @staticmethod
+    def resolve_founder(obj) -> str:
+        return obj.team.founder.moniker
+
+    @staticmethod
+    def resolve_invitee(obj) -> str:
+        return obj.recipient.moniker
 
     @staticmethod
     def resolve_agencies(obj) -> Optional[str]:
@@ -66,7 +76,7 @@ class SingleTeamOut(ModelSchema):
     agencies: Optional[str]
     can_edit: bool
     employers: Optional[str]
-    founder: str = Field(..., validation_alias=AliasPath("founder", "display_name"))
+    founder: str
     invitations: Optional[List[InvitationOut]] = None
     members: List[TeamMemberOut]
 
@@ -78,6 +88,10 @@ class SingleTeamOut(ModelSchema):
             "id",
             "description",
         ]
+
+    @staticmethod
+    def resolve_founder(obj) -> str:
+        return obj.founder.moniker
 
     @staticmethod
     def resolve_agencies(obj) -> Optional[str]:
@@ -110,15 +124,17 @@ class SingleTeamOut(ModelSchema):
 
 class TeamMembershipRowOut(ModelSchema):
     description: str = Field(..., validation_alias=AliasPath("team", "description"))
-    team_founder: str = Field(
-        ..., validation_alias=AliasPath("team", "founder", "display_name")
-    )
+    team_founder: str
     team_name: str = Field(..., validation_alias=AliasPath("team", "name"))
     team_id: int = Field(..., validation_alias=AliasPath("team", "id"))
 
     class Meta:
         model = TeamMember
         fields = ["join_date"]
+
+    @staticmethod
+    def resolve_team_founder(obj) -> str:
+        return obj.team.founder.moniker
 
 
 class TeamMembershipOut(Schema):
@@ -136,7 +152,11 @@ class TeamMembershipOut(Schema):
 
 class TeamSuggestedUserOut(Schema):
     code: str = Field(..., alias="subject")
-    full_name: str = Field(..., alias="display_name")
+    full_name: str
 
     class Config:
         from_attributes = True
+
+    @staticmethod
+    def resolve_full_name(obj) -> str:
+        return obj.moniker
