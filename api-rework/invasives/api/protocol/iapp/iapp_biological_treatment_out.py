@@ -69,6 +69,10 @@ class IAPPBiologicalTreatmentMonitoringRowOut(Schema):
     def resolve_tunnels_present(obj) -> str:
         return yn_bool(obj.tunnels_present)
 
+    @staticmethod
+    def resolve_legacy_presence(obj) -> str:
+        return yn_bool(obj.legacy_presence)
+
 
 class IAPPBiologicalTreatmentOut(Schema):
     id: Optional[int] = Field(..., alias="biotreatmentid")
