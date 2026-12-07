@@ -7,8 +7,8 @@ import { getCurrentJWT } from 'state/sagas/auth/auth';
 import ErrorOccurredPage from 'UI/Features/SystemStatusPages/ErrorOccurredPage/ErrorOccurredPage';
 import NotFoundPage from '../../SystemStatusPages/NotFoundPage/NotFoundPage';
 import { IappSiteOut } from 'api/api-schema';
-import './iappSummary.css';
 import IAPPSummaryTable from './IAPPSummaryTable';
+import './iappSummary.css';
 
 type InfoProps = {
   term: string;
