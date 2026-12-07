@@ -2,14 +2,16 @@ import {
   IappBiologicalDispersalRowOut,
   IappBiologicalTreatmentOut,
   IappChemicalTreatmentRowOut,
-  IappMechanicalTreatmentRowOut
+  IappMechanicalTreatmentRowOut,
+  IappSurveyRowOut
 } from 'api/api-schema';
 
 type SummaryType =
   | IappBiologicalDispersalRowOut
   | IappBiologicalTreatmentOut
   | IappChemicalTreatmentRowOut
-  | IappMechanicalTreatmentRowOut;
+  | IappMechanicalTreatmentRowOut
+  | IappSurveyRowOut;
 
 type SummaryTableProps = {
   rows: Array<SummaryType>;
