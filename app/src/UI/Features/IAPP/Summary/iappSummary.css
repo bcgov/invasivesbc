@@ -1,4 +1,7 @@
 #iapp-summary {
+  width: 100%;
+  box-sizing: border-box;
+
   h1 {
     font-size: 1.5rem;
   }
@@ -7,6 +10,7 @@
     width: 100%;
     max-width: var(--overlay-content-max-width);
   }
+
   .iapp-metadata {
     display: flex;
     flex-direction: column;
@@ -18,7 +22,8 @@
     dl .forced-row {
       display: grid;
       align-items: flex-start;
-      width: var(--form-container-width);
+      width: 100%;
+      max-width: var(--overlay-content-max-width);
       grid-template-columns: 1fr 1fr 1fr;
       box-sizing: border-box;
     }
@@ -49,6 +54,19 @@
           font-size: var(--form-input-font-size);
         }
       }
+    }
+  }
+}
+
+@media only screen and (width < 500px) {
+  #iapp-summary .iapp-metadata {
+    dl,
+    dl .forced-row {
+      grid-template-columns: 1fr;
+    }
+
+    dl .forced-row {
+      grid-column: span 1;
     }
   }
 }
