@@ -45,7 +45,7 @@ class IAPPModelParityTests(TestCase):
 
     def test_site_fields_are_covered(self):
         site_columns = {f.name for f in IAPPSite._meta.concrete_fields}
-        self.assertEqual(site_columns, {"site_id", "protected", "geometry"})
+        self.assertEqual(site_columns, {"site_id", "protected", "geometry", "albers"})
         self.assertEqual(
             set(LegacyIAPPSite.model_fields),
             {"site_id", "protected", "geometries", *SITE_CHILD_LISTS},

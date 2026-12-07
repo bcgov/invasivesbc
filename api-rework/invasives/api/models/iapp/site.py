@@ -16,6 +16,18 @@ class IAPPSite(models.Model):
     geometry = geomodels.GeometryField(
         srid=4326, geography=False, spatial_index=True, null=True, blank=True
     )
+    albers = geomodels.GeometryField(
+        srid=3005,
+        geography=False,
+        spatial_index=True,
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        self.refresh_from_db(fields=["albers"])
 
     class Meta:
         db_table = '"iapp"."site"'
