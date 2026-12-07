@@ -23,10 +23,10 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         IAPPChemicalMonitoring.objects.filter(treatment__isnull=True).update(
-            treatment=Subquery(make_subq(model=IAPPBiologicalTreatment))
+            treatment=Subquery(make_subq(model=IAPPChemicalTreatment))
         )
         IAPPBiologicalMonitoring.objects.filter(treatment__isnull=True).update(
-            treatment=Subquery(make_subq(model=IAPPChemicalTreatment))
+            treatment=Subquery(make_subq(model=IAPPBiologicalTreatment))
         )
         IAPPMechanicalMonitoring.objects.filter(treatment__isnull=True).update(
             treatment=Subquery(make_subq(model=IAPPMechanicalTreatment))
