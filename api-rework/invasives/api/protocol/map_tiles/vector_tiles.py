@@ -154,8 +154,7 @@ async def req_iapp_vector_tile(request, z: int, x: int, y: int):
             .values("site_id", "computed_map_symbol", "computed_tile_shape")
             .annotate(
                 mvt_geom=ST_AsMVTGeom(
-                    # TODO: Populate computed_tile_shape and change source)
-                    Transform(F("geometry"), 3857),
+                    F("computed_tile_shape"),
                     tile_geom,
                     4096,
                     64,

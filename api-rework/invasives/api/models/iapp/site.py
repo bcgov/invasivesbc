@@ -27,7 +27,7 @@ class IAPPSite(models.Model):
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
-        self.refresh_from_db(fields=["albers"])
+        self.refresh_from_db(fields=["albers", "computed_tile_shape"])
 
     computed_map_symbol = models.CharField(max_length=256, blank=True, null=True)
     computed_tile_shape = geomodels.GeometryField(
