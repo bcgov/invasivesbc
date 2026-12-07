@@ -1,10 +1,10 @@
-from ninja import Schema
+from ninja import Schema, Field
 from typing import Optional
 from datetime import date
 
 
 class IAPPSurveyRowOut(Schema):
-    surveyid: int
+    id: int = Field(..., alias="surveyid")
     survey_date: date
     invasive_plant: str
     survey_paper_file_id: Optional[str]

@@ -1,6 +1,6 @@
-from ninja import Schema
+from ninja import Schema, Field
 from typing import Optional, Any
-from datetime import date, time
+from datetime import date
 
 
 def yn_bool(value: bool) -> bool:
@@ -8,7 +8,7 @@ def yn_bool(value: bool) -> bool:
 
 
 class IAPPBiologicalDispersalRowOut(Schema):
-    biologicaldispersalid: Optional[int]
+    id: Optional[int] = Field(..., alias="biologicaldispersalid")
     inspection_date: Optional[date]
     dispersal_paper_file_id: Optional[str]
     dispersal_agency: Optional[str]

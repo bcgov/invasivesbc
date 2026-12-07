@@ -3351,8 +3351,8 @@ export interface components {
         };
         /** IAPPBiologicalDispersalRowOut */
         IAPPBiologicalDispersalRowOut: {
-            /** Biologicaldispersalid */
-            biologicaldispersalid: number | null;
+            /** Id */
+            id: number | null;
             /** Inspection Date */
             inspection_date: string | null;
             /** Dispersal Paper File Id */
@@ -3406,10 +3406,61 @@ export interface components {
             /** Date Updated */
             date_updated: string | null;
         };
+        /** IAPPBiologicalTreatmentMonitoringRowOut */
+        IAPPBiologicalTreatmentMonitoringRowOut: {
+            /** Inspection Date */
+            inspection_date: string | null;
+            /** Monitoring Paper File Id */
+            monitoring_paper_file_id: string | null;
+            /** Monitoring Agency */
+            monitoring_agency: string | null;
+            /** Primary Surveyor */
+            primary_surveyor: string | null;
+            /** Other Surveyors */
+            other_surveyors: string | null;
+            /** Biological Agent */
+            biological_agent: string | null;
+            /** Agent Count */
+            agent_count: number | null;
+            /** Plant Count */
+            plant_count: number | null;
+            /** Count Duration */
+            count_duration: number | null;
+            /** Legacy Presence */
+            legacy_presence: string | null;
+            /** Foliar Feeding Damage */
+            foliar_feeding_damage: string | null;
+            /** Rootfeeding Damage */
+            rootfeeding_damage: string | null;
+            /** Seedfeeding Damage */
+            seedfeeding_damage: string | null;
+            /** Oviposition Marks */
+            oviposition_marks: string | null;
+            /** Eggs Present */
+            eggs_present: string | null;
+            /** Pupae Present */
+            pupae_present: string | null;
+            /** Larvae Present */
+            larvae_present: string | null;
+            /** Adults Present */
+            adults_present: string | null;
+            /** Tunnels Present */
+            tunnels_present: string | null;
+            /** Monitoring Comments */
+            monitoring_comments: string | null;
+            /** Entered By */
+            entered_by: string | null;
+            /** Date Entered */
+            date_entered: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /** Date Updated */
+            date_updated: string | null;
+        };
         /** IAPPBiologicalTreatmentOut */
         IAPPBiologicalTreatmentOut: {
-            /** Biotreatmentid */
-            biotreatmentid: number | null;
+            /** Id */
+            id: number | null;
             /** Treatment Date */
             treatment_date: string | null;
             /** Treatment Paper File Id */
@@ -3450,11 +3501,38 @@ export interface components {
             updated_by: string | null;
             /** Date Updated */
             date_updated: string | null;
+            /** Monitoring */
+            monitoring: components["schemas"]["IAPPBiologicalTreatmentMonitoringRowOut"][];
+        };
+        /** IAPPChemicalMonitoringRowOut */
+        IAPPChemicalMonitoringRowOut: {
+            /** Inspection Date */
+            inspection_date: string | null;
+            /** Monitoring Paper File Id */
+            monitoring_paper_file_id: string | null;
+            /** Monitoring Agency */
+            monitoring_agency: string | null;
+            /** Efficacy Rating */
+            efficacy_rating: string | null;
+            /** Primary Surveyor */
+            primary_surveyor: string | null;
+            /** Other Surveyors */
+            other_surveyors: string | null;
+            /** Monitoring Comments */
+            monitoring_comments: string | null;
+            /** Entered By */
+            entered_by: string | null;
+            /** Date Entered */
+            date_entered: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /** Date Updated */
+            date_updated: string | null;
         };
         /** IAPPChemicalTreatmentRowOut */
         IAPPChemicalTreatmentRowOut: {
-            /** Chemicaltreatmentid */
-            chemicaltreatmentid: number | null;
+            /** Id */
+            id: number;
             /** Treatment Date */
             treatment_date: string | null;
             /** Treatment Paper File Id */
@@ -3509,11 +3587,38 @@ export interface components {
             updated_by: string | null;
             /** Date Updated */
             date_updated: string | null;
+            /** Monitoring */
+            monitoring: components["schemas"]["IAPPChemicalMonitoringRowOut"][];
+        };
+        /** IAPPMechanicalMonitoringRowOut */
+        IAPPMechanicalMonitoringRowOut: {
+            /** Inspection Date */
+            inspection_date: string | null;
+            /** Monitoring Paper File Id */
+            monitoring_paper_file_id: string | null;
+            /** Monitoring Agency */
+            monitoring_agency: string | null;
+            /** Efficacy Rating */
+            efficacy_rating: string | null;
+            /** Primary Surveyor */
+            primary_surveyor: string | null;
+            /** Other Surveyors */
+            other_surveyors: string | null;
+            /** Monitoring Comments */
+            monitoring_comments: string | null;
+            /** Entered By */
+            entered_by: string | null;
+            /** Date Entered */
+            date_entered: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /** Date Updated */
+            date_updated: string | null;
         };
         /** IAPPMechanicalTreatmentRowOut */
         IAPPMechanicalTreatmentRowOut: {
-            /** Mechanicaltreatmentid */
-            mechanicaltreatmentid: number;
+            /** Id */
+            id: number | null;
             /** Treatment Date */
             treatment_date: string | null;
             /** Site Paper File Id */
@@ -3542,11 +3647,13 @@ export interface components {
             updated_by: string | null;
             /** Date Updated */
             date_updated: string | null;
+            /** Monitoring */
+            monitoring: components["schemas"]["IAPPMechanicalMonitoringRowOut"][];
         };
         /** IAPPSurveyRowOut */
         IAPPSurveyRowOut: {
-            /** Surveyid */
-            surveyid: number;
+            /** Id */
+            id: number;
             /**
              * Survey Date
              * Format: date
@@ -4343,8 +4450,11 @@ export type FilterObjects = components['schemas']['FilterObjects'];
 export type FilterObjectsIn = components['schemas']['FilterObjectsIn'];
 export type TableFilterIn = components['schemas']['TableFilterIn'];
 export type IappBiologicalDispersalRowOut = components['schemas']['IAPPBiologicalDispersalRowOut'];
+export type IappBiologicalTreatmentMonitoringRowOut = components['schemas']['IAPPBiologicalTreatmentMonitoringRowOut'];
 export type IappBiologicalTreatmentOut = components['schemas']['IAPPBiologicalTreatmentOut'];
+export type IappChemicalMonitoringRowOut = components['schemas']['IAPPChemicalMonitoringRowOut'];
 export type IappChemicalTreatmentRowOut = components['schemas']['IAPPChemicalTreatmentRowOut'];
+export type IappMechanicalMonitoringRowOut = components['schemas']['IAPPMechanicalMonitoringRowOut'];
 export type IappMechanicalTreatmentRowOut = components['schemas']['IAPPMechanicalTreatmentRowOut'];
 export type IappSurveyRowOut = components['schemas']['IAPPSurveyRowOut'];
 export type IappSiteOut = components['schemas']['IappSiteOut'];

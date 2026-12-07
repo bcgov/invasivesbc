@@ -1,15 +1,31 @@
+import {
+  IappBiologicalDispersalRowOut,
+  IappBiologicalTreatmentOut,
+  IappChemicalTreatmentRowOut,
+  IappMechanicalTreatmentRowOut
+} from 'api/api-schema';
+
+type SummaryType =
+  | IappBiologicalDispersalRowOut
+  | IappBiologicalTreatmentOut
+  | IappChemicalTreatmentRowOut
+  | IappMechanicalTreatmentRowOut;
+
 type SummaryTableProps = {
-  rows: Array<unknown>;
+  rows: Array<SummaryType>;
   type: 'biological-dispersals' | 'biological-treatments' | 'chemical-treatments' | 'mechanical-treatments' | 'surveys';
 };
 
 type ConfigType = {
   cols: Array<{ key: string; label: string }>;
+  has_monitoring: boolean;
+  monitoring_cols?: Array<{ key: string; label: string }>;
   title: string;
 };
 const summaryTableConfig: Record<SummaryTableProps['type'], ConfigType> = {
   'biological-dispersals': {
     title: 'Biological Dispersal',
+    has_monitoring: false,
     cols: [
       { key: 'id', label: 'Dispersal ID' },
       { key: 'inspection_date', label: 'Inspection Date' },
@@ -42,6 +58,7 @@ const summaryTableConfig: Record<SummaryTableProps['type'], ConfigType> = {
   },
   'biological-treatments': {
     title: 'Biological Treatments',
+    has_monitoring: true,
     cols: [
       { key: 'id', label: 'Treatment ID' },
       { key: 'treatment_date', label: 'Treatment Date' },
@@ -64,10 +81,37 @@ const summaryTableConfig: Record<SummaryTableProps['type'], ConfigType> = {
       { key: 'date_entered', label: 'Date Entered' },
       { key: 'updated_by', label: 'Updated By' },
       { key: 'date_updated', label: 'Date Updated' }
+    ],
+    monitoring_cols: [
+      { key: 'inspection_date', label: 'Inspection Date' },
+      { key: 'monitoring_paper_file_id', label: 'Monitoring Paper File ID' },
+      { key: 'monitoring_agency', label: 'Agency' },
+      { key: 'primary_surveyor', label: 'Primary Surveyor' },
+      { key: 'other_surveyors', label: 'Other Surveyor(s)' },
+      { key: 'biological_agent', label: 'Biological Agent' },
+      { key: 'agent_count', label: 'Agent Count' },
+      { key: 'plant_count', label: 'Plant Count' },
+      { key: 'count_duration', label: 'Count Duration (min)' },
+      { key: 'legacy_presence', label: 'Legacy Presence' },
+      { key: 'foliar_feeding_damage', label: 'Foliar Feeding Damage' },
+      { key: 'rootfeeding_damage', label: 'Root Feeding Damage' },
+      { key: 'seedfeeding_damage', label: 'Seed Feeding Damage' },
+      { key: 'oviposition_marks', label: 'Oviposition Marks' },
+      { key: 'eggs_present', label: 'Eggs Present' },
+      { key: 'pupae_present', label: 'Pupae Present' },
+      { key: 'larvae_present', label: 'Larvae Present' },
+      { key: 'adults_present', label: 'Adults Present' },
+      { key: 'tunnels_present', label: 'Tunnels Present' },
+      { key: 'monitoring_comments', label: 'Monitoring Comments' },
+      { key: 'entered_by', label: 'Entered By' },
+      { key: 'date_entered', label: 'Date Entered' },
+      { key: 'updated_by', label: 'Updated By' },
+      { key: 'date_updated', label: 'Date Updated' }
     ]
   },
   'chemical-treatments': {
     title: 'Chemical Treatments',
+    has_monitoring: true,
     cols: [
       { key: 'id', label: 'Treatment ID' },
       { key: 'treatment_date', label: 'Treatment Date' },
@@ -97,10 +141,24 @@ const summaryTableConfig: Record<SummaryTableProps['type'], ConfigType> = {
       { key: 'date_entered', label: 'Date Entered' },
       { key: 'updated_by', label: 'Updated By' },
       { key: 'date_updated', label: 'Date Updated' }
+    ],
+    monitoring_cols: [
+      { key: 'inspection_date', label: 'Inspection Date' },
+      { key: 'monitoring_paper_file_id', label: 'Paper File ID' },
+      { key: 'monitoring_agency', label: 'Agency' },
+      { key: 'efficacy_rating', label: 'Efficacy Rating' },
+      { key: 'primary_surveyor', label: 'Primary Surveyor' },
+      { key: 'other_surveyors', label: 'Other Surveyor(s)' },
+      { key: 'monitoring_comments', label: 'Monitoring Comments' },
+      { key: 'entered_by', label: 'Entered By' },
+      { key: 'date_entered', label: 'Date Entered' },
+      { key: 'updated_by', label: 'Updated By' },
+      { key: 'date_updated', label: 'Date Updated' }
     ]
   },
   'mechanical-treatments': {
     title: 'Mechanical Treatments',
+    has_monitoring: true,
     cols: [
       { key: 'id', label: 'Treatment ID' },
       { key: 'treatment_date', label: 'Treatment Date' },
@@ -117,10 +175,24 @@ const summaryTableConfig: Record<SummaryTableProps['type'], ConfigType> = {
       { key: 'date_entered', label: 'Date Entered' },
       { key: 'updated_by', label: 'Updated By' },
       { key: 'date_updated', label: 'Date Updated' }
+    ],
+    monitoring_cols: [
+      { key: 'inspection_date', label: 'Inspection Date' },
+      { key: 'monitoring_paper_file_id', label: 'Paper File ID' },
+      { key: 'monitoring_agency', label: 'Agency' },
+      { key: 'efficacy_rating', label: 'Efficacy Rating' },
+      { key: 'primary_surveyor', label: 'Primary Surveyor' },
+      { key: 'other_surveyors', label: 'Other Surveyors' },
+      { key: 'monitoring_comments', label: 'Monitoring Comments' },
+      { key: 'entered_by', label: 'Entered By' },
+      { key: 'date_entered', label: 'Date Entered' },
+      { key: 'updated_by', label: 'Updated By' },
+      { key: 'date_updated', label: 'Date Updated' }
     ]
   },
   surveys: {
     title: 'Survey Details',
+    has_monitoring: false,
     cols: [
       { key: 'id', label: 'Survey ID' },
       { key: 'survey_date', label: 'Survey Date' },
