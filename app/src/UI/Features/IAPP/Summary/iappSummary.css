@@ -3,6 +3,10 @@
     font-size: 1.5rem;
   }
 
+  .summary-modal-content {
+    width: 100%;
+    max-width: var(--overlay-content-max-width);
+  }
   .iapp-metadata {
     display: flex;
     flex-direction: column;
