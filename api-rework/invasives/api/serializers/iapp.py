@@ -122,9 +122,11 @@ class IAPPSiteSerializer(serializers.ModelSerializer):
 
     geometry = GeoJSONGeometryField(allow_null=True)
 
+    albers = GeoJSONGeometryField(allow_null=True)
+
     class Meta:
         model = IAPPSite
-        fields = ("site_id", "protected", "geometry", *IAPP_CHILD_SERIALIZERS)
+        fields = ("site_id", "protected", "geometry", "albers", *IAPP_CHILD_SERIALIZERS)
         read_only_fields = fields
 
 
