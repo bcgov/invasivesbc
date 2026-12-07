@@ -76,6 +76,13 @@ class IAPPChemicalMonitoring(IAPPSiteAttributes):
     distribution = char(120, null=True)
     density = char(120, null=True)
     monitoring_comments = char(2000, null=True)
+    treatment = models.ForeignKey(
+        "api.IAPPChemicalTreatment",
+        on_delete=models.CASCADE,
+        related_name="monitoring_records",
+        blank=True,
+        null=True,
+    )
 
     class Meta:
         db_table = '"iapp"."chemical_monitoring"'

@@ -30,4 +30,4 @@ class Command(BaseCommand):
             clobber=options["clobber"],
             source=options["source"],
         )
-        logging.info("IAPP import run complete")
+        logging.info("Run complete. Run `import_iapp_links` to import pending links")
