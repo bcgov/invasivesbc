@@ -1,7 +1,7 @@
 import { useForm, SubmitHandler, useWatch, FormProvider } from 'react-hook-form';
 import { useCallback, useEffect } from 'react';
 import debounce from 'lodash.debounce';
-import { NavLink, useParams } from 'react-router';
+import { NavLink, useNavigate, useParams } from 'react-router';
 import Form from './Form';
 import Photos from './Photos';
 import FormControl from './FormControl';
@@ -12,7 +12,6 @@ import RecordMetadata from 'UI/Features/Records/Activity/forms/common/RecordMeta
 import { FormSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
 import DebugFormData from 'UI/Features/Records/Activity/forms/debug/DebugFormData';
-import ActivityActions from 'state/actions/activity/Activity';
 import UserSettings from 'state/actions/userSettings/UserSettings';
 import BackButton from 'UI/Reusable/BackButton/BackButton';
 import LoadingPage from 'UI/Features/SystemStatusPages/LoadingPage/LoadingPage';
@@ -27,7 +26,7 @@ const ActivityForm = () => {
     Form = 'form'
   }
 
-  const { id, mode } = useParams<{ id: string; mode: Mode }>();
+  const { mode } = useParams<{ mode: Mode }>();
   const handleCreateNewRecord = () => {
     dispatch(UserSettings.openNewRecordDialogue());
   };
@@ -67,12 +66,12 @@ const ActivityForm = () => {
     []
   );
 
+  const navigate = useNavigate();
   const dispatch = useDispatch();
 
   const geometry_details = useSelector((state) => state.ActivityPage?.geometry_details);
   const initState = useSelector((state) => state.ActivityPage?.formState);
   const subtype = useSelector((state) => state.ActivityPage?.formType);
-  const formId = useSelector((state) => state.ActivityPage?.formId);
   const recordNotFound = useSelector((state) => state.ActivityPage?.recordNotFound);
   const currentUser = useSelector((state) => state.Auth?.username) ?? undefined;
   const MOBILE = useSelector((state) => state.Configuration.current.build.MOBILE);
@@ -81,7 +80,7 @@ const ActivityForm = () => {
 
   const methods = useForm<FormSchema>({
     mode: 'onChange',
-    defaultValues: getDefaultFormState(subtype!, { participant: displayName })
+    defaultValues: getDefaultFormState(subtype!, { created_by: currentUser, participant: displayName })
   });
 
   // Destructure props used at this level
@@ -95,17 +94,13 @@ const ActivityForm = () => {
     formState: { isDirty }
   } = methods;
 
-  const onSubmit: SubmitHandler<FormSchema> = (data) =>
-    MOBILE
+  const onSubmit: SubmitHandler<FormSchema> = async (data) => {
+    await (MOBILE
       ? dispatch(FormActions.saveMobileForm({ data, type: 'submit' }))
-      : dispatch(FormActions.sendForm({ data, type: 'submit' }));
-
+      : dispatch(FormActions.sendForm({ data, type: 'submit' })));
+    navigate(`/Records/Activity/${allFormValues?.id}/form`);
+  };
   const allFormValues = useWatch({ control });
-
-  useEffect(() => {
-    if (!id || id.length !== 36) return;
-    dispatch(ActivityActions.loadActivityIfRequired(id));
-  }, [id]);
 
   /** Trigger Geometry Updates when Redux state changes */
   useEffect(() => {
@@ -126,17 +121,11 @@ const ActivityForm = () => {
       const mutableState = structuredClone(initState);
       reset({ ...mutableState });
     }
-  }, [initState, formId]);
-
-  useEffect(() => {
-    // Reset form on ID change.
-    if (!initState && subtype)
-      reset(getDefaultFormState(subtype, { created_by: currentUser, participant: displayName }));
-  }, [formId]);
+  }, [initState]);
 
   if (recordNotFound) return <RecordNotFound />;
   if (isLoading) return <LoadingPage />;
-  if (!formId) {
+  if (!allFormValues) {
     return (
       <div className="activity-page">
         <p>No active form found. Please create one or select an existing record to begin.</p>
@@ -147,12 +136,11 @@ const ActivityForm = () => {
       </div>
     );
   }
-
   return (
-    <div className="activity-page" key={formId}>
+    <div className="activity-page">
       <nav>
         {Object.values(Mode ?? {}).map((m) => (
-          <NavLink className={'form-nav'} replace to={`/Records/Activity/${id}/${m}`} key={m} end={true}>
+          <NavLink className={'form-nav'} replace to={`/submission/activity/${m}`} key={m} end={true}>
             {m}
           </NavLink>
         ))}
