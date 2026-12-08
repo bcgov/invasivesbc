@@ -4,12 +4,3 @@ pre {
   width: 100%;
   text-wrap: wrap;
 }
-
-#calculation-table {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-}
