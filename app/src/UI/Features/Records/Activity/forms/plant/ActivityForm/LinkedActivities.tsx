@@ -108,7 +108,7 @@ const LinkedActivities = () => {
                       type="button"
                       className="control-button"
                       value="Open Record"
-                      onClick={() => navigate(`/Records/Activity/${a.full}`)}
+                      onClick={() => navigate(`/Records/Activity/${a.full}/form`)}
                     />
                   </td>
                 ) : (
