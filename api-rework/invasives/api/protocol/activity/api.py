@@ -162,9 +162,10 @@ def submit_record(request, data: PlantActivitySchema):
             diff = DeepDiff(
                 old_activity_for_diffing,
                 new_record_for_diffing,
-                custom_operators=[
-                    AtomicFieldOperator(regex_paths=[r"root\['shape'\]"])
-                ],
+                # custom_operators=[
+                #     AtomicFieldOperator(regex_paths=[r"root\['shape'\]"]),
+                #     AtomicFieldOperator(regex_paths=[r"root\['centroid'\]"]),
+                # ],
             )
             if diff:
                 ActivityModificationRecord.objects.create(
