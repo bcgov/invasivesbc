@@ -37,6 +37,7 @@ interface FormSubmission {
 interface DuplicateForm {
   subtype: ActivitySubtypes;
   extraFields?: Partial<FormSchema>;
+  fullState: FormSchema;
 }
 interface VerifyLinkedActivity {
   id: string;
@@ -102,7 +103,7 @@ class FormActions {
 
   static readonly duplicateForm = createAsyncThunk(
     `${this.PREFIX}/duplicateForm`,
-    async ({ subtype, extraFields }: DuplicateForm, { getState, dispatch }) => {
+    async ({ subtype, extraFields, fullState }: DuplicateForm, { getState, dispatch }) => {
       let available_actions: RecordAction[];
       try {
         available_actions = await getCreationActions(subtype, getState() as RootState);
@@ -117,13 +118,10 @@ class FormActions {
         );
         throw error;
       }
-      const {
-        Auth,
-        ActivityPage: { formState }
-      } = getState() as RootState;
-      if (!formState) throw new Error('Formstate is null');
+      const { Auth } = getState() as RootState;
+      if (!fullState) throw new Error('Formstate is null');
       if (!Auth.username) throw new Error('No authenticated user');
-      const duplicatedForm = structuredClone(formState);
+      const duplicatedForm = fullState;
       // Reset record specific details.
       duplicatedForm.created_by = Auth.username;
       duplicatedForm.form_status = ActivityStatus.DRAFT;
