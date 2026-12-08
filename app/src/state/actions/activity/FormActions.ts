@@ -69,7 +69,7 @@ class FormActions {
       };
     }
   );
-  static readonly startDuplicateForm = createAction(`${this.PREFIX}/startDuplicateForm`);
+  static readonly startDuplicateForm = createAction<FormSchema>(`${this.PREFIX}/startDuplicateForm`);
   static readonly delete = createAsyncThunk(
     `${this.PREFIX}/delete`,
     async (_, { getState, rejectWithValue, dispatch }) => {
