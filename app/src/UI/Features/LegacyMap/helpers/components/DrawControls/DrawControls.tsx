@@ -31,6 +31,7 @@ import { FeatureGated } from 'UI/Reusable/Predicates/FeatureGated';
 import bbox from '@turf/bbox';
 import { PointLike } from 'maplibre-gl';
 import recordsetLayerRe from 'constants/recordsetLayerRegex';
+import { reActivityPageUrl } from 'sharedAPI/src/regex';
 
 // @ts-expect-error mapboxdraw compatibility with maplibre-gl issue
 MapboxDraw.constants.classes.CONTROL_BASE = 'maplibregl-ctrl';
@@ -40,7 +41,7 @@ MapboxDraw.constants.classes.CONTROL_PREFIX = 'maplibregl-ctrl-';
 MapboxDraw.constants.classes.CONTROL_GROUP = 'maplibregl-ctrl-group';
 
 enum UrlStub {
-  Activity = 'Activity',
+  Activity = 'submission/activity/form',
   Legacy = 'LegacyForm'
 }
 const DrawControls = ({ mapReady }) => {
@@ -59,15 +60,11 @@ const DrawControls = ({ mapReady }) => {
   const [prevGeoTrackingMode, setPrevGeoTrackingMode] = useState<boolean>(false);
 
   // Form Shapes
-  const EMPTY_OBJECT = {}; //  a stable reference for the default value to avoid unnecessary re-renders
   const url = useSelector((state) => state.AppMode.url);
 
   const activeFormShape = useSelector((state) => {
-    if (!url) return;
-    if (new RegExp(/\/Activity/).test(url)) {
+    if (!url || reActivityPageUrl.test(url)) {
       return state.ActivityPage?.formState?.shape;
-    } else if (new RegExp(/\/LegacyForm/).test(url)) {
-      return state.ActivityPage.activity?.geometry?.[0] ?? EMPTY_OBJECT;
     }
     return null;
   });
@@ -225,7 +222,7 @@ const DrawControls = ({ mapReady }) => {
     // - A feature is already present
     // - User is not the creator or cannot edit
     // - Not on the Activity page
-    if (isActivityGeoEmpty || isFeaturePresent || !url?.includes(UrlStub.Activity)) return;
+    if (isActivityGeoEmpty || isFeaturePresent || url?.match(reActivityPageUrl)) return;
 
     drawInstance?.current?.deleteAll();
     drawInstance?.current?.add({

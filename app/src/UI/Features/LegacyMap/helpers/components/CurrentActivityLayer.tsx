@@ -1,4 +1,5 @@
 import { useContext, useEffect } from 'react';
+import { reActivityPageUrl } from 'sharedAPI/src/regex';
 import { MapContext } from 'UI/Features/LegacyMap/helpers/components/MapContext';
 import { LAYER_Z_FOREGROUND } from 'UI/Features/LegacyMap/helpers/functional/layer-definitions/types';
 import { useSelector } from 'utils/use_selector';
@@ -7,13 +8,9 @@ const CurrentActivityLayer = ({ mapReady }) => {
   const map = useContext(MapContext);
   const url = useSelector((state) => state.AppMode.url);
 
-  // TODO: Remove LegacyForm Check
   const activeGeometry = useSelector((state) => {
-    if (!url) return null;
-    if (new RegExp(/\/Activity/).test(url)) {
+    if (url && reActivityPageUrl.test(url)) {
       return state.ActivityPage?.formState?.shape;
-    } else if (new RegExp(/\/LegacyForm/).test(url)) {
-      return state.ActivityPage.activity?.geometry?.[0];
     }
     return null;
   });

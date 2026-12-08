@@ -43,6 +43,7 @@ import { GEO_TRACKING_FEATURE } from 'UI/Features/LegacyMap/helpers/functional/c
 import { isPaused, isTracking } from 'utils/geoTrackingHelpers';
 import PlanMyTrip from 'state/actions/planMyTrip/PlanMyTrip';
 import DrawToolActions from 'state/actions/drawtool/drawToolActions';
+import { reActivityPageUrl } from 'sharedAPI/src/regex';
 
 const config = await import('state/configuration/runtime-config');
 const API_V2_BASE = config.runtimeConfig.API_V2_BASE;
@@ -352,7 +353,7 @@ function* handle_MAP_ON_SHAPE_CREATE(action: PayloadAction<Feature>) {
   const noUserError = action?.payload?.properties?.user_error !== 'true';
 
   if (isPolygonOrPoint && hasCoordinates && noUserError) {
-    const isActivityPage = appModeUrl && /(Activity|LegacyForm)/.test(appModeUrl);
+    const isActivityPage = appModeUrl && reActivityPageUrl.test(appModeUrl);
     if (isActivityPage && !whatsHereToggle) {
       yield put(DrawToolActions.updateGeo([action.payload]));
       return;
@@ -371,7 +372,7 @@ function* handle_MAP_ON_SHAPE_CREATE(action: PayloadAction<Feature>) {
         acceptFloats: true,
         callback: (width: number) => {
           const newGeo = (buffer(geometry, width / 10000) ?? geometry) as Feature;
-          if (appModeUrl && /(Activity|LegacyForm)/.test(appModeUrl) && !whatsHereToggle) {
+          if (appModeUrl && reActivityPageUrl.test(appModeUrl) && !whatsHereToggle) {
             return [DrawToolActions.updateGeo([newGeo])];
           }
         },
@@ -388,7 +389,7 @@ function* handle_MAP_ON_SHAPE_UPDATE(action: PayloadAction<Feature>) {
     const { status, shapeType } = yield select((state) => state.Map.track_me_draw_geo);
     const { id, geometry } = action.payload;
 
-    const isActivityPage = url && /(Activity|LegacyForm)/.test(url);
+    const isActivityPage = url && reActivityPageUrl.test(url);
     const isGeoTrackingFeature = id === GEO_TRACKING_FEATURE;
 
     if (drawingCustomLayer) {

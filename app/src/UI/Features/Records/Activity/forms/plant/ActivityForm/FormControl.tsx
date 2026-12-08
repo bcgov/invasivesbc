@@ -11,6 +11,7 @@ import Prompt from 'state/actions/prompts/Prompt';
 import { Debug } from 'UI/Reusable/Predicates/Debug';
 import Activity from 'state/actions/activity/Activity';
 import Button from 'UI/Reusable/Button/Button';
+import { useNavigate } from 'react-router';
 
 type PropTypes = {
   mode: 'readonly' | 'submission';
@@ -68,15 +69,17 @@ const FormControl = ({ mode }: PropTypes) => {
   };
 
   const saveToDraft = async () => {
+    const data = getValues();
     if (MOBILE) {
-      dispatch(FormActions.saveMobileForm({ data: getValues(), type: 'draft' }));
+      dispatch(FormActions.saveMobileForm({ data, type: 'draft' }));
     } else {
-      const values = await dispatch(FormActions.sendForm({ data: getValues(), type: 'draft' }));
+      const values = await dispatch(FormActions.sendForm({ data, type: 'draft' }));
       if (FormActions.sendForm.fulfilled.match(values)) {
         if (values?.payload?.data?.id) setValue('id', values.payload.data.id);
         if (values?.payload?.data?.short_id) setValue('short_id', values.payload.data.short_id);
       }
     }
+    navigate(`/Records/Activity/${data.id}/form`);
   };
 
   const {
@@ -88,6 +91,7 @@ const FormControl = ({ mode }: PropTypes) => {
   } = useFormContext<FormSchema>();
 
   const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   const MOBILE = useSelector((state) => state.Configuration.current.build.MOBILE);
   const ONLINE = useSelector((state) => state.Network.connected);
