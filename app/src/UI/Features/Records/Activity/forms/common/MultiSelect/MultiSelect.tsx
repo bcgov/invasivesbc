@@ -140,7 +140,7 @@ export function MultiSelect<T extends FieldValues>({
               isMulti
               isDisabled={disabled}
               aria-invalid={!!error}
-              placeholder={disabled ? '' : 'Select one or more...'}
+              placeholder={disabled ? label : 'Select one or more...'}
               isSearchable={mappedOptions?.length >= MIN_OPTIONS_TO_ENABLE_SEARCH}
               options={mappedOptions}
               value={options

@@ -145,7 +145,7 @@ export function SingleSelect<T extends FieldValues>({
               noOptionsMessage={() => noOptionsMessage ?? 'No options available'}
               onChange={(opt) => onChange(opt?.value ?? '')}
               options={mappedOptions}
-              placeholder={disabled ? '' : 'Select...'}
+              placeholder={disabled ? label : 'Select...'}
               ref={ref}
               isClearable
               aria-invalid={!!error}
