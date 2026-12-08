@@ -320,7 +320,7 @@ function createUserSettingsReducer(_configuration: AppConfig) {
         if (foundIndex != -1) {
           draftState.offlineDocs.splice(foundIndex, 1);
         }
-      } else if (Activity.copySuccess.match(action) || FormActions.startDuplicateForm.match(action)) {
+      } else if (FormActions.startDuplicateForm.match(action)) {
         draftState.newRecordDialogueState = {
           open: true,
           viewLayout: 'duplicate'
