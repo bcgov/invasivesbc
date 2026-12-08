@@ -91,9 +91,11 @@ const ActivityForm = () => {
     reset,
     resetField,
     setValue,
+    watch,
     formState: { isDirty }
   } = methods;
 
+  const formValues = watch();
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
     await (MOBILE
       ? dispatch(FormActions.saveMobileForm({ data, type: 'submit' }))
@@ -150,7 +152,7 @@ const ActivityForm = () => {
       </div>
       <FormProvider {...methods}>
         <form autoComplete={'off'} id="activity-form" onSubmit={handleSubmit(onSubmit)}>
-          <RecordMetadata formState={getValues()} />
+          <RecordMetadata formState={formValues} />
           {/* Use conditional Rendering so RHF Doesn't unmount fields in its validation step on submit */}
           <div className={`form-section ${mode === Mode.Form ? 'active' : ''}`}>
             <Form />
