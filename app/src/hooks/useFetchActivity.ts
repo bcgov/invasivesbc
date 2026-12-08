@@ -20,11 +20,10 @@ const useFetchActivity = (id: string | undefined, reset?: UseFormReset<FormSchem
 
   const fetchRecord = useCallback(async () => {
     if (!id) return;
+    // Reset boolean states
+    setIsLoading(true);
+    setIsNotFound(false);
     try {
-      // Reset Loading States
-      setIsLoading(true);
-      setIsNotFound(false);
-      dispatch(UserSettings.Activity.updateActiveActivity(id));
       // Fetch from API When Connected
       if (connected) {
         const res = await fetch(`${API_V2_BASE}/ninja/activities/${id}`, {
@@ -34,10 +33,7 @@ const useFetchActivity = (id: string | undefined, reset?: UseFormReset<FormSchem
           const form = await res.json();
           setActivity(form);
           reset?.(form.data);
-          return; // Early Exit
-        } else if (res?.status === 404) {
-          setIsNotFound(true);
-          return; // Early Exit.
+          return;
         }
       }
 
@@ -64,19 +60,25 @@ const useFetchActivity = (id: string | undefined, reset?: UseFormReset<FormSchem
             metadata: {},
             permissions: {}
           } as PlantRecordWithMetadataOut);
+          return;
         }
       }
+      setIsNotFound(true);
     } catch (e) {
       console.error(e);
       setIsNotFound(true);
+      setActivity(undefined);
     } finally {
       setIsLoading(false);
     }
   }, [API_V2_BASE, id, reset, MOBILE, connected, offlineLocalActivities]);
 
   useEffect(() => {
+    if (!id) return;
+    // Update 'current activity' tab
+    dispatch(UserSettings.Activity.updateActiveActivity(id));
     fetchRecord();
-  }, [fetchRecord]);
+  }, [fetchRecord, dispatch, id]);
 
   return {
     isLoading,
