@@ -63,7 +63,7 @@ interface ActivityState {
     shapeType: GeoShapes | null;
     isEditingShape: boolean;
   };
-  activity_copy_buffer: Record<string, any> | null;
+  activity_copy_buffer?: FormSchema;
   uiSchema: UiSchema | undefined;
   schema: RJSFSchema | undefined;
 }
@@ -95,7 +95,6 @@ const initialState: ActivityState = {
   },
   suggestedPersons: [],
   suggestedTreatmentIDs: [],
-  activity_copy_buffer: null,
   schema: undefined,
   uiSchema: undefined
 };
@@ -177,23 +176,6 @@ function createActivityReducer() {
         draftState.biocontrol.plantToAgentMap = [...action.payload];
       } else if (Activity.Suggestions.getLinkedRecordIDs.fulfilled.match(action)) {
         draftState.suggestions.recordsInArea = action.payload;
-      } else if (Activity.createReq.match(action)) {
-        const activity_copy_buffer = JSON.parse(JSON.stringify(draftState.activity_copy_buffer));
-        Object.assign(draftState, {
-          activity: null,
-          error: false,
-          pasteCount: 0,
-          failCode: null,
-          initialized: false,
-          loading: false,
-          biocontrol: {
-            plantToAgentMap: draftState.biocontrol.plantToAgentMap ?? []
-          },
-          suggestedJurisdictions: [],
-          suggestedPersons: [],
-          suggestedTreatmentIDs: [],
-          activity_copy_buffer
-        });
       } else if (Activity.saveSuccess.match(action)) {
         draftState.pristine = true;
         draftState.activity = { ...action.payload };
@@ -214,28 +196,8 @@ function createActivityReducer() {
         });
       } else if (FormActions.delete.fulfilled.match(action)) {
         deleteFormState(draftState);
-      } else if (Activity.paste.match(action)) {
-        const shallow = draftState?.activity_copy_buffer?.form_data;
-        if (!shallow) return;
-
-        // Copy keys 1 deep into the form_data object.
-        Object.keys(shallow).forEach((key) => {
-          if (typeof shallow[key] === 'object') {
-            Object.assign(draftState.activity.form_data[key], shallow[key]);
-          } else {
-            draftState.activity.form_data[key] = shallow[key];
-          }
-        });
-        draftState.activity.form_data = JSON.parse(JSON.stringify(draftState.activity.form_data)); // Sever memory reference
-        draftState.pasteCount++;
-      } else if (Activity.copySuccess.match(action)) {
-        const copiedData = action.payload;
-        // Prevent Form status and Activity date from being copied over.
-        delete copiedData?.form_status;
-        delete copiedData?.activity_data?.activity_date_time;
-        draftState.activity_copy_buffer = {
-          form_data: copiedData
-        };
+      } else if (FormActions.startDuplicateForm.match(action)) {
+        draftState.activity_copy_buffer = action.payload;
       } else if (Activity.refreshFormCodes.fulfilled.match(action)) {
         draftState.formCodes = action.payload;
       } else if (FormActions.createNewForm.fulfilled.match(action)) {
@@ -266,6 +228,7 @@ function createActivityReducer() {
         draftState.formState = data;
         draftState.recordActions = available_actions;
         draftState.formMetadata = metadata;
+        delete draftState.activity_copy_buffer;
       } else if (FormActions.updateState.match(action)) {
         draftState.formState = structuredClone(action.payload);
       } else if (FormActions.sendForm.fulfilled.match(action)) {

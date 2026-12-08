@@ -65,7 +65,9 @@ const FormControl = ({ mode }: PropTypes) => {
   };
 
   const handleDuplicateForm = () => {
-    dispatch(FormActions.startDuplicateForm());
+    const v = getValues();
+    if (!v) return;
+    dispatch(FormActions.startDuplicateForm(v));
   };
 
   const saveToDraft = async () => {
