@@ -21,11 +21,14 @@ const FundingAgency = ({ width = Width.Full }: PropTypes) => {
   const username = useSelector((state) => state.Auth?.username);
   const userIsAdmin = useSelector((state) => state.Auth?.roles.some((r) => r.role_name === Role.MASTER_ADMINISTRATOR));
 
-  const { watch } = useFormContext<FormSchema>();
+  const {
+    watch,
+    formState: { disabled }
+  } = useFormContext<FormSchema>();
   const createdBy = watch('created_by');
 
   const optionsAvailableToUser = useMemo(() => {
-    if (createdBy !== username || userIsAdmin) return agencyCodes;
+    if (createdBy !== username || userIsAdmin || disabled) return agencyCodes;
     return agencyCodes.filter(({ code }) => userAgencies?.includes(code as string) || code === NOT_REQUIRED);
   }, [agencyCodes, userAgencies, createdBy, username]);
 
