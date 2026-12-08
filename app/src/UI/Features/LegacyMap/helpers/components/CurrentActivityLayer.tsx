@@ -5,7 +5,7 @@ import { LAYER_Z_FOREGROUND } from 'UI/Features/LegacyMap/helpers/functional/lay
 import { useSelector } from 'utils/use_selector';
 
 const CurrentActivityLayer = ({ mapReady }) => {
-  const map = useContext(MapContext);
+  const map = useContext(MapContext) as maplibregl.Map;
   const url = useSelector((state) => state.AppMode.url);
 
   const activeGeometry = useSelector((state) => {
@@ -14,7 +14,6 @@ const CurrentActivityLayer = ({ mapReady }) => {
     }
     return null;
   });
-
   useEffect(() => {
     if (!map) return;
     if (!mapReady) return;

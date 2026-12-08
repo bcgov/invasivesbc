@@ -16,6 +16,8 @@ import './activityForm.css';
 import Button from 'UI/Reusable/Button/Button';
 import { useDispatch } from 'utils/use_selector';
 import Activity from 'state/actions/activity/Activity';
+import MapActions from 'state/actions/map';
+import { GeoJSON } from 'geojson';
 
 const ReadOnlyActivityForm = () => {
   enum Mode {
@@ -44,6 +46,9 @@ const ReadOnlyActivityForm = () => {
   useEffect(() => {
     if (!activity) return;
     formMethods.reset(activity.data as unknown as FormSchema);
+    if (activity?.data?.shape) {
+      dispatch(MapActions.setCurrentReadonlyActivityShape(activity.data.shape as unknown as GeoJSON));
+    }
   }, [activity, formMethods]);
 
   if (isLoading) return <LoadingPage />;

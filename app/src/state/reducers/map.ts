@@ -78,6 +78,7 @@ interface MapState {
   recordTables: Record<PropertyKey, IRecordTable>;
   serverBoundaries: IServerLayer[];
 
+  readonlyActivityShape?: GeoJSON;
   userCoords: any;
   userRecordOnHoverRecordID?: string | number;
   userRecordOnHoverRecordGeometry?: GeoJSON;
@@ -467,6 +468,8 @@ function createMapReducer(): (MapState, AnyAction) => MapState {
         draftState.userRecordOnHoverRecordGeometry = action.payload.feature;
         draftState.quickPanToRecord = true;
         draftState.readableIdentifier = action.payload?.readableIdentifier;
+      } else if (MapActions.setCurrentReadonlyActivityShape.match(action)) {
+        draftState.readonlyActivityShape = action.payload;
       } else if (UserSettings.Boundaries.drawCustomLayerRequest.match(action)) {
         draftState.drawingCustomLayer = true;
         draftState.drawingCustomLayerName = action.payload;
