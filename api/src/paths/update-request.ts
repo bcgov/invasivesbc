@@ -99,7 +99,7 @@ GET.apiDoc = {
 };
 
 function getUpdateRequests(): RequestHandler {
-  return async (req, res, next) => {
+  return async (req, res, _next) => {
     let connection: PoolClient | undefined;
     try {
       connection = await getDBConnection();
@@ -207,6 +207,18 @@ async function createUpdateRequest(req, res, next, newUpdateRequest) {
         count: response.rowCount,
         namespace: 'update-request',
         code: 201
+      });
+    } else {
+      defaultLog.warn({
+        label: 'update-request',
+        message: 'create',
+        body: `unexpected result for query ${userSQL.text} (${userSQL.values}). row count = ${dbResp.rows.length}, tokenUserIsRequestUser = ${tokenUserIsRequestUser}`
+      });
+      return res.status(500).json({
+        message: 'Failed to create update request, unexpected query result',
+        req: req.body,
+        namespace: 'update-request',
+        code: 500
       });
     }
   } catch (error) {
