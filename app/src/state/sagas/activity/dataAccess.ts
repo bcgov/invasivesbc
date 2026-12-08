@@ -301,7 +301,6 @@ export function* handle_ACTIVITY_CREATE_SUCCESS(action: PayloadAction<string>) {
   try {
     const userSettingsState = yield select(selectUserSettings);
 
-    yield put(UserSettings.Activity.setActiveActivityId(action.payload));
     yield put(UserSettings.closeNewRecordDialogue());
     yield put(Activity.get(action.payload));
 

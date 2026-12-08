@@ -1,10 +1,11 @@
 import { PlantRecordWithMetadataOut } from 'api/api-schema';
 import { useCallback, useEffect, useState } from 'react';
 import { UseFormReset } from 'react-hook-form';
+import UserSettings from 'state/actions/userSettings/UserSettings';
 import { getCurrentJWT } from 'state/sagas/auth/auth';
 import { FormSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import { RecordCacheServiceFactory } from 'utils/record-cache/context';
-import { useSelector } from 'utils/use_selector';
+import { useDispatch, useSelector } from 'utils/use_selector';
 
 const useFetchActivity = (id: string | undefined, reset?: UseFormReset<FormSchema>) => {
   const API_V2_BASE = useSelector((state) => state.Configuration.current.runtime.API_V2_BASE);
@@ -15,6 +16,7 @@ const useFetchActivity = (id: string | undefined, reset?: UseFormReset<FormSchem
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isNotFound, setIsNotFound] = useState<boolean>(false);
   const [activity, setActivity] = useState<PlantRecordWithMetadataOut>();
+  const dispatch = useDispatch();
 
   const fetchRecord = useCallback(async () => {
     if (!id) return;
@@ -22,7 +24,7 @@ const useFetchActivity = (id: string | undefined, reset?: UseFormReset<FormSchem
       // Reset Loading States
       setIsLoading(true);
       setIsNotFound(false);
-
+      dispatch(UserSettings.Activity.updateActiveActivity(id));
       // Fetch from API When Connected
       if (connected) {
         const res = await fetch(`${API_V2_BASE}/ninja/activities/${id}`, {
@@ -43,12 +45,14 @@ const useFetchActivity = (id: string | undefined, reset?: UseFormReset<FormSchem
         // Check if record exists on the device only
         const record = offlineLocalActivities?.[id];
         if (record) {
-          return {
-            data: JSON.parse(record.data),
-            available_actions: [] as PlantRecordWithMetadataOut['available_actions'],
+          const data = JSON.parse(record.data);
+          setActivity({
+            data: data,
+            available_actions: ['DELETE', 'EDIT', 'SUBMIT'] as PlantRecordWithMetadataOut['available_actions'],
             metadata: {},
             permissions: {}
-          } as PlantRecordWithMetadataOut;
+          } as PlantRecordWithMetadataOut);
+          return;
         }
         const service = await RecordCacheServiceFactory.getPlatformInstance();
         const offlineRecord = await service.loadActivity(id);
