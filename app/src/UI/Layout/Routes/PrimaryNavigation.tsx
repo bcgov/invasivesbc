@@ -1,4 +1,13 @@
-import { AdminPanelSettings, Assessment, FileUpload, Home, Map, Newspaper, School } from '@mui/icons-material';
+import {
+  AdminPanelSettings,
+  Assessment,
+  EditDocument,
+  FileUpload,
+  Home,
+  Map,
+  Newspaper,
+  School
+} from '@mui/icons-material';
 import ManageSearchIcon from '@mui/icons-material/ManageSearch';
 import React, { ReactNode, useEffect } from 'react';
 import AssignmentIcon from '@mui/icons-material/Assignment';
@@ -133,9 +142,19 @@ function usePrimaryNavigationLinks() {
       icon: <ManageSearchIcon />
     },
     {
+      id: 'activity-submission',
+      path: `/submission/activity/form`,
+      activePaths: [{ path: '/submission/activity/form/*', end: true }],
+      label: 'Submission',
+      predicate: TabPredicate.AUTHENTICATED_ANY,
+      platform: PlatformPredicate.BOTH,
+      layout: LayoutMode.MAP_FOCUSED,
+      icon: <EditDocument />
+    },
+    {
       id: 'activity',
       path: `/Records/Activity/${activeActivity}/form`,
-      activePaths: [{ path: `/Records/Activity/:id/*`, end: true }],
+      activePaths: [{ path: '/Records/Activity/:id/*', end: true }],
       label: isCellPhoneWidth ? 'Activity' : 'Current Activity',
       predicate: TabPredicate.AUTHENTICATED_ANY,
       platform: PlatformPredicate.BOTH,
