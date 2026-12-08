@@ -113,6 +113,8 @@ const deleteFormState = (draftState: ActivityState) => {
   delete draftState.formId;
   delete draftState.formType;
   delete draftState.formMetadata;
+  draftState.suggestions.recordsInArea = [];
+  draftState.suggestions.jurisdictions = [];
   return draftState;
 };
 
