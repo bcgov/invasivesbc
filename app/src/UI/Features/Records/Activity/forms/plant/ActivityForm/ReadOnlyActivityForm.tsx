@@ -1,5 +1,5 @@
 import { useForm, FormProvider } from 'react-hook-form';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router';
 import { EditDocument } from '@mui/icons-material';
 import Form from './Form';
@@ -28,7 +28,7 @@ const ReadOnlyActivityForm = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const { activity, isLoading, isNotFound } = useFetchActivity(id, formMethods.reset);
+  const { activity, isLoading, isNotFound } = useFetchActivity(id);
 
   const handleEditRecord = async () => {
     if (!userCanEdit || !id) return;
@@ -41,8 +41,13 @@ const ReadOnlyActivityForm = () => {
     return !!activity.available_actions.includes('EDIT');
   }, [activity]);
 
-  if (isNotFound) return <RecordNotFound />;
+  useEffect(() => {
+    if (!activity) return;
+    formMethods.reset(activity.data as unknown as FormSchema);
+  }, [activity, formMethods]);
+
   if (isLoading) return <LoadingPage />;
+  if (isNotFound || !activity) return <RecordNotFound />;
   return (
     <div className="activity-page">
       <nav>

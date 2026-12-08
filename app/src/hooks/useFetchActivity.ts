@@ -1,13 +1,11 @@
 import { PlantRecordWithMetadataOut } from 'api/api-schema';
 import { useCallback, useEffect, useState } from 'react';
-import { UseFormReset } from 'react-hook-form';
 import UserSettings from 'state/actions/userSettings/UserSettings';
 import { getCurrentJWT } from 'state/sagas/auth/auth';
-import { FormSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import { RecordCacheServiceFactory } from 'utils/record-cache/context';
 import { useDispatch, useSelector } from 'utils/use_selector';
 
-const useFetchActivity = (id: string | undefined, reset?: UseFormReset<FormSchema>) => {
+const useFetchActivity = (id: string | undefined) => {
   const API_V2_BASE = useSelector((state) => state.Configuration.current.runtime.API_V2_BASE);
   const connected = useSelector((state) => state.Network.connected);
   const MOBILE = useSelector((state) => state.Configuration.current.build.MOBILE);
@@ -32,7 +30,6 @@ const useFetchActivity = (id: string | undefined, reset?: UseFormReset<FormSchem
         if (res?.ok) {
           const form = await res.json();
           setActivity(form);
-          reset?.(form.data);
           return;
         }
       }
@@ -71,7 +68,7 @@ const useFetchActivity = (id: string | undefined, reset?: UseFormReset<FormSchem
     } finally {
       setIsLoading(false);
     }
-  }, [API_V2_BASE, id, reset, MOBILE, connected, offlineLocalActivities]);
+  }, [API_V2_BASE, id, MOBILE, connected, offlineLocalActivities]);
 
   useEffect(() => {
     if (!id) return;
