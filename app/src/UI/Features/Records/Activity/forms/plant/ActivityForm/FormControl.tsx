@@ -72,19 +72,17 @@ const FormControl = ({ mode }: PropTypes) => {
     const data = getValues();
     if (MOBILE) {
       dispatch(FormActions.saveMobileForm({ data, type: 'draft' }));
+      navigate(`/Records/Activity/${data.id}/form`);
     } else {
-      const values = await dispatch(FormActions.sendForm({ data, type: 'draft' }));
-      if (FormActions.sendForm.fulfilled.match(values)) {
-        if (values?.payload?.data?.id) setValue('id', values.payload.data.id);
-        if (values?.payload?.data?.short_id) setValue('short_id', values.payload.data.short_id);
+      const res = await dispatch(FormActions.sendForm({ data, type: 'draft' }));
+      if (res.meta.requestStatus === 'fulfilled') {
+        navigate(`/Records/Activity/${data.id}/form`);
       }
     }
-    navigate(`/Records/Activity/${data.id}/form`);
   };
 
   const {
     getValues,
-    setValue,
     reset,
     trigger,
     formState: { disabled, errors }
@@ -114,11 +112,18 @@ const FormControl = ({ mode }: PropTypes) => {
     return !!recordActions?.includes(isFormSubmitted ? 'EDIT' : 'SUBMIT');
   }, [recordActions, isFormSubmitted]);
 
+  const menuText = (() => {
+    if (mode === 'readonly') {
+      return 'Actions';
+    } else if (mode === 'submission') {
+      return 'Save Menu';
+    }
+  })();
+
   return (
     <>
       <Button type="button" size="sm" className="form-popover-anchor" onClick={handleOpenMenu}>
-        {mode === 'readonly' && <>Actions</>}
-        {mode === 'submission' && <>Save Menu</>}
+        {menuText}
       </Button>
 
       <CustomPopover closeAfterPress buttonOverrideOptions={{ anchorEl, setAnchorEl }}>
