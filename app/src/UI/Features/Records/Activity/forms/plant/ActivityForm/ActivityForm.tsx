@@ -1,4 +1,4 @@
-import { useForm, SubmitHandler, useWatch, FormProvider } from 'react-hook-form';
+import { useForm, SubmitHandler, FormProvider } from 'react-hook-form';
 import { useCallback, useEffect } from 'react';
 import debounce from 'lodash.debounce';
 import { NavLink, useNavigate, useParams } from 'react-router';
@@ -87,7 +87,6 @@ const ActivityForm = () => {
   const {
     handleSubmit,
     getValues,
-    control,
     reset,
     resetField,
     setValue,
@@ -100,9 +99,8 @@ const ActivityForm = () => {
     await (MOBILE
       ? dispatch(FormActions.saveMobileForm({ data, type: 'submit' }))
       : dispatch(FormActions.sendForm({ data, type: 'submit' })));
-    navigate(`/Records/Activity/${allFormValues?.id}/form`);
+    navigate(`/Records/Activity/${formValues?.id}/form`);
   };
-  const allFormValues = useWatch({ control });
 
   /** Trigger Geometry Updates when Redux state changes */
   useEffect(() => {
@@ -114,7 +112,7 @@ const ActivityForm = () => {
     if (isDirty) {
       debouncedFormChange();
     }
-  }, [allFormValues, isDirty]);
+  }, [formValues, isDirty]);
 
   useEffect(() => {
     // Load in form, either from fetching a new form, or switching back to form tab
@@ -127,7 +125,7 @@ const ActivityForm = () => {
 
   if (recordNotFound) return <RecordNotFound />;
   if (isLoading) return <LoadingPage />;
-  if (!allFormValues) {
+  if (!formValues?.subtype) {
     return (
       <div className="activity-page">
         <p>No active form found. Please create one or select an existing record to begin.</p>
