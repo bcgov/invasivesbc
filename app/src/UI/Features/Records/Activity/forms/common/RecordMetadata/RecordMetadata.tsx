@@ -6,6 +6,7 @@ import Fieldset from '../Fieldset/Fieldset';
 import { FormSchema } from '../../plant/interfaces';
 import ChangeHistory from '../ChangeHistory/ChangeHistory';
 import { useSelector } from 'utils/use_selector';
+import { PlantRecordWithMetadataOut } from 'api/api-schema';
 
 type InfoProps = {
   term: string;
@@ -23,9 +24,10 @@ const Info = ({ term, definition }: InfoProps) => {
 
 type PropTypes = {
   formState: FormSchema;
+  metadata?: PlantRecordWithMetadataOut['metadata'];
 };
-const RecordMetadata = ({ formState }: PropTypes) => {
-  const metadata = useSelector((state) => state.ActivityPage.formMetadata);
+const RecordMetadata = ({ formState, metadata }: PropTypes) => {
+  const meta = useSelector((state) => metadata ?? state.ActivityPage.formMetadata);
 
   return (
     <Fieldset label={'Overview'}>
@@ -36,15 +38,15 @@ const RecordMetadata = ({ formState }: PropTypes) => {
           <Info term={'Activity Type'} definition={formState?.type} />
           <Info term={'Activity Subtype'} definition={ActivitySubtypesShortLabels[formState?.subtype]} />
           <Info term={'Date of Activity'} definition={formState?.date} />
-          <Info term={'Created By'} definition={metadata?.created_by} />
-          <Info term={'Updated By'} definition={metadata?.updated_by} />
-          {metadata?.created_date && (
-            <Info term={'Created At'} definition={moment(metadata?.created_date).format('YYYY-MM-DD')} />
+          <Info term={'Created By'} definition={meta?.created_by} />
+          <Info term={'Updated By'} definition={meta?.updated_by} />
+          {meta?.created_date && (
+            <Info term={'Created At'} definition={moment(meta?.created_date).format('YYYY-MM-DD')} />
           )}
-          <Info term={'Batch ID'} definition={metadata?.batch_id} />
-          <Info term={'Invasive Plant'} definition={metadata?.plants} />
-          <Info term={'Positive Plant'} definition={metadata?.positive_plants} />
-          <Info term={'Negative Plant'} definition={metadata?.negative_plants} />
+          <Info term={'Batch ID'} definition={meta?.batch_id} />
+          <Info term={'Invasive Plant'} definition={meta?.plants} />
+          <Info term={'Positive Plant'} definition={meta?.positive_plants} />
+          <Info term={'Negative Plant'} definition={meta?.negative_plants} />
           <Info term={'Record History'} definition={<ChangeHistory />} />
         </dl>
       </div>

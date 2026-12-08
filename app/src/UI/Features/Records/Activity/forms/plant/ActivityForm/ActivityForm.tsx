@@ -1,8 +1,7 @@
 import { useForm, SubmitHandler, useWatch, FormProvider } from 'react-hook-form';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import debounce from 'lodash.debounce';
 import { NavLink, useParams } from 'react-router';
-import { EditDocument } from '@mui/icons-material';
 import Form from './Form';
 import Photos from './Photos';
 import FormControl from './FormControl';
@@ -15,7 +14,6 @@ import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builde
 import DebugFormData from 'UI/Features/Records/Activity/forms/debug/DebugFormData';
 import ActivityActions from 'state/actions/activity/Activity';
 import UserSettings from 'state/actions/userSettings/UserSettings';
-import Button from 'UI/Reusable/Button/Button';
 import BackButton from 'UI/Reusable/BackButton/BackButton';
 import LoadingPage from 'UI/Features/SystemStatusPages/LoadingPage/LoadingPage';
 import './activityForm.css';
@@ -76,22 +74,13 @@ const ActivityForm = () => {
   const subtype = useSelector((state) => state.ActivityPage?.formType);
   const formId = useSelector((state) => state.ActivityPage?.formId);
   const recordNotFound = useSelector((state) => state.ActivityPage?.recordNotFound);
-  const recordActions = useSelector((state) => state.ActivityPage?.recordActions);
   const currentUser = useSelector((state) => state.Auth?.username) ?? undefined;
   const MOBILE = useSelector((state) => state.Configuration.current.build.MOBILE);
-  const metadata = useSelector((state) => state.ActivityPage?.formMetadata);
   const isLoading = useSelector((state) => state.ActivityPage?.loading);
   const displayName = useSelector((state) => state.Auth?.displayName);
 
-  const [isEditing, setIsEditing] = useState<boolean>(false);
-
-  const userCanEdit: boolean = useMemo(() => {
-    return !!recordActions?.includes('EDIT');
-  }, [recordActions]);
-
   const methods = useForm<FormSchema>({
     mode: 'onChange',
-    disabled: !isEditing,
     defaultValues: getDefaultFormState(subtype!, { participant: displayName })
   });
 
@@ -112,14 +101,6 @@ const ActivityForm = () => {
       : dispatch(FormActions.sendForm({ data, type: 'submit' }));
 
   const allFormValues = useWatch({ control });
-
-  useEffect(() => {
-    /**
-     * Records by default will come in disabled if metadata exists.
-     * Metadata always exists unless the record is created locally and never submitted.
-     */
-    setIsEditing(!metadata || Object.keys(metadata).length === 0);
-  }, [metadata]);
 
   useEffect(() => {
     if (!id || id.length !== 36) return;
@@ -182,12 +163,6 @@ const ActivityForm = () => {
       <FormProvider {...methods}>
         <form autoComplete={'off'} id="activity-form" onSubmit={handleSubmit(onSubmit)}>
           <RecordMetadata formState={getValues()} />
-
-          {userCanEdit && (
-            <Button className="form-edit-button" onClick={() => setIsEditing((prev) => !prev)}>
-              <EditDocument /> {isEditing ? 'Disable' : 'Enable'} Editing
-            </Button>
-          )}
           {/* Use conditional Rendering so RHF Doesn't unmount fields in its validation step on submit */}
           <div className={`form-section ${mode === Mode.Form ? 'active' : ''}`}>
             <Form />
@@ -196,7 +171,7 @@ const ActivityForm = () => {
             <Photos />
           </div>
 
-          <FormControl />
+          <FormControl mode="submission" />
           <DebugFormData />
         </form>
       </FormProvider>

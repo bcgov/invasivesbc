@@ -1,6 +1,6 @@
 import { useFormContext } from 'react-hook-form';
 import { BugReport, Error } from '@mui/icons-material';
-import { MouseEvent, TouchEvent, useMemo, useState } from 'react';
+import { Fragment, MouseEvent, TouchEvent, useMemo, useState } from 'react';
 import { FormSchema } from '../interfaces';
 import getDefaultFormState from '../builders/getDefaultState';
 import CreateLinkedActivityButton from './CreateLinkedActivityButton';
@@ -12,10 +12,13 @@ import { Debug } from 'UI/Reusable/Predicates/Debug';
 import Activity from 'state/actions/activity/Activity';
 import Button from 'UI/Reusable/Button/Button';
 
+type PropTypes = {
+  mode: 'readonly' | 'submission';
+};
 /**
  * @desc Popover menu for form controls, handle Submit/Draft/Duplication fields.
  */
-const FormControl = () => {
+const FormControl = ({ mode }: PropTypes) => {
   const handleOpenMenu = (evt: MouseEvent<HTMLElement> | TouchEvent<HTMLElement>) => {
     trigger();
     setAnchorEl(evt.currentTarget);
@@ -70,8 +73,8 @@ const FormControl = () => {
     } else {
       const values = await dispatch(FormActions.sendForm({ data: getValues(), type: 'draft' }));
       if (FormActions.sendForm.fulfilled.match(values)) {
-        setValue('id', values.payload.id);
-        setValue('short_id', values.payload.short_id);
+        if (values?.payload?.data?.id) setValue('id', values.payload.data.id);
+        if (values?.payload?.data?.short_id) setValue('short_id', values.payload.data.short_id);
       }
     }
   };
@@ -110,7 +113,8 @@ const FormControl = () => {
   return (
     <>
       <Button type="button" size="sm" className="form-popover-anchor" onClick={handleOpenMenu}>
-        Save Menu
+        {mode === 'readonly' && <>Actions</>}
+        {mode === 'submission' && <>Save Menu</>}
       </Button>
 
       <CustomPopover closeAfterPress buttonOverrideOptions={{ anchorEl, setAnchorEl }}>
@@ -121,39 +125,47 @@ const FormControl = () => {
               <p>Error(s) in form: ({Object.keys(errors).length})</p>
             </div>
           )}
-          {/* Type="Submit" is tied to react-hook-form, it will handle the submission logic. // Errors don't need to be
-          accounted for in disabling, since the rhf will pan to the error */}
-          <Button type="submit" className="control-button" form="activity-form" disabled={disabled || !canSubmit}>
-            {isFormSubmitted ? 'Save changes' : 'Submit'}
-          </Button>
-          {!isFormSubmitted && (
-            <>
-              <Button className="control-button" disabled={disabled || !canSubmit} onClick={saveToDraft}>
-                Save as Draft
+          {mode === 'readonly' && (
+            <Fragment>
+              <CreateLinkedActivityButton />
+              <Debug>
+                <Button type="button" className="control-button" onClick={handleRefetchForm}>
+                  <BugReport /> Refetch Form
+                </Button>
+              </Debug>
+              <Button className="control-button" onClick={handleDuplicateForm}>
+                Duplicate Form
               </Button>
-              <Button
-                className="control-button"
-                disabled={disabled || !canSubmit || !doesFormExist}
-                onClick={handleClear}
-              >
-                Clear Form
+            </Fragment>
+          )}
+          {mode === 'submission' && (
+            <Fragment>
+              {/* Type="Submit" is tied to react-hook-form, it will handle the submission logic. // Errors don't need to be
+                  accounted for in disabling, since the rhf will pan to the error */}
+              <Button type="submit" className="control-button" form="activity-form" disabled={disabled || !canSubmit}>
+                {isFormSubmitted ? 'Save changes' : 'Submit'}
               </Button>
-            </>
+              {!isFormSubmitted && (
+                <>
+                  <Button className="control-button" disabled={disabled || !canSubmit} onClick={saveToDraft}>
+                    Save as Draft
+                  </Button>
+                  <Button
+                    className="control-button"
+                    disabled={disabled || !canSubmit || !doesFormExist}
+                    onClick={handleClear}
+                  >
+                    Clear Form
+                  </Button>
+                </>
+              )}
+              {canDelete && ONLINE && (
+                <Button className="control-button" disabled={disabled} onClick={handleDelete}>
+                  Delete
+                </Button>
+              )}
+            </Fragment>
           )}
-          {canDelete && ONLINE && (
-            <Button className="control-button" disabled={disabled} onClick={handleDelete}>
-              Delete
-            </Button>
-          )}
-          <Button className="control-button" onClick={handleDuplicateForm}>
-            Duplicate Form
-          </Button>
-          <CreateLinkedActivityButton />
-          <Debug>
-            <Button type="button" className="control-button" onClick={handleRefetchForm}>
-              <BugReport /> Refetch Form
-            </Button>
-          </Debug>
         </div>
       </CustomPopover>
     </>
