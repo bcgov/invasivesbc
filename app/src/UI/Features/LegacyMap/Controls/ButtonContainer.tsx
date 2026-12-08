@@ -40,8 +40,9 @@ export const ButtonContainer = ({ layers, selectLayer }: ButtonContainerProps) =
             <MapZoneSearch />
             {writePrivilege.length > 0 && <NewRecord />}
 
-            <CenterCurrentRecord type={RecordSetType.Activity} />
-            <CenterCurrentRecord type={RecordSetType.IAPP} />
+            <CenterCurrentRecord type={'submission'} />
+            <CenterCurrentRecord type={'readonly-activity'} />
+            <CenterCurrentRecord type={'iapp'} />
           </>
         )}
       </div>
