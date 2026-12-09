@@ -40,10 +40,6 @@ MapboxDraw.constants.classes.CONTROL_PREFIX = 'maplibregl-ctrl-';
 // @ts-expect-error mapboxdraw compatibility with maplibre-gl issue
 MapboxDraw.constants.classes.CONTROL_GROUP = 'maplibregl-ctrl-group';
 
-enum UrlStub {
-  Activity = 'submission/activity/form',
-  Legacy = 'LegacyForm'
-}
 const DrawControls = ({ mapReady }) => {
   const map = useContext(MapContext) as maplibregl.Map;
 
@@ -447,14 +443,7 @@ const DrawControls = ({ mapReady }) => {
       setMode(TargetMode.TRIP_PLANNING);
     } else if (drawingCustomLayer) {
       setMode(TargetMode.CUSTOM_LAYER);
-    } else if (url?.includes(UrlStub.Legacy)) {
-      if (currGeoTrackingMode || prevGeoTrackingMode) {
-        setMode(TargetMode.ACTIVITY_GEO_TRACK);
-        disableDrawButtons(true);
-      } else {
-        setMode(TargetMode.LEGACY_FORM);
-      }
-    } else if (url?.includes(UrlStub.Activity)) {
+    } else if (url?.match(reActivityPageUrl)) {
       setMode(TargetMode.ACTIVITY_FORM);
       disableDrawButtons(false);
     } else {
