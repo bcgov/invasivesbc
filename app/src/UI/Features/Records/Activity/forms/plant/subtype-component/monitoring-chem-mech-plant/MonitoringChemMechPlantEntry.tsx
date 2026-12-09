@@ -89,9 +89,11 @@ const MonitoringChemMechPlantEntry = ({ index }: PropTypes) => {
       {wasEvidenceOfTreatment ? (
         <SingleSelect
           label={'Treatment Efficacy Rating'}
+          required
           options={codes?.TreatmentEfficacyRatingCode}
           name={getPath('treatment_efficacy_rating')}
           tooltip={tooltips.plant.treatment_efficacy_rating}
+          rules={{ required: true }}
           width={Width.Half}
         />
       ) : (
