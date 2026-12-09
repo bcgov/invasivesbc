@@ -12,9 +12,9 @@ import RecordMetadata from 'UI/Features/Records/Activity/forms/common/RecordMeta
 import { FormSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
 import DebugFormData from 'UI/Features/Records/Activity/forms/debug/DebugFormData';
-import UserSettings from 'state/actions/userSettings/UserSettings';
 import BackButton from 'UI/Reusable/BackButton/BackButton';
 import LoadingPage from 'UI/Features/SystemStatusPages/LoadingPage/LoadingPage';
+import NoActiveForm from './NoActiveForm/NoActiveForm';
 import './activityForm.css';
 
 const FORM_UPDATE_THROTTLE_DELAY = 1000; //ms
@@ -27,9 +27,7 @@ const ActivityForm = () => {
   }
 
   const { mode } = useParams<{ mode: Mode }>();
-  const handleCreateNewRecord = () => {
-    dispatch(UserSettings.openNewRecordDialogue());
-  };
+
   /**
    * Update Geometry related fields when Redux state of Geom changes
    */
@@ -131,17 +129,7 @@ const ActivityForm = () => {
 
   if (recordNotFound) return <RecordNotFound />;
   if (isLoading) return <LoadingPage />;
-  if (!formValues?.subtype) {
-    return (
-      <div className="activity-page">
-        <p>No active form found. Please create one or select an existing record to begin.</p>
-        <div className="alternate-options">
-          <button onClick={handleCreateNewRecord}>Create New Record</button>
-          <NavLink to="/Records">Go to Records</NavLink>
-        </div>
-      </div>
-    );
-  }
+  if (!formValues?.subtype) return <NoActiveForm />;
   return (
     <div className="activity-page">
       <nav>
