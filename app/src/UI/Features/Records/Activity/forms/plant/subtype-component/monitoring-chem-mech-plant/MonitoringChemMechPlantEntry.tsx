@@ -1,4 +1,4 @@
-import { get, useFormContext } from 'react-hook-form';
+import { get, useFormContext, useWatch } from 'react-hook-form';
 import { useEffect } from 'react';
 import { useSelector } from 'utils/use_selector';
 import SingleSelect from 'UI/Features/Records/Activity/forms/common/SingleSelect/SingleSelect';
@@ -21,7 +21,7 @@ type PropTypes = {
 
 const MonitoringChemMechPlantEntry = ({ index }: PropTypes) => {
   const validatePlantRow = (formValues) => {
-    const entry = get(formValues, basePath);
+    const entry = get(formValues, basePath) as MonitoringChemPlantSchema['subtype_data']['entries'][number];
     if (!entry.invasive_plant && !entry.invasive_plant_aquatic) {
       return 'Either Aquatic or Terrestrial Plant must be chosen';
     } else if (entry.invasive_plant && entry.invasive_plant_aquatic) {
@@ -35,15 +35,15 @@ const MonitoringChemMechPlantEntry = ({ index }: PropTypes) => {
   );
   const {
     register,
-    watch,
+    control,
     setValue,
     formState: { errors }
   } = useFormContext<MonitoringChemPlantSchema | MonitoringMechPlantSchema>();
 
   const codes = useSelector((state) => state.ActivityPage?.formCodes);
-  const wasEvidenceOfTreatment = watch(getPath('evidence_of_treatment')) === 'Yes';
-  const hasAquaticPlant = watch(getPath('invasive_plant_aquatic'));
-  const hasTerrestrialPlant = watch(getPath('invasive_plant'));
+  const wasEvidenceOfTreatment = useWatch({ control, name: getPath('evidence_of_treatment') }) === 'Yes';
+  const hasAquaticPlant = useWatch({ control, name: getPath('invasive_plant_aquatic') });
+  const hasTerrestrialPlant = useWatch({ control, name: getPath('invasive_plant') });
 
   useEffect(() => {
     if (!wasEvidenceOfTreatment) {

@@ -69,9 +69,11 @@ const ActivityForm = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
+  const metadata = useSelector((state) => state.ActivityPage?.formMetadata);
+  const actions = useSelector((state) => state.ActivityPage?.recordActions);
+
   const geometry_details = useSelector((state) => state.ActivityPage?.geometry_details);
   const initState = useSelector((state) => state.ActivityPage?.formState);
-  const metadata = useSelector((state) => state.ActivityPage?.formMetadata);
   const subtype = useSelector((state) => state.ActivityPage?.formType);
   const recordNotFound = useSelector((state) => state.ActivityPage?.recordNotFound);
   const currentUser = useSelector((state) => state.Auth?.username) ?? undefined;
@@ -136,7 +138,7 @@ const ActivityForm = () => {
   if (isLoading) return <LoadingPage />;
   if (!formValues?.subtype) return <NoActiveForm />;
   return (
-    <MetadataContext.Provider value={{ metadata }}>
+    <MetadataContext.Provider value={{ metadata, actions }}>
       <div className="activity-page">
         <nav>
           {Object.values(Mode ?? {}).map((m) => (

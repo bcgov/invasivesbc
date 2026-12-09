@@ -1,6 +1,6 @@
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { BugReport, Error } from '@mui/icons-material';
-import { Fragment, MouseEvent, TouchEvent, useMemo, useState } from 'react';
+import { Fragment, MouseEvent, TouchEvent, useContext, useMemo, useState } from 'react';
 import { FormSchema } from '../interfaces';
 import getDefaultFormState from '../builders/getDefaultState';
 import CreateLinkedActivityButton from './CreateLinkedActivityButton';
@@ -12,6 +12,8 @@ import { Debug } from 'UI/Reusable/Predicates/Debug';
 import Activity from 'state/actions/activity/Activity';
 import Button from 'UI/Reusable/Button/Button';
 import { useNavigate } from 'react-router';
+import { MetadataContext } from './context';
+import { ActivityStatus } from 'sharedAPI';
 
 type PropTypes = {
   mode: 'readonly' | 'submission';
@@ -20,6 +22,8 @@ type PropTypes = {
  * @desc Popover menu for form controls, handle Submit/Draft/Duplication fields.
  */
 const FormControl = ({ mode }: PropTypes) => {
+  const { actions } = useContext(MetadataContext);
+
   const handleOpenMenu = (evt: MouseEvent<HTMLElement> | TouchEvent<HTMLElement>) => {
     trigger();
     setAnchorEl(evt.currentTarget);
@@ -86,6 +90,7 @@ const FormControl = ({ mode }: PropTypes) => {
 
   const {
     getValues,
+    control,
     reset,
     trigger,
     formState: { disabled, errors }
@@ -97,22 +102,19 @@ const FormControl = ({ mode }: PropTypes) => {
   const MOBILE = useSelector((state) => state.Configuration.current.build.MOBILE);
   const ONLINE = useSelector((state) => state.Network.connected);
 
-  const recordActions = useSelector((state) => state.ActivityPage?.recordActions);
-  const subtype = useSelector((state) => state.ActivityPage.formType);
-  const isFormSubmitted = useSelector((state) => state.ActivityPage.formState?.form_status === 'Submitted');
-  const created_by = useSelector((state) => state.ActivityPage.formState?.created_by);
-  const formState = useSelector((state) => state.ActivityPage?.formState);
+  const isFormSubmitted = useWatch({ control, name: 'form_status' }) === ActivityStatus.SUBMITTED;
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const formState = useSelector((state) => state.ActivityPage?.formState);
 
-  const doesFormExist = !!formState;
+  const [subtype, created_by] = useWatch({ control, name: ['subtype', 'created_by'] });
 
   const canDelete: boolean = useMemo(() => {
-    return !!recordActions?.includes('DELETE');
-  }, [recordActions]);
+    return !!actions?.includes('DELETE');
+  }, [actions]);
 
   const canSubmit: boolean = useMemo(() => {
-    return !!recordActions?.includes(isFormSubmitted ? 'EDIT' : 'SUBMIT');
-  }, [recordActions, isFormSubmitted]);
+    return !!actions?.includes(isFormSubmitted ? 'EDIT' : 'SUBMIT');
+  }, [actions, isFormSubmitted]);
 
   const menuText = (() => {
     if (mode === 'readonly') {
@@ -122,6 +124,7 @@ const FormControl = ({ mode }: PropTypes) => {
     }
   })();
 
+  const doesFormExist = !!subtype;
   return (
     <>
       <Button type="button" size="sm" className="form-popover-anchor" onClick={handleOpenMenu}>

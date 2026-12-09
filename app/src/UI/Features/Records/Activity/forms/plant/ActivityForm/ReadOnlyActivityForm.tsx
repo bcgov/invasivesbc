@@ -28,9 +28,9 @@ const ReadOnlyActivityForm = () => {
 
   const { id, mode } = useParams<{ id: string; mode: Mode }>();
   const formMethods = useForm<FormSchema>({ disabled: true });
+
   const navigate = useNavigate();
   const dispatch = useDispatch();
-
   const { activity, isLoading, isNotFound } = useFetchActivity(id);
 
   const handleEditRecord = async () => {
@@ -56,8 +56,9 @@ const ReadOnlyActivityForm = () => {
 
   if (isLoading) return <LoadingPage />;
   if (isNotFound || !activity) return <RecordNotFound />;
+  const { metadata, available_actions } = activity; // Destructure for readability
   return (
-    <MetadataContext.Provider value={{ metadata: activity?.metadata }}>
+    <MetadataContext.Provider value={{ metadata: metadata, actions: available_actions }}>
       <div className="activity-page">
         <nav>
           {Object.values(Mode ?? {}).map((m) => (

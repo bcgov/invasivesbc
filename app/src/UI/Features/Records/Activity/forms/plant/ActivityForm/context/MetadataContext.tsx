@@ -3,6 +3,7 @@ import { createContext } from 'react';
 
 type ContextType = {
   metadata?: PlantRecordWithMetadataOut['metadata'];
+  actions?: PlantRecordWithMetadataOut['available_actions'];
 };
 const MetadataContext = createContext<ContextType>({});
 
