@@ -3,7 +3,7 @@ import { FormSchema } from '../interfaces';
 import FormActions from 'state/actions/activity/FormActions';
 import Button from 'UI/Reusable/Button/Button';
 import { useDispatch } from 'utils/use_selector';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { Fragment, useCallback } from 'react';
 
@@ -74,43 +74,41 @@ const CreateLinkedActivityButton = () => {
   };
 
   const dispatch = useDispatch();
-  const { watch, getValues } = useFormContext<FormSchema>();
-  const formState = watch();
+  const { control, getValues } = useFormContext<FormSchema>();
+
+  const [subtype, form_status] = useWatch({ control, name: ['subtype', 'form_status'] });
   const navigate = useNavigate();
 
-  const handleClick = useCallback(
-    async (links_to: ActivitySubtypes) => {
-      const v = structuredClone(getValues());
-      if (!v) return;
-      const res = await dispatch(
-        FormActions.duplicateForm({
-          subtype: links_to,
-          fullState: v,
-          extraFields: {
-            shape: v?.shape,
-            linked_activities: [
-              {
-                label: `${v.short_id} | ${v.date} | ${v.created_by}`,
-                full: v.id
-              }
-            ]
-          } as Partial<FormSchema>
-        })
-      );
-      if (res.meta.requestStatus === 'fulfilled') {
-        navigate('/submission/activity/form');
-      }
-    },
-    [formState]
-  );
+  const handleClick = useCallback(async (links_to: ActivitySubtypes) => {
+    const v = structuredClone(getValues());
+    if (!v) return;
+    const res = await dispatch(
+      FormActions.duplicateForm({
+        subtype: links_to,
+        fullState: v,
+        extraFields: {
+          shape: v?.shape,
+          linked_activities: [
+            {
+              label: `${v.short_id} | ${v.date} | ${v.created_by}`,
+              full: v.id
+            }
+          ]
+        } as Partial<FormSchema>
+      })
+    );
+    if (res.meta.requestStatus === 'fulfilled') {
+      navigate('/submission/activity/form');
+    }
+  }, []);
 
-  const isSubmitted = formState?.form_status === 'Submitted';
-  const shouldHideFields = !isSubmitted || !formState?.subtype || !CONFIG?.[formState?.subtype];
+  const isSubmitted = form_status === 'Submitted';
+  const shouldHideFields = !isSubmitted || !subtype || !CONFIG?.[subtype];
 
   if (shouldHideFields) return;
   return (
     <Fragment>
-      {CONFIG[formState?.subtype].map((o) => (
+      {CONFIG[subtype].map((o) => (
         <Button onClick={() => handleClick(o.links_to)} className="control-button" key={o.links_to}>
           Create {o.label} Entry
         </Button>

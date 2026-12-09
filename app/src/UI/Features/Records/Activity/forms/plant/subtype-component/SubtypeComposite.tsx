@@ -1,5 +1,5 @@
 import { ActivitySubtypes } from 'sharedAPI';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import TreatmentMechPlantTerrestrial from './treatment-mech-plant-terrestrial/TreatmentMechPlantTerrestrial';
 import TreatmentMechPlantAquatic from './treatment-mech-plant-aquatic/TreatmentMechPlantAquatic';
 import MonitoringChemMechPlant from './monitoring-chem-mech-plant/MonitoringChemMechPlant';
@@ -16,7 +16,8 @@ import { FormSchema } from '../interfaces';
  * @desc Handles the Branching Subtypes for Forms, matches Subtype to required Subfields
  */
 const SubtypeComposite = () => {
-  const type = useFormContext<FormSchema>().watch('subtype');
+  const { control } = useFormContext<FormSchema>();
+  const type = useWatch({ control, name: 'subtype' });
 
   if (!type) return;
   return {

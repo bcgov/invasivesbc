@@ -1,4 +1,4 @@
-import { Controller, FieldValues, RegisterOptions, useFormContext, Path } from 'react-hook-form';
+import { Controller, FieldValues, RegisterOptions, useFormContext, Path, useWatch } from 'react-hook-form';
 import Select from 'react-select';
 import { getInputWidth, Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import FormCode from 'interfaces/FormCode';
@@ -34,10 +34,9 @@ export function MultiSelect<T extends FieldValues>({
   const {
     control,
     trigger,
-    watch,
     formState: { disabled }
   } = useFormContext<T>();
-  const activityDate = watch('date' as Path<T>);
+  const activityDate = useWatch({ control, name: 'date' as Path<T> });
   /**
    * RHF happily takes 'validate' as either a function or an object,
    * this parses it appropriately into an object function so it can rest parameter with the notExpired rule without collision

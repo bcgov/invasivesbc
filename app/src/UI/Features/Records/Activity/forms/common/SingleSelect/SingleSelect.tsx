@@ -1,5 +1,5 @@
 import Select from 'react-select';
-import { Controller, FieldValues, RegisterOptions, useFormContext, Path } from 'react-hook-form';
+import { Controller, FieldValues, RegisterOptions, useFormContext, Path, useWatch } from 'react-hook-form';
 import { useEffect } from 'react';
 import FormCode from 'interfaces/FormCode';
 import TooltipWithIcon from 'UI/Reusable/TooltipWithIcon/TooltipWithIcon';
@@ -51,7 +51,7 @@ export function SingleSelect<T extends FieldValues>({
     watch,
     formState: { disabled }
   } = useFormContext<T>();
-  const activityDate = watch('date' as Path<T>);
+  const activityDate = useWatch({ control, name: 'date' as Path<T> });
 
   /**
    * RHF happily takes 'validate' as either a function or an object,

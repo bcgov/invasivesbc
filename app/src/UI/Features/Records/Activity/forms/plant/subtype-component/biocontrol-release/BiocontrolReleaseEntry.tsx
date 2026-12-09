@@ -1,4 +1,4 @@
-import { get, useFormContext } from 'react-hook-form';
+import { get, useFormContext, useWatch } from 'react-hook-form';
 import { useEffect } from 'react';
 import SingleSelect from 'UI/Features/Records/Activity/forms/common/SingleSelect/SingleSelect';
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
@@ -20,14 +20,14 @@ interface PropTypes {
 const BiocontrolReleaseEntry = ({ index }: PropTypes) => {
   const {
     register,
-    watch,
+    control,
     setValue,
     formState: { errors, isDirty }
   } = useFormContext<BiocontrolReleaseSchema>();
   const { getPath } = useFieldPath<BiocontrolReleaseSchema>(`subtype_data.entries.${index}`);
 
-  const selectedPlant = watch(getPath('invasive_plant'));
-  const selectedAgent = watch(getPath('biocontrol_agent'));
+  const selectedPlant = useWatch({ control, name: getPath('invasive_plant') });
+  const selectedAgent = useWatch({ control, name: getPath('biocontrol_agent') });
   const { terrestrialPlantOptionsWithAgents } = useFilteredInvasivePlantCodes();
   const { agentOptionsForChosenPlant } = useFilteredBiocontrolCodes(selectedPlant);
 

@@ -152,7 +152,7 @@ const TreatmentChemicalPlantCalculations = () => {
 
   const codes = useSelector((state) => state.ActivityPage.formCodes);
   const subtype = useSelector((state) => state.ActivityPage.formType);
-  const { control, watch } = useFormContext<ChemTreatment>();
+  const { control } = useFormContext<ChemTreatment>();
 
   const {
     tank_mix,
@@ -169,7 +169,7 @@ const TreatmentChemicalPlantCalculations = () => {
     control,
     name: 'subtype_data.treatment_context'
   });
-  const area_m = watch('area_m');
+  const area_m = useWatch({ control, name: 'area_m' });
   const [violation, setViolation] = useState<string>('');
 
   const calculations: Array<object> = useMemo(() => {

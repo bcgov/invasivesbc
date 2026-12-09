@@ -1,4 +1,4 @@
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import CreatableSelect from 'UI/Features/Records/Activity/forms/common/CreatableSelect.tsx/CreatableSelect';
@@ -36,11 +36,11 @@ const LinkedActivities = () => {
   const isObservationRecord = useSelector(isActivityObservation);
   const dispatch = useDispatch();
   const {
-    watch,
+    control,
     setValue,
     formState: { disabled }
   } = useFormContext<FormSchema>();
-  const activities = watch('linked_activities');
+  const activities = useWatch({ control, name: 'linked_activities' });
 
   // Check manually entered Short ID's for Existence and update the 'full' value to the records ID
   const verifyLinkedRecords = useCallback(async () => {

@@ -1,4 +1,4 @@
-import { get, useFormContext } from 'react-hook-form';
+import { get, useFormContext, useWatch } from 'react-hook-form';
 import { useEffect, useMemo } from 'react';
 import { useSelector } from 'utils/use_selector';
 import SingleSelect from 'UI/Features/Records/Activity/forms/common/SingleSelect/SingleSelect';
@@ -22,7 +22,7 @@ type PropTypes = {
 const BiocontrolDispersalMonitoringEntry = ({ index }: PropTypes) => {
   const {
     register,
-    watch,
+    control,
     setValue,
     formState: { errors, isDirty }
   } = useFormContext<BiocontrolDispersalMonitoringSchema>();
@@ -38,11 +38,11 @@ const BiocontrolDispersalMonitoringEntry = ({ index }: PropTypes) => {
   const SWEEP_COUNT_CODE = 'Cs';
   const codes = useSelector((state) => state.ActivityPage.formCodes);
 
-  const selectedPlant = watch(getPath('invasive_plant'));
-  const selectedAgent = watch(getPath('biocontrol_agent'));
-  const biocontrolPresent = watch(getPath('biocontrol_present'));
-  const monitoringType = watch(getPath('monitoring_type'));
-  const monitoringMethod = watch(getPath('monitoring_method'));
+  const selectedPlant = useWatch({ control, name: getPath('invasive_plant') });
+  const selectedAgent = useWatch({ control, name: getPath('biocontrol_agent') });
+  const biocontrolPresent = useWatch({ control, name: getPath('biocontrol_present') });
+  const monitoringType = useWatch({ control, name: getPath('monitoring_type') });
+  const monitoringMethod = useWatch({ control, name: getPath('monitoring_method') });
   const { terrestrialPlantOptionsWithAgents } = useFilteredInvasivePlantCodes();
   const { agentOptionsForChosenPlant } = useFilteredBiocontrolCodes(selectedPlant);
 

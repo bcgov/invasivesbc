@@ -1,4 +1,4 @@
-import { get, useFormContext } from 'react-hook-form';
+import { get, useFormContext, useWatch } from 'react-hook-form';
 import { useEffect } from 'react';
 import { BiocontrolCollectionSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import { useSelector } from 'utils/use_selector';
@@ -27,8 +27,8 @@ const BiocontrolCollectionEntry = ({ index }: PropTypes) => {
     return 'Start time must be before stop time.';
   };
   const {
+    control,
     register,
-    watch,
     setValue,
     formState: { errors, isDirty }
   } = useFormContext<BiocontrolCollectionSchema>();
@@ -36,10 +36,10 @@ const BiocontrolCollectionEntry = ({ index }: PropTypes) => {
 
   const SWEEP_COUNT_CODE = 'Cs';
   const codes = useSelector((state) => state.ActivityPage.formCodes);
-  const selectedPlant = watch(getPath('invasive_plant'));
-  const selectedAgent = watch(getPath('biocontrol_agent'));
-  const collectionType = watch(getPath('collection_type'));
-  const collectionMethod = watch(getPath('collection_method'));
+  const selectedPlant = useWatch({ control, name: getPath('invasive_plant') });
+  const selectedAgent = useWatch({ control, name: getPath('biocontrol_agent') });
+  const collectionType = useWatch({ control, name: getPath('collection_type') });
+  const collectionMethod = useWatch({ control, name: getPath('collection_method') });
   const { terrestrialPlantOptionsWithAgents } = useFilteredInvasivePlantCodes();
   const { agentOptionsForChosenPlant } = useFilteredBiocontrolCodes(selectedPlant);
 

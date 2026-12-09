@@ -1,7 +1,7 @@
 import { get, useFormContext, useWatch } from 'react-hook-form';
 import { useEffect, useMemo } from 'react';
 import { ActivitySubtypes } from 'sharedAPI';
-import { ApplicationRateHerbicide } from '../../interfaces/ChemicalTreatmentContext';
+import { ApplicationRateHerbicide } from 'UI/Features/Records/Activity/forms/plant/interfaces/ChemicalTreatmentContext';
 import HerbicideEntry from './HerbicideEntry';
 import TreatmentChemicalPlantCalculations from './TreatmentChemicalPlantCalculations';
 import { useSelector } from 'utils/use_selector';
@@ -34,7 +34,6 @@ const TreatmentChemicalPlantDetails = () => {
   const {
     control,
     register,
-    watch,
     setValue,
     trigger,
     formState: { isDirty, errors }
@@ -42,12 +41,12 @@ const TreatmentChemicalPlantDetails = () => {
 
   // Selectors
   const codes = useSelector((state) => state.ActivityPage.formCodes);
-  const subtype = useSelector((state) => state.ActivityPage.formType);
+  const subtype = useWatch({ control, name: 'subtype' });
 
   // Watched form values
-  const calculation_type = watch(getPath('calculation_type'));
-  const tank_mix = watch(getPath('tank_mix'));
-  const application_method = watch(getPath('application_method'));
+  const calculation_type = useWatch({ control, name: getPath('calculation_type') });
+  const tank_mix = useWatch({ control, name: getPath('tank_mix') });
+  const application_method = useWatch({ control, name: getPath('application_method') });
   const herbicides = useWatch({ control, name: 'subtype_data.treatment_context.herbicide' });
 
   /**
