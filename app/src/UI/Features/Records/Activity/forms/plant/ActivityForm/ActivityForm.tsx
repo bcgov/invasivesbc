@@ -16,8 +16,7 @@ import BackButton from 'UI/Reusable/BackButton/BackButton';
 import LoadingPage from 'UI/Features/SystemStatusPages/LoadingPage/LoadingPage';
 import NoActiveForm from './NoActiveForm/NoActiveForm';
 import { ActivityStatus } from 'sharedAPI';
-import ActivityContext from './context/ActivityContext';
-import { PlantRecordWithMetadataOut } from 'api/api-schema';
+import { MetadataContext } from './context';
 import './activityForm.css';
 
 const FORM_UPDATE_THROTTLE_DELAY = 1000; //ms
@@ -137,7 +136,7 @@ const ActivityForm = () => {
   if (isLoading) return <LoadingPage />;
   if (!formValues?.subtype) return <NoActiveForm />;
   return (
-    <ActivityContext.Provider value={{ data: formValues as PlantRecordWithMetadataOut['data'], metadata }}>
+    <MetadataContext.Provider value={{ metadata }}>
       <div className="activity-page">
         <nav>
           {Object.values(Mode ?? {}).map((m) => (
@@ -165,7 +164,7 @@ const ActivityForm = () => {
           </form>
         </FormProvider>
       </div>
-    </ActivityContext.Provider>
+    </MetadataContext.Provider>
   );
 };
 
