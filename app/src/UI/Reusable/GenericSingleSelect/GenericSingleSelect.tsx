@@ -32,14 +32,18 @@ export function GenericSingleSelect<T extends FieldValues>({
   tooltip,
   width
 }: PropTypes<T>) {
-  const { control } = useFormContext<T>();
+  const {
+    control,
+    formState: { disabled }
+  } = useFormContext<T>();
 
   return (
     <Controller
       name={name}
+      disabled={disabled}
       control={control}
       rules={rules}
-      render={({ field: { onChange, ref, disabled, value }, fieldState: { error } }) => {
+      render={({ field: { onChange, ref, value }, fieldState: { error } }) => {
         return (
           <div className={`form-single-select-input ${getInputWidth(width)}`}>
             {label && (

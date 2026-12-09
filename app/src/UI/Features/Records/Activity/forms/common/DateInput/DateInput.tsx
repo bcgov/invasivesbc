@@ -25,14 +25,18 @@ const DateInput = ({
   tooltip,
   ...props
 }: PropTypes) => {
-  const { control } = useFormContext();
+  const {
+    control,
+    formState: { disabled }
+  } = useFormContext();
 
   return (
     <Controller
       name={name}
+      disabled={disabled}
       control={control}
       rules={rules}
-      render={({ field: { onChange, ref, disabled, value }, fieldState: { error } }) => {
+      render={({ field: { onChange, ref, value }, fieldState: { error } }) => {
         const toInputValue = (val: unknown) => {
           try {
             if (!val) return '';

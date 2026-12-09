@@ -45,7 +45,12 @@ export function SingleSelect<T extends FieldValues>({
   width
 }: PropTypes<T>) {
   const MIN_OPTIONS_TO_ENABLE_SEARCH = 10;
-  const { control, trigger, watch } = useFormContext<T>();
+  const {
+    control,
+    trigger,
+    watch,
+    formState: { disabled }
+  } = useFormContext<T>();
   const activityDate = watch('date' as Path<T>);
 
   /**
@@ -61,13 +66,14 @@ export function SingleSelect<T extends FieldValues>({
     }
   })();
   useEffect(() => {
-    if (activityDate) {
+    if (activityDate && !disabled) {
       trigger(name);
     }
-  }, [activityDate, name, trigger]);
+  }, [activityDate, name, disabled, trigger]);
   return (
     <Controller
       name={name}
+      disabled={disabled}
       control={control}
       rules={{
         ...rules,
@@ -94,7 +100,7 @@ export function SingleSelect<T extends FieldValues>({
           }
         }
       }}
-      render={({ field: { onChange, ref, disabled, value }, fieldState: { error } }) => {
+      render={({ field: { onChange, ref, value }, fieldState: { error } }) => {
         const mappedOptions = (() => {
           if (!activityDate) {
             return options.map((o) => ({ label: o.full_name, value: o.code }));
