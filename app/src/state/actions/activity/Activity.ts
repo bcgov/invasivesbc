@@ -14,6 +14,9 @@ import { RecordCacheServiceFactory } from 'utils/record-cache/context';
 import { PlantRecordWithMetadataOut, RecordAction } from 'api/api-schema';
 import { activityPermissionActions } from 'utils/activityPermissions';
 import FormCode from 'interfaces/FormCode';
+import formAlerts from 'constants/alerts/formAlerts';
+import Alerts from 'state/actions/alerts/Alerts';
+import { OfflineActivitySyncState } from 'state/reducers/offlineActivity';
 
 interface INewActivity {
   type: string;
@@ -95,40 +98,63 @@ class Activity {
   /** Fetch Record from Django API */
   static readonly getActivity = createAsyncThunk(
     `${this.PREFIX}/getActivity`,
-    async (id: string, { getState, rejectWithValue }) => {
+    async (id: string, { getState, rejectWithValue, dispatch }) => {
       const { Configuration, Network, OfflineActivity }: RootState = getState() as RootState;
       const MOBILE = Configuration.current.build.MOBILE;
+      const ONLINE = Network.connected;
+
+      // Step 1: Check if Record is in our Serialized Activities
       if (MOBILE) {
-        // Check if stored in offline records
         const serializedActivities = OfflineActivity.serializedActivities;
         const record = serializedActivities?.[id];
-        if (record) {
+        if (record && (record.sync_state !== OfflineActivitySyncState.SYNCHRONIZED || !ONLINE)) {
+          /* 
+            Pull the current record from localState as its either been modified, or we're not online.
+            These are locally created records created by the user, grant regular permissions.
+
+            Send an alert about where the record came from.
+            May prove helpful in communicating to a user if they modified locally, but later modified on web or something
+           */
+          dispatch(Alerts.create(formAlerts.recordRetrievedFromLocal));
           return {
             data: JSON.parse(record.data),
+            available_actions: ['EDIT', 'DELETE', 'SUBMIT'] as Array<RecordAction>,
+            metadata: undefined
+          };
+        }
+      }
+      // Step 2. Check the API
+      if (ONLINE) {
+        /*
+          Fetch Record from the API (standard action)
+          There's no need to alert a user here as this is the standard route
+         */
+        if (Network.connected) {
+          const req = await fetch(`${Configuration.current.runtime.API_V2_BASE}/ninja/activities/${id}`, {
+            headers: { Authorization: await getCurrentJWT() }
+          });
+          if (req?.ok) {
+            const { data, permissions, metadata } = (await req.json()) as PlantRecordWithMetadataOut;
+            return { data, available_actions: activityPermissionActions(permissions), metadata };
+          }
+        }
+      }
+      // Step 3. Check Local cache(s) for record
+      if (MOBILE) {
+        // If found, don't grant users any permissions as they're a fixed point in time and may be out of sync.
+        const service = await RecordCacheServiceFactory.getPlatformInstance();
+        const offlineRecord = await service.loadActivity(id);
+        if (offlineRecord) {
+          dispatch(Alerts.create(formAlerts.recordRetrievedFromCache));
+          return {
+            data: offlineRecord,
             available_actions: [] as Array<RecordAction>,
             metadata: undefined
           };
         }
-        if (!Network.connected) {
-          // Attempt fetching from cache if online
-          const service = await RecordCacheServiceFactory.getPlatformInstance();
-          const offlineRecord = await service.loadActivity(id);
-          if (offlineRecord)
-            return {
-              data: offlineRecord,
-              available_actions: [] as Array<RecordAction>,
-              metadata: undefined
-            };
-          return rejectWithValue(404);
-        }
       }
-      const req = await fetch(`${Configuration.current.runtime.API_V2_BASE}/ninja/activities/${id}`, {
-        headers: { Authorization: await getCurrentJWT() }
-      });
-
-      if (!req.ok) return rejectWithValue(req.status);
-      const { data, permissions, metadata } = (await req.json()) as PlantRecordWithMetadataOut;
-      return { data, available_actions: activityPermissionActions(permissions), metadata };
+      // Despite our best efforts, there was no record to be found.
+      return rejectWithValue(404);
     }
   );
 
