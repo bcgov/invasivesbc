@@ -144,7 +144,7 @@ function usePrimaryNavigationLinks() {
     {
       id: 'activity-submission',
       path: `/submission/activity/form`,
-      activePaths: [{ path: '/submission/activity/form/*', end: true }],
+      activePaths: [{ path: '/submission/activity/*', end: true }],
       label: 'Submission',
       predicate: TabPredicate.AUTHENTICATED_ANY,
       platform: PlatformPredicate.BOTH,
