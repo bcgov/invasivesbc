@@ -57,7 +57,6 @@ from api.models.codes import (
 )
 from api.models.enums import PlatformSource
 from api.models.migrator import (
-    ActivityMigrationStatus,
     ActivityPendingLink,
     MigrationError,
 )
@@ -528,22 +527,16 @@ def parse_and_migrate_single_activity(
             row = result.fetchone()
 
             errors = MigrationErrors(errors=[])
-            migration_status = ActivityMigrationStatus.objects.filter(
-                activity_id=activity_id
-            ).first()
+
             pre_existing = False
-            if migration_status is not None:
+
+            if Activity.objects.filter(activity_id=activity_id).exists():
                 pre_existing = True
                 status.pre_existing = pre_existing
 
                 if clobber:
                     log.debug(f"Clobbering old records for {activity_id}")
-                    migration_status.delete()
-                    migration_status = ActivityMigrationStatus(activity_id=activity_id)
                     Activity.objects.filter(id=activity_id).delete()
-                    status.clobbered = True
-            else:
-                migration_status = ActivityMigrationStatus(activity_id=activity_id)
 
             try:
                 parsed_activity = LegacyActivity.model_validate(row, extra="forbid")
@@ -607,7 +600,6 @@ def parse_and_migrate_single_activity(
                     status.save_skipped = True
                 else:
                     status.save_skipped = False
-                    migration_status.save()
                     if len(errors.errors) > 0:
                         for error in errors.errors:
                             logging.warning("error")

@@ -4,12 +4,10 @@ import logging
 from api.legacy_db.db import LegacyDB
 from api.legacy_db.model_serializer import LegacyActivity
 from api.models.activity.activity import Activity
-from api.models.migrator.activity_migration_status import ActivityMigrationStatus
 from api.permissions import HasAdminRole
 from api.permissions.activity_access import filter_activities_by_access
 from api.serializers.activity import ActivitySerializer
 from api.serializers.activity_list import ActivityListSerializer
-from api.serializers.activity_migration_status import ActivityMigrationStatusSerializer
 from api.viewsets.mixins.atomic import AtomicViewSetMixin
 from django.contrib.gis.db.models.functions import AsGeoJSON, PointOnSurface
 from django.db.models import Q
@@ -51,16 +49,6 @@ class ActivityViewSet(AtomicViewSetMixin, ReadOnlyModelViewSet):
         if self.action == "list":
             return ActivityListSerializer
         return ActivitySerializer
-
-    @action(detail=True, methods=["get"])
-    def migration_status(self, request, *args, **kwargs):
-        try:
-            found = ActivityMigrationStatus.objects.get(activity_id=self.kwargs["pk"])
-            serialized = ActivityMigrationStatusSerializer(found)
-            return Response(data=serialized.data, status=HTTP_200_OK)
-        except Exception as e:
-            logging.error(e)
-            return Response(status=404)
 
     @action(detail=True, methods=["post"])
     def migrate(self, request, *args, **kwargs):
