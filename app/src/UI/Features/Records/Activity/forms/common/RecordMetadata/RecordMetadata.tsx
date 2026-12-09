@@ -1,4 +1,3 @@
-import './recordMetadata.css';
 import { ActivitySubtypesShortLabels } from 'sharedAPI';
 import { ReactNode } from 'react';
 import moment from 'moment';
@@ -7,6 +6,7 @@ import { FormSchema } from '../../plant/interfaces';
 import ChangeHistory from '../ChangeHistory/ChangeHistory';
 import { useSelector } from 'utils/use_selector';
 import { PlantRecordWithMetadataOut } from 'api/api-schema';
+import './recordMetadata.css';
 
 type InfoProps = {
   term: string;

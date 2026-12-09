@@ -233,7 +233,6 @@ function createActivityReducer() {
         draftState.formState = structuredClone(action.payload);
       } else if (FormActions.sendForm.fulfilled.match(action)) {
         if (action.payload?.data.id) {
-          draftState.formId = action.payload.data.id;
           draftState.activeActivity = action.payload.data.id;
           draftState.formState = action.payload.data as unknown as FormSchema;
         }

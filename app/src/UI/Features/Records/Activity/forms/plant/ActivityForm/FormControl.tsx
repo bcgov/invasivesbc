@@ -26,7 +26,8 @@ const FormControl = ({ mode }: PropTypes) => {
   };
 
   const handleRefetchForm = () => {
-    if (currId) dispatch(Activity.getActivity(currId));
+    const id = getValues('id');
+    if (id) dispatch(Activity.getActivity(id));
   };
   const handleDelete = () => {
     dispatch(
@@ -99,7 +100,6 @@ const FormControl = ({ mode }: PropTypes) => {
   const recordActions = useSelector((state) => state.ActivityPage?.recordActions);
   const subtype = useSelector((state) => state.ActivityPage.formType);
   const isFormSubmitted = useSelector((state) => state.ActivityPage.formState?.form_status === 'Submitted');
-  const currId = useSelector((state) => state.ActivityPage.formId);
   const created_by = useSelector((state) => state.ActivityPage.formState?.created_by);
   const formState = useSelector((state) => state.ActivityPage?.formState);
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
@@ -121,7 +121,7 @@ const FormControl = ({ mode }: PropTypes) => {
       return 'Save Menu';
     }
   })();
-
+  console.log(disabled, !canSubmit, !doesFormExist);
   return (
     <>
       <Button type="button" size="sm" className="form-popover-anchor" onClick={handleOpenMenu}>

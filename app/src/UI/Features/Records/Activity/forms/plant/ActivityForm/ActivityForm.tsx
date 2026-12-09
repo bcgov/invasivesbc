@@ -1,4 +1,4 @@
-import { useForm, SubmitHandler, FormProvider } from 'react-hook-form';
+import { useForm, SubmitHandler, FormProvider, useWatch } from 'react-hook-form';
 import { useCallback, useEffect } from 'react';
 import debounce from 'lodash.debounce';
 import { NavLink, useNavigate, useParams } from 'react-router';
@@ -88,18 +88,24 @@ const ActivityForm = () => {
     handleSubmit,
     getValues,
     reset,
+    control,
     resetField,
     setValue,
-    watch,
     formState: { isDirty }
   } = methods;
 
-  const formValues = watch();
+  const formValues = useWatch({ control });
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
-    await (MOBILE
-      ? dispatch(FormActions.saveMobileForm({ data, type: 'submit' }))
-      : dispatch(FormActions.sendForm({ data, type: 'submit' })));
-    navigate(`/Records/Activity/${formValues?.id}/form`);
+    const nextPath = () => navigate(`/Records/Activity/${formValues?.id}/form`);
+    if (MOBILE) {
+      dispatch(FormActions.saveMobileForm({ data, type: 'submit' }));
+      nextPath();
+    } else {
+      const res = await dispatch(FormActions.sendForm({ data, type: 'submit' }));
+      if (res.meta.requestStatus === 'fulfilled') {
+        nextPath();
+      }
+    }
   };
 
   /** Trigger Geometry Updates when Redux state changes */
@@ -150,7 +156,7 @@ const ActivityForm = () => {
       </div>
       <FormProvider {...methods}>
         <form autoComplete={'off'} id="activity-form" onSubmit={handleSubmit(onSubmit)}>
-          <RecordMetadata formState={formValues} />
+          <RecordMetadata formState={formValues as FormSchema} />
           {/* Use conditional Rendering so RHF Doesn't unmount fields in its validation step on submit */}
           <div className={`form-section ${mode === Mode.Form ? 'active' : ''}`}>
             <Form />
