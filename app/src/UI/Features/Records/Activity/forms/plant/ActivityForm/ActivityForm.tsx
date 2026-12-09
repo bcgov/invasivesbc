@@ -16,6 +16,8 @@ import BackButton from 'UI/Reusable/BackButton/BackButton';
 import LoadingPage from 'UI/Features/SystemStatusPages/LoadingPage/LoadingPage';
 import NoActiveForm from './NoActiveForm/NoActiveForm';
 import { ActivityStatus } from 'sharedAPI';
+import ActivityContext from './context/ActivityContext';
+import { PlantRecordWithMetadataOut } from 'api/api-schema';
 import './activityForm.css';
 
 const FORM_UPDATE_THROTTLE_DELAY = 1000; //ms
@@ -70,6 +72,7 @@ const ActivityForm = () => {
 
   const geometry_details = useSelector((state) => state.ActivityPage?.geometry_details);
   const initState = useSelector((state) => state.ActivityPage?.formState);
+  const metadata = useSelector((state) => state.ActivityPage?.formMetadata);
   const subtype = useSelector((state) => state.ActivityPage?.formType);
   const recordNotFound = useSelector((state) => state.ActivityPage?.recordNotFound);
   const currentUser = useSelector((state) => state.Auth?.username) ?? undefined;
@@ -134,33 +137,35 @@ const ActivityForm = () => {
   if (isLoading) return <LoadingPage />;
   if (!formValues?.subtype) return <NoActiveForm />;
   return (
-    <div className="activity-page">
-      <nav>
-        {Object.values(Mode ?? {}).map((m) => (
-          <NavLink className={'form-nav'} replace to={`/submission/activity/${m}`} key={m} end={true}>
-            {m}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="back-button">
-        <BackButton />
-      </div>
-      <FormProvider {...methods}>
-        <form autoComplete={'off'} id="activity-form" onSubmit={handleSubmit(onSubmit)}>
-          <RecordMetadata formState={formValues as FormSchema} />
-          {/* Use conditional Rendering so RHF Doesn't unmount fields in its validation step on submit */}
-          <div className={`form-section ${mode === Mode.Form ? 'active' : ''}`}>
-            <Form />
-          </div>
-          <div className={`form-section ${mode === Mode.Photo ? 'active' : ''}`}>
-            <Photos />
-          </div>
+    <ActivityContext.Provider value={{ data: formValues as PlantRecordWithMetadataOut['data'], metadata }}>
+      <div className="activity-page">
+        <nav>
+          {Object.values(Mode ?? {}).map((m) => (
+            <NavLink className={'form-nav'} replace to={`/submission/activity/${m}`} key={m} end={true}>
+              {m}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="back-button">
+          <BackButton />
+        </div>
+        <FormProvider {...methods}>
+          <form autoComplete={'off'} id="activity-form" onSubmit={handleSubmit(onSubmit)}>
+            <RecordMetadata />
+            {/* Use conditional Rendering so RHF Doesn't unmount fields in its validation step on submit */}
+            <div className={`form-section ${mode === Mode.Form ? 'active' : ''}`}>
+              <Form />
+            </div>
+            <div className={`form-section ${mode === Mode.Photo ? 'active' : ''}`}>
+              <Photos />
+            </div>
 
-          <FormControl mode="submission" />
-          <DebugFormData />
-        </form>
-      </FormProvider>
-    </div>
+            <FormControl mode="submission" />
+            <DebugFormData />
+          </form>
+        </FormProvider>
+      </div>
+    </ActivityContext.Provider>
   );
 };
 

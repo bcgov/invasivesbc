@@ -18,6 +18,7 @@ import { useDispatch } from 'utils/use_selector';
 import Activity from 'state/actions/activity/Activity';
 import MapActions from 'state/actions/map';
 import { GeoJSON } from 'geojson';
+import { MetadataContext } from './context';
 
 const ReadOnlyActivityForm = () => {
   enum Mode {
@@ -56,36 +57,38 @@ const ReadOnlyActivityForm = () => {
   if (isLoading) return <LoadingPage />;
   if (isNotFound || !activity) return <RecordNotFound />;
   return (
-    <div className="activity-page">
-      <nav>
-        {Object.values(Mode ?? {}).map((m) => (
-          <NavLink className={'form-nav'} replace to={`/Records/Activity/${id}/${m}`} key={m} end={true}>
-            {m}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="back-button">
-        <BackButton />
+    <MetadataContext.Provider value={{ metadata: activity?.metadata }}>
+      <div className="activity-page">
+        <nav>
+          {Object.values(Mode ?? {}).map((m) => (
+            <NavLink className={'form-nav'} replace to={`/Records/Activity/${id}/${m}`} key={m} end={true}>
+              {m}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="back-button">
+          <BackButton />
+        </div>
+        <FormProvider {...formMethods}>
+          <form autoComplete={'off'} id="activity-form">
+            <RecordMetadata />
+            {userCanEdit && (
+              <Button className="form-edit-button" onClick={handleEditRecord}>
+                <EditDocument /> Edit this record
+              </Button>
+            )}
+            <div className={`form-section ${mode === Mode.Form ? 'active' : ''}`}>
+              <Form />
+            </div>
+            <div className={`form-section ${mode === Mode.Photo ? 'active' : ''}`}>
+              <Photos />
+            </div>
+            <FormControl mode="readonly" />
+            <DebugFormData />
+          </form>
+        </FormProvider>
       </div>
-      <FormProvider {...formMethods}>
-        <form autoComplete={'off'} id="activity-form">
-          <RecordMetadata formState={activity?.data as unknown as FormSchema} metadata={activity?.metadata} />
-          {userCanEdit && (
-            <Button className="form-edit-button" onClick={handleEditRecord}>
-              <EditDocument /> Edit this record
-            </Button>
-          )}
-          <div className={`form-section ${mode === Mode.Form ? 'active' : ''}`}>
-            <Form />
-          </div>
-          <div className={`form-section ${mode === Mode.Photo ? 'active' : ''}`}>
-            <Photos />
-          </div>
-          <FormControl mode="readonly" />
-          <DebugFormData />
-        </form>
-      </FormProvider>
-    </div>
+    </MetadataContext.Provider>
   );
 };
 

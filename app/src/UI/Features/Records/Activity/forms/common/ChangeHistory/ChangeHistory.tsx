@@ -1,8 +1,8 @@
-import { Fragment, ReactNode, useState } from 'react';
+import { Fragment, ReactNode, useContext, useState } from 'react';
 import { ArrowForward } from '@mui/icons-material';
-import { useSelector } from 'utils/use_selector';
 import StyledModal from 'UI/Reusable/StyledModal/StyledModal';
 import Button from 'UI/Reusable/Button/Button';
+import { MetadataContext } from '../../plant/ActivityForm/context';
 import './changeHistory.css';
 
 enum ChangeType {
@@ -178,9 +178,9 @@ const AllChanges = ({ diff }) => {
 };
 
 const ChangeHistory = () => {
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const history = useContext(MetadataContext)?.metadata?.history;
 
-  const history = useSelector((state) => state.ActivityPage.formMetadata?.history) as Array<History>;
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   return (
     <>
       <Button onClick={() => setIsModalOpen(true)} disabled={!history?.length}>
@@ -199,7 +199,6 @@ const ChangeHistory = () => {
                       <dd>{h.user}</dd>
                       <dt>Date of Change</dt>
                       <dd>{new Date(h.date).toDateString()}</dd>
-
                       <AllChanges diff={h.diff} />
                     </dl>
                   </li>
