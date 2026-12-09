@@ -30,7 +30,7 @@ const Employer = ({ width = Width.Full }: PropTypes) => {
   const optionsAvailableToUser = useMemo(() => {
     if (createdBy !== username || userIsAdmin || disabled) return employerCodes;
     return employerCodes.filter(({ code }) => userEmployers?.includes(code as string) || code === NOT_REQUIRED);
-  }, [employerCodes, userEmployers, createdBy, username]);
+  }, [employerCodes, userEmployers, createdBy, username, userIsAdmin, disabled]);
 
   return (
     <MultiSelect

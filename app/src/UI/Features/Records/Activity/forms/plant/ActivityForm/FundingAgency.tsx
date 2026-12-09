@@ -30,7 +30,7 @@ const FundingAgency = ({ width = Width.Full }: PropTypes) => {
   const optionsAvailableToUser = useMemo(() => {
     if (createdBy !== username || userIsAdmin || disabled) return agencyCodes;
     return agencyCodes.filter(({ code }) => userAgencies?.includes(code as string) || code === NOT_REQUIRED);
-  }, [agencyCodes, userAgencies, createdBy, username]);
+  }, [agencyCodes, userAgencies, createdBy, username, userIsAdmin, disabled]);
 
   return (
     <MultiSelect
