@@ -15,6 +15,7 @@ import DebugFormData from 'UI/Features/Records/Activity/forms/debug/DebugFormDat
 import BackButton from 'UI/Reusable/BackButton/BackButton';
 import LoadingPage from 'UI/Features/SystemStatusPages/LoadingPage/LoadingPage';
 import NoActiveForm from './NoActiveForm/NoActiveForm';
+import { ActivityStatus } from 'sharedAPI';
 import './activityForm.css';
 
 const FORM_UPDATE_THROTTLE_DELAY = 1000; //ms
@@ -96,6 +97,8 @@ const ActivityForm = () => {
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
     const nextPath = () => navigate(`/Records/Activity/${formValues?.id}/form`);
     if (MOBILE) {
+      // Update the status here to reflect edge case where user submits, then re-enters via Submission tab and sees 'Draft' still
+      setValue('form_status', ActivityStatus.SUBMITTED);
       dispatch(FormActions.saveMobileForm({ data, type: 'submit' }));
       nextPath();
     } else {
