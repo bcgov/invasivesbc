@@ -58,7 +58,7 @@ export const CenterCurrentRecord = ({ type }: PropTypes) => {
         );
       }
     } catch (e) {
-      console.error('Failed to get center coordinates');
+      console.error('Failed to get center coordinates', e);
     }
   };
   return (

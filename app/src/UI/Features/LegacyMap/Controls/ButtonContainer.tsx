@@ -9,7 +9,6 @@ import { WhatsHereButton } from 'UI/Features/LegacyMap/Controls/WhatsHereButton'
 import { WebOnly } from 'UI/Reusable/Predicates/WebOnly';
 import TrackingButtonsContainer from 'UI/Features/LegacyMap/Controls/TrackingButtonsContainer';
 import PrimaryLayerSelect, { PrimaryLayerSelectProps } from 'UI/Features/LegacyMap/Controls/PrimaryLayerSelect';
-import { RecordSetType } from 'interfaces/UserRecordSet';
 import MapZoneSearch from './MapZoneSearch/MapZoneSearch';
 
 type ButtonContainerProps = PrimaryLayerSelectProps & {};
