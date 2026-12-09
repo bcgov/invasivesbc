@@ -78,7 +78,7 @@ function* handle_LOAD_ACTIVITY_IF_REQUIRED(action: PayloadAction<string>) {
   const appModeUrl: string = yield select((state: RootState) => state.AppMode.url);
 
   if (!id || id.length !== 36) return;
-  if (appModeUrl.match(reActivityPageUrl) && id !== activityPageState?.formId) {
+  if (reActivityPageUrl.exec(appModeUrl) && id !== activityPageState?.formId) {
     yield put(Activity.getActivity(id));
   }
 }
