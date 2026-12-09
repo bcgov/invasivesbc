@@ -34,8 +34,10 @@ const ReadOnlyActivityForm = () => {
 
   const handleEditRecord = async () => {
     if (!userCanEdit || !id) return;
-    await dispatch(Activity.getActivity(id));
-    navigate('/submission/activity/form');
+    const res = await dispatch(Activity.getActivity(id));
+    if (res.meta.requestStatus === 'fulfilled') {
+      navigate('/submission/activity/form');
+    }
   };
 
   const userCanEdit: boolean = useMemo(() => {

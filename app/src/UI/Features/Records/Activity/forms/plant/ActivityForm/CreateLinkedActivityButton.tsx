@@ -82,7 +82,7 @@ const CreateLinkedActivityButton = () => {
     async (links_to: ActivitySubtypes) => {
       const v = structuredClone(getValues());
       if (!v) return;
-      await dispatch(
+      const res = await dispatch(
         FormActions.duplicateForm({
           subtype: links_to,
           fullState: v,
@@ -97,7 +97,9 @@ const CreateLinkedActivityButton = () => {
           } as Partial<FormSchema>
         })
       );
-      navigate('/submission/activity/form');
+      if (res.meta.requestStatus === 'fulfilled') {
+        navigate('/submission/activity/form');
+      }
     },
     [formState]
   );
