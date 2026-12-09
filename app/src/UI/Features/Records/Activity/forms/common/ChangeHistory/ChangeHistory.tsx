@@ -13,22 +13,6 @@ enum ChangeType {
 }
 
 /**
- * @property {string} activity Record Identifier (UUID format)
- * @property {string} date Date of change
- * @property {string} platform - Platform change was initiated from e.g.: Batch, Web, iOS, Android
- * @property {string} user - Readable name of User who initiated the record change.
- * @property {number} version - Version of change created. e.g.: 1, 2, 3
- */
-type History = {
-  activity: string;
-  date: string;
-  diff: Record<ChangeType, Record<PropertyKey, unknown>>;
-  platform: string;
-  user: string;
-  version: string;
-};
-
-/**
  * @desc Format Diff Labels to a smaller readable format, skips indices
  * @param { string } l supplied diff, e.g.: root['subtype_data']['context']['pest_management_plan']
  * @returns { string } formatted string, e.g.: "pest management plan"

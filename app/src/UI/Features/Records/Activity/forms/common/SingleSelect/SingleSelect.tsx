@@ -48,7 +48,6 @@ export function SingleSelect<T extends FieldValues>({
   const {
     control,
     trigger,
-    watch,
     formState: { disabled }
   } = useFormContext<T>();
   const activityDate = useWatch({ control, name: 'date' as Path<T> });
