@@ -124,7 +124,7 @@ const BiocontrolReleaseMonitoringEntry = ({ index }: PropTypes) => {
         name={getPath('biocontrol_present')}
         options={YesNoBool}
         required
-        rules={{ validate: (val) => val != undefined }}
+        rules={{ required: true, validate: (val) => val != undefined }}
         width={Width.Half}
       />
       {biocontrolPresent ? (
