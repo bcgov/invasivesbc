@@ -71,7 +71,7 @@ const getDefaultFormState = (subtype: ActivitySubtypes, options?: DefaultFormOpt
     location_description: '',
     access_description: '',
     form_status: ActivityStatus.DRAFT,
-    date: new Date().toISOString().slice(0, 10),
+    date: Temporal.Now.plainDateISO().toString(),
     comment: '',
     area_m: 0,
     shape: undefined,

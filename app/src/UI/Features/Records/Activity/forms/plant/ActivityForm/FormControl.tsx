@@ -121,7 +121,7 @@ const FormControl = ({ mode }: PropTypes) => {
       return 'Save Menu';
     }
   })();
-  console.log(disabled, !canSubmit, !doesFormExist);
+
   return (
     <>
       <Button type="button" size="sm" className="form-popover-anchor" onClick={handleOpenMenu}>
