@@ -1,5 +1,4 @@
-import { get, useFormContext } from 'react-hook-form';
-import { useSelector } from 'utils/use_selector';
+import { get, useFormContext, useWatch } from 'react-hook-form';
 import { FormSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import ArrayField from 'UI/Features/Records/Activity/forms/common/ArrayField/ArrayField';
 import { minArrayLength, greaterThanEqual, isValidInteger } from 'UI/Features/Records/Activity/forms/common/validators';
@@ -8,16 +7,20 @@ import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/N
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
-import { isActivityChemicalTreatment } from 'state/reducers/activity';
+import { ActivitySubtypes } from 'sharedAPI';
 
 const Participants = () => {
   const {
     register,
+    control,
     formState: { errors, disabled }
   } = useFormContext<FormSchema>();
 
-  const subtype = useSelector((state) => state.ActivityPage?.formType);
-  const requiresPacNumber = useSelector(isActivityChemicalTreatment);
+  const subtype = useWatch({ control, name: 'subtype' });
+  const requiresPacNumber =
+    subtype &&
+    subtype in
+      [ActivitySubtypes.Treatment_Chemical_Plant_Aquatic, ActivitySubtypes.Treatment_Chemical_Plant_Terrestrial];
 
   return (
     <ArrayField<FormSchema, 'participants'>
