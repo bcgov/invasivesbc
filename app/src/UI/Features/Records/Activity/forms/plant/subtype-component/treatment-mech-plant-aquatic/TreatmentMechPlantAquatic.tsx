@@ -1,6 +1,6 @@
-import { get, useFormContext } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 import { ActivitySubtypes } from 'sharedAPI';
-import { AquaticMechTreatment, EntryBasePath } from 'UI/Features/Records/Activity/forms/plant/interfaces';
+import { AquaticMechTreatment } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import { useSelector } from 'utils/use_selector';
 import ArrayField from 'UI/Features/Records/Activity/forms/common/ArrayField/ArrayField';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
@@ -18,9 +18,9 @@ import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips'
 import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/NumberInput';
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import Fieldset from 'UI/Features/Records/Activity/forms/common/Fieldset/Fieldset';
-import { DisposedMaterialFormat } from 'UI/Features/Records/Activity/forms/enums';
 import TextInput from 'UI/Features/Records/Activity/forms/common/TextInput/TextInput';
 import useFieldPath from 'UI/Features/Records/Activity/forms/plant/hooks/useFieldPath';
+import TreatmentMechPlantEntry from 'UI/Features/Records/Activity/forms/plant/subtype-component/common/TreatmentMechPlantEntry';
 
 const TreatmentMechPlantAquatic = () => {
   const {
@@ -106,68 +106,7 @@ const TreatmentMechPlantAquatic = () => {
               )
           }
         }}
-        renderRow={(index) => {
-          const basePath = getPath(`entries.${index}`) as EntryBasePath;
-          return (
-            <>
-              <SingleSelect
-                label={'Invasive Plant'}
-                options={codes.AquaticPlantCode}
-                tooltip={tooltips.plant.invasive_plant}
-                rules={{ required: true }}
-                required
-                name={`${basePath}.invasive_plant`}
-                width={Width.Half}
-              />
-              <NumberInput
-                error={get(errors, `${basePath}.treated_area_msq`)}
-                label={'Treated Area (m2)'}
-                required
-                width={Width.Half}
-                {...register(`${basePath}.treated_area_msq`, {
-                  required: true,
-                  valueAsNumber: true,
-                  validate: {
-                    isValidInteger: (val) => isValidInteger(val),
-                    min: (val) => greaterThan(val, 0)
-                  }
-                })}
-              />
-              <SingleSelect
-                label={'Mechanical Method'}
-                options={codes?.PlantMechanicalTreatmentMethodCode}
-                rules={{ required: true }}
-                required
-                name={`${basePath}.mechanical_method`}
-                width={Width.Half}
-              />
-              <SingleSelect
-                label={'Disposal Method'}
-                options={codes.DisposalMethodCode}
-                rules={{ required: true }}
-                required
-                name={`${basePath}.disposal_method`}
-                width={Width.Half}
-              />
-              <Fieldset label={'Disposed Material'}>
-                <SingleSelect
-                  label={'Disposed Material Format'}
-                  options={DisposedMaterialFormat}
-                  tooltip={tooltips.plant.disposed_material_format}
-                  name={`${basePath}.disposed_material_format`}
-                  width={Width.Half}
-                />
-                <NumberInput
-                  acceptFloats
-                  label={'Disposed Material Amount'}
-                  error={get(errors, `${basePath}.disposed_material_amount`)}
-                  width={Width.Half}
-                  {...register(`${basePath}.disposed_material_amount`, { valueAsNumber: true })}
-                />
-              </Fieldset>
-            </>
-          );
-        }}
+        renderRow={(index) => <TreatmentMechPlantEntry type="aquatic" index={index} />}
       />
     </>
   );
