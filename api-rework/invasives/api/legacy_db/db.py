@@ -426,12 +426,12 @@ class LegacyDB:
         # language=PostgreSQL
         restricted_agent_query = """
         SELECT agent_code_name
-        FROM private_biocontrol_agents
+        FROM invasivesbc.private_biocontrol_agents
         """
         # language=PostgreSQL
         agent_host_association_query = """
         SELECT plant_code_name, agent_code_name
-        FROM plant_agent_treatment
+        FROM invasivesbc.plant_agent_treatment
         """
 
         with psycopg.connect(LEGACY_DB_CONNECTION_STRING, row_factory=dict_row) as conn:
@@ -459,7 +459,7 @@ class LegacyDB:
                       cc.code_category_name        as category,
                       cc.code_category_description as category_description,
                       cc.code_category_title       as category_title
-               from code c
+               from invasivesbc.code c
                       join code_header ch on c.code_header_id = ch.code_header_id
                       join code_category cc on cc.code_category_id = ch.code_category_id
                order by code_category_title, code_header_name;"""
@@ -755,7 +755,7 @@ class LegacyDB:
         sourcing_query = """
                        select u.*,
                               string_agg(r.role_name::text, ', ' order by r.role_name) as roles
-                       from application_user u
+                       from invasivesbc.application_user u
                               left outer join user_access a on a.user_id = u.user_id
                               left outer join user_role r on r.role_id = a.role_id
                        group by u.user_id
