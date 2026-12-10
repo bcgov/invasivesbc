@@ -1,4 +1,4 @@
-import { Controller, FieldValues, RegisterOptions, useFormContext, Path } from 'react-hook-form';
+import { Controller, FieldValues, RegisterOptions, useFormContext, Path, useWatch } from 'react-hook-form';
 import Select from 'react-select';
 import { getInputWidth, Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import FormCode from 'interfaces/FormCode';
@@ -31,8 +31,12 @@ export function MultiSelect<T extends FieldValues>({
   width
 }: PropTypes<T>) {
   const MIN_OPTIONS_TO_ENABLE_SEARCH = 10;
-  const { control, trigger, watch } = useFormContext<T>();
-  const activityDate = watch('date' as Path<T>);
+  const {
+    control,
+    trigger,
+    formState: { disabled }
+  } = useFormContext<T>();
+  const activityDate = useWatch({ control, name: 'date' as Path<T> });
   /**
    * RHF happily takes 'validate' as either a function or an object,
    * this parses it appropriately into an object function so it can rest parameter with the notExpired rule without collision
@@ -46,14 +50,13 @@ export function MultiSelect<T extends FieldValues>({
     }
   })();
   useEffect(() => {
-    if (activityDate) {
-      trigger(name);
-    }
+    if (activityDate && !disabled) trigger(name);
   }, [activityDate, name, trigger]);
 
   return (
     <Controller
       name={name}
+      disabled={disabled}
       control={control}
       rules={{
         ...rules,
@@ -91,7 +94,7 @@ export function MultiSelect<T extends FieldValues>({
           }
         }
       }}
-      render={({ field: { onChange, ref, disabled, value }, fieldState: { error } }) => {
+      render={({ field: { onChange, ref, value }, fieldState: { error } }) => {
         const mappedOptions = (() => {
           if (!activityDate) {
             return options.map((o) => ({ label: o.full_name, value: o.code }));
@@ -140,7 +143,7 @@ export function MultiSelect<T extends FieldValues>({
               isMulti
               isDisabled={disabled}
               aria-invalid={!!error}
-              placeholder={disabled ? '' : 'Select one or more...'}
+              placeholder={disabled ? label : 'Select one or more...'}
               isSearchable={mappedOptions?.length >= MIN_OPTIONS_TO_ENABLE_SEARCH}
               options={mappedOptions}
               value={options

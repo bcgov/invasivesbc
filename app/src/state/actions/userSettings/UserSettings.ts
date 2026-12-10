@@ -85,9 +85,7 @@ class IAPP {
 
 class Activity {
   private static readonly PREFIX = 'UserSettings/Activity';
-
-  static readonly setActiveActivityId = createAction<string>(`${this.PREFIX}/setActiveActivityId`);
-  static readonly setActiveActivityIdSuccess = createAction<string>(`${this.PREFIX}/setActiveActivityIdSuccess`);
+  static readonly updateActiveActivity = createAction<string>(`${this.PREFIX}/`);
 }
 
 class Map {

@@ -19,7 +19,6 @@ const TerrestrialPlantEntry = ({ index }: Props) => {
   const {
     control,
     setValue,
-    watch,
     formState: { disabled, isDirty }
   } = useFormContext<TerrestrialPlantObservationSchema>();
 
@@ -30,7 +29,7 @@ const TerrestrialPlantEntry = ({ index }: Props) => {
 
   const [voucherCollected, setVoucherCollected] = useState<boolean>(!!voucherSpecimen);
   const codes = useSelector((state) => state.ActivityPage?.formCodes);
-  const observationType = watch(getPath('observation_type'));
+  const observationType = useWatch({ control, name: getPath('observation_type') });
   const requiredWhenPositiveObservation = observationType === 'Positive';
 
   useEffect(() => {

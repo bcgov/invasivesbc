@@ -191,55 +191,59 @@ class DraftBaseRecordOut(BaseRecordOut, ABC):
         model = DraftActivity
 
     @staticmethod
-    def resolve_centroid(obj: Activity):
+    def resolve_centroid(obj: DraftActivity):
         if not obj.shape:
             return None
-        return json.loads(obj.shape.point_on_surface.geojson)
+        return json.loads(
+            obj.shape.transform(4326, clone=True).point_on_surface.geojson
+        )
 
     @staticmethod
-    def resolve_employer(obj: Activity):
+    def resolve_employer(obj: DraftActivity):
         return DraftEmployer.objects.filter(
             activity_data_record__activity_id=obj.id
         ).select_related("employer")
 
     @staticmethod
-    def resolve_funding_agencies(obj: Activity):
+    def resolve_funding_agencies(obj: DraftActivity):
         return DraftFundingAgency.objects.filter(
             activity_data_record__activity_id=obj.id
         ).select_related("agency")
 
     @staticmethod
-    def resolve_jurisdictions(obj: Activity):
+    def resolve_jurisdictions(obj: DraftActivity):
         return DraftJurisdiction.objects.filter(
             activity_data_record__activity_id=obj.id
         ).select_related("jurisdiction")
 
     @staticmethod
-    def resolve_linked_activities(obj: Activity, context):
+    def resolve_linked_activities(obj: DraftActivity, context):
         return filter_activities_by_access(
             obj.linked_activities.all(), context["request"].auth
         )
 
     @staticmethod
-    def resolve_media(obj: Activity):
+    def resolve_media(obj: DraftActivity):
         return DraftUploadedImage.objects.filter(
             activity_data_record__activity_id=obj.id
         )
 
     @staticmethod
-    def resolve_participants(obj: Activity):
+    def resolve_participants(obj: DraftActivity):
         return DraftParticipant.objects.filter(activity_data_record__activity_id=obj.id)
 
     @staticmethod
-    def resolve_projects(obj: Activity):
+    def resolve_projects(obj: DraftActivity):
         return DraftProjectCode.objects.filter(activity_data_record__activity_id=obj.id)
 
     @staticmethod
-    def resolve_shape(obj: Activity):
+    def resolve_shape(obj: DraftActivity):
         if not obj.shape:
             return None
 
-        geojson_py_object = json.loads(obj.shape.geojson)
+        geojson_py_object = json.loads(
+            obj.computed_tile_shape.transform(4326, clone=True).geojson
+        )
 
         if geojson_py_object["type"] == "Feature":
             return geojson_py_object

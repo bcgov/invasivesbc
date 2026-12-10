@@ -34,6 +34,7 @@ import { OfflineMapsPluginPMTilesSource } from 'utils/offline-protomaps/capacito
 import OfflineProtomaps from 'state/actions/cache/OfflineProtomaps';
 import { DrawControls } from 'UI/Features/LegacyMap/helpers/components/DrawControls/DrawControls';
 import { PositionMarkers } from 'UI/Features/LegacyMap/helpers/components/PositionMarkers';
+import { ReadonlyActivityLayer } from './helpers/components/ReadonlyActivityLayer';
 
 export const Map: React.FC<React.PropsWithChildren> = ({ children }) => {
   const mapContainer: React.MutableRefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
@@ -361,6 +362,7 @@ export const Map: React.FC<React.PropsWithChildren> = ({ children }) => {
               <PositionMarkers mapReady={mapReady} />
               <LayerDataMarker />
               <CurrentActivityLayer mapReady={mapReady} />
+              <ReadonlyActivityLayer mapReady={mapReady} />
               {loggedInOrWorkingOffline && (
                 <LayerPicker layers={availableLayerDefinitions} setOverlayState={setOverlayState} />
               )}

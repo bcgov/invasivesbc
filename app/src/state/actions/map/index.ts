@@ -1,5 +1,6 @@
 import { createAction } from '@reduxjs/toolkit';
 import { IServerLayer } from 'state/reducers/map';
+import { GeoJSON } from 'geojson';
 
 interface IMapCenter {
   lat: number;
@@ -31,6 +32,9 @@ class MapActions {
   static readonly panToIAPP = createAction(`${this.PREFIX}/panToIAPP`);
   static readonly setCurrentOpenSet = createAction<string>(`${this.PREFIX}/setCurrentOpenSet`);
 
+  static readonly setCurrentReadonlyActivityShape = createAction<GeoJSON>(
+    `${this.PREFIX}/setCurrentReadonlyActivityShape`
+  );
   static readonly centerMap = createAction<IMapCenter>(`${this.PREFIX}/centerMap`);
 }
 

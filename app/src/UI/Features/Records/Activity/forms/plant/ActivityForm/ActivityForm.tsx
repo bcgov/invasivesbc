@@ -1,8 +1,7 @@
-import { useForm, SubmitHandler, useWatch, FormProvider } from 'react-hook-form';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useForm, SubmitHandler, FormProvider, useWatch } from 'react-hook-form';
+import { useCallback, useEffect } from 'react';
 import debounce from 'lodash.debounce';
-import { NavLink, useParams } from 'react-router';
-import { EditDocument } from '@mui/icons-material';
+import { NavLink, useNavigate, useParams } from 'react-router';
 import Form from './Form';
 import Photos from './Photos';
 import FormControl from './FormControl';
@@ -13,11 +12,11 @@ import RecordMetadata from 'UI/Features/Records/Activity/forms/common/RecordMeta
 import { FormSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
 import DebugFormData from 'UI/Features/Records/Activity/forms/debug/DebugFormData';
-import ActivityActions from 'state/actions/activity/Activity';
-import UserSettings from 'state/actions/userSettings/UserSettings';
-import Button from 'UI/Reusable/Button/Button';
 import BackButton from 'UI/Reusable/BackButton/BackButton';
 import LoadingPage from 'UI/Features/SystemStatusPages/LoadingPage/LoadingPage';
+import NoActiveForm from './NoActiveForm/NoActiveForm';
+import { ActivityStatus } from 'sharedAPI';
+import { MetadataContext } from './context';
 import './activityForm.css';
 
 const FORM_UPDATE_THROTTLE_DELAY = 1000; //ms
@@ -29,10 +28,8 @@ const ActivityForm = () => {
     Form = 'form'
   }
 
-  const { id, mode } = useParams<{ id: string; mode: Mode }>();
-  const handleCreateNewRecord = () => {
-    dispatch(UserSettings.openNewRecordDialogue());
-  };
+  const { mode } = useParams<{ mode: Mode }>();
+
   /**
    * Update Geometry related fields when Redux state of Geom changes
    */
@@ -69,62 +66,52 @@ const ActivityForm = () => {
     []
   );
 
+  const navigate = useNavigate();
   const dispatch = useDispatch();
+
+  const metadata = useSelector((state) => state.ActivityPage?.formMetadata);
+  const actions = useSelector((state) => state.ActivityPage?.recordActions);
 
   const geometry_details = useSelector((state) => state.ActivityPage?.geometry_details);
   const initState = useSelector((state) => state.ActivityPage?.formState);
   const subtype = useSelector((state) => state.ActivityPage?.formType);
-  const formId = useSelector((state) => state.ActivityPage?.formId);
   const recordNotFound = useSelector((state) => state.ActivityPage?.recordNotFound);
-  const recordActions = useSelector((state) => state.ActivityPage?.recordActions);
   const currentUser = useSelector((state) => state.Auth?.username) ?? undefined;
   const MOBILE = useSelector((state) => state.Configuration.current.build.MOBILE);
-  const metadata = useSelector((state) => state.ActivityPage?.formMetadata);
   const isLoading = useSelector((state) => state.ActivityPage?.loading);
   const displayName = useSelector((state) => state.Auth?.displayName);
 
-  const [isEditing, setIsEditing] = useState<boolean>(false);
-
-  const userCanEdit: boolean = useMemo(() => {
-    return !!recordActions?.includes('EDIT');
-  }, [recordActions]);
-
   const methods = useForm<FormSchema>({
     mode: 'onChange',
-    disabled: !isEditing,
-    defaultValues: getDefaultFormState(subtype!, { participant: displayName })
+    defaultValues: getDefaultFormState(subtype!, { created_by: currentUser, participant: displayName })
   });
 
   // Destructure props used at this level
   const {
     handleSubmit,
     getValues,
-    control,
     reset,
+    control,
     resetField,
     setValue,
     formState: { isDirty }
   } = methods;
 
-  const onSubmit: SubmitHandler<FormSchema> = (data) =>
-    MOBILE
-      ? dispatch(FormActions.saveMobileForm({ data, type: 'submit' }))
-      : dispatch(FormActions.sendForm({ data, type: 'submit' }));
-
-  const allFormValues = useWatch({ control });
-
-  useEffect(() => {
-    /**
-     * Records by default will come in disabled if metadata exists.
-     * Metadata always exists unless the record is created locally and never submitted.
-     */
-    setIsEditing(!metadata || Object.keys(metadata).length === 0);
-  }, [metadata]);
-
-  useEffect(() => {
-    if (!id || id.length !== 36) return;
-    dispatch(ActivityActions.loadActivityIfRequired(id));
-  }, [id]);
+  const formValues = useWatch({ control });
+  const onSubmit: SubmitHandler<FormSchema> = async (data) => {
+    const nextPath = () => navigate(`/Records/Activity/${formValues?.id}/form`);
+    if (MOBILE) {
+      // Update the status here to reflect edge case where user submits, then re-enters via Submission tab and sees 'Draft' still
+      setValue('form_status', ActivityStatus.SUBMITTED);
+      dispatch(FormActions.saveMobileForm({ data, type: 'submit' }));
+      nextPath();
+    } else {
+      const res = await dispatch(FormActions.sendForm({ data, type: 'submit' }));
+      if (res.meta.requestStatus === 'fulfilled') {
+        nextPath();
+      }
+    }
+  };
 
   /** Trigger Geometry Updates when Redux state changes */
   useEffect(() => {
@@ -136,7 +123,7 @@ const ActivityForm = () => {
     if (isDirty) {
       debouncedFormChange();
     }
-  }, [allFormValues, isDirty]);
+  }, [formValues, isDirty]);
 
   useEffect(() => {
     // Load in form, either from fetching a new form, or switching back to form tab
@@ -145,62 +132,41 @@ const ActivityForm = () => {
       const mutableState = structuredClone(initState);
       reset({ ...mutableState });
     }
-  }, [initState, formId]);
-
-  useEffect(() => {
-    // Reset form on ID change.
-    if (!initState && subtype)
-      reset(getDefaultFormState(subtype, { created_by: currentUser, participant: displayName }));
-  }, [formId]);
+  }, [initState]);
 
   if (recordNotFound) return <RecordNotFound />;
   if (isLoading) return <LoadingPage />;
-  if (!formId) {
-    return (
-      <div className="activity-page">
-        <p>No active form found. Please create one or select an existing record to begin.</p>
-        <div className="alternate-options">
-          <button onClick={handleCreateNewRecord}>Create New Record</button>
-          <NavLink to="/Records">Go to Records</NavLink>
-        </div>
-      </div>
-    );
-  }
-
+  if (!formValues?.subtype) return <NoActiveForm />;
   return (
-    <div className="activity-page" key={formId}>
-      <nav>
-        {Object.values(Mode ?? {}).map((m) => (
-          <NavLink className={'form-nav'} replace to={`/Records/Activity/${id}/${m}`} key={m} end={true}>
-            {m}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="back-button">
-        <BackButton />
+    <MetadataContext.Provider value={{ metadata, actions }}>
+      <div className="activity-page">
+        <nav>
+          {Object.values(Mode ?? {}).map((m) => (
+            <NavLink className={'form-nav'} replace to={`/submission/activity/${m}`} key={m} end={true}>
+              {m}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="back-button">
+          <BackButton />
+        </div>
+        <FormProvider {...methods}>
+          <form autoComplete={'off'} id="activity-form" onSubmit={handleSubmit(onSubmit)}>
+            <RecordMetadata />
+            {/* Use conditional Rendering so RHF Doesn't unmount fields in its validation step on submit */}
+            <div className={`form-section ${mode === Mode.Form ? 'active' : ''}`}>
+              <Form />
+            </div>
+            <div className={`form-section ${mode === Mode.Photo ? 'active' : ''}`}>
+              <Photos />
+            </div>
+
+            <FormControl mode="submission" />
+            <DebugFormData />
+          </form>
+        </FormProvider>
       </div>
-      <FormProvider {...methods}>
-        <form autoComplete={'off'} id="activity-form" onSubmit={handleSubmit(onSubmit)}>
-          <RecordMetadata formState={getValues()} />
-
-          {userCanEdit && (
-            <Button className="form-edit-button" onClick={() => setIsEditing((prev) => !prev)}>
-              <EditDocument /> {isEditing ? 'Disable' : 'Enable'} Editing
-            </Button>
-          )}
-          {/* Use conditional Rendering so RHF Doesn't unmount fields in its validation step on submit */}
-          <div className={`form-section ${mode === Mode.Form ? 'active' : ''}`}>
-            <Form />
-          </div>
-          <div className={`form-section ${mode === Mode.Photo ? 'active' : ''}`}>
-            <Photos />
-          </div>
-
-          <FormControl />
-          <DebugFormData />
-        </form>
-      </FormProvider>
-    </div>
+    </MetadataContext.Provider>
   );
 };
 

@@ -1,5 +1,5 @@
 import Select from 'react-select';
-import { Controller, FieldValues, RegisterOptions, useFormContext, Path } from 'react-hook-form';
+import { Controller, FieldValues, RegisterOptions, useFormContext, Path, useWatch } from 'react-hook-form';
 import { useEffect } from 'react';
 import FormCode from 'interfaces/FormCode';
 import TooltipWithIcon from 'UI/Reusable/TooltipWithIcon/TooltipWithIcon';
@@ -45,8 +45,12 @@ export function SingleSelect<T extends FieldValues>({
   width
 }: PropTypes<T>) {
   const MIN_OPTIONS_TO_ENABLE_SEARCH = 10;
-  const { control, trigger, watch } = useFormContext<T>();
-  const activityDate = watch('date' as Path<T>);
+  const {
+    control,
+    trigger,
+    formState: { disabled }
+  } = useFormContext<T>();
+  const activityDate = useWatch({ control, name: 'date' as Path<T> });
 
   /**
    * RHF happily takes 'validate' as either a function or an object,
@@ -61,13 +65,14 @@ export function SingleSelect<T extends FieldValues>({
     }
   })();
   useEffect(() => {
-    if (activityDate) {
+    if (activityDate && !disabled) {
       trigger(name);
     }
-  }, [activityDate, name, trigger]);
+  }, [activityDate, name, disabled, trigger]);
   return (
     <Controller
       name={name}
+      disabled={disabled}
       control={control}
       rules={{
         ...rules,
@@ -94,7 +99,7 @@ export function SingleSelect<T extends FieldValues>({
           }
         }
       }}
-      render={({ field: { onChange, ref, disabled, value }, fieldState: { error } }) => {
+      render={({ field: { onChange, ref, value }, fieldState: { error } }) => {
         const mappedOptions = (() => {
           if (!activityDate) {
             return options.map((o) => ({ label: o.full_name, value: o.code }));
@@ -145,7 +150,7 @@ export function SingleSelect<T extends FieldValues>({
               noOptionsMessage={() => noOptionsMessage ?? 'No options available'}
               onChange={(opt) => onChange(opt?.value ?? '')}
               options={mappedOptions}
-              placeholder={disabled ? '' : 'Select...'}
+              placeholder={disabled ? label : 'Select...'}
               ref={ref}
               isClearable
               aria-invalid={!!error}

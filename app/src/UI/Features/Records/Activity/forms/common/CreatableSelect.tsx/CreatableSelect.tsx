@@ -30,14 +30,18 @@ export function CreatableSelect<T extends FieldValues, TOption>({
   tooltip,
   width
 }: PropTypes<T, TOption>) {
-  const { control } = useFormContext<T>();
+  const {
+    control,
+    formState: { disabled }
+  } = useFormContext<T>();
 
   return (
     <Controller
       name={name}
+      disabled={disabled}
       control={control}
       rules={rules}
-      render={({ field: { onChange, value, disabled }, fieldState: { error } }) => {
+      render={({ field: { onChange, value }, fieldState: { error } }) => {
         return (
           <div className={`form-creatable-select-input ${getInputWidth(width)}`}>
             {label && (

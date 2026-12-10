@@ -36,6 +36,7 @@ export function RadioInput<T extends FieldValues>({
   return (
     <Controller
       name={name}
+      disabled={disabled}
       control={control}
       rules={rules}
       render={({ field: { onChange, onBlur, value, ref }, fieldState: { error } }) => {
