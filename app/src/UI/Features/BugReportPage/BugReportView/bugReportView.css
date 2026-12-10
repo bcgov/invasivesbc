@@ -17,10 +17,22 @@
 
         dt {
             font-weight: bold;
+            text-align: initial;
         }
 
         dd {
             margin: 0;
         }
+    }
+
+    .list-item.column {
+        flex-direction: column;
+    }
+
+    .screenshots-wrapper {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px;
     }
 }
