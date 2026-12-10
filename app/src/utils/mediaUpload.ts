@@ -1,5 +1,6 @@
 import { Camera, MediaResult, MediaTypeSelection } from '@capacitor/camera';
 import { nanoid } from '@reduxjs/toolkit';
+
 import { AlertSeverity, AlertSubjects } from 'constants/alertEnums';
 import UploadedPhoto from 'interfaces/UploadedPhoto';
 import Alerts from 'state/actions/alerts/Alerts';
@@ -25,11 +26,12 @@ export const transformImageToFormData = (photo: MediaResult): UploadedPhoto => {
     file_name: fileName,
     encoded_file: dataUrl,
     description: `Untitled.${photo.metadata?.format}`,
-    editing: false
+    editing: false,
+    mimeType: `image/${photo.metadata?.format}`
   } as UploadedPhoto;
 };
 
-export const takePhotoFromCamera = async () => {
+export const takeMediaFromCamera = async () => {
   try {
     await checkPermissionsAndAlert('Camera');
     const result = await Camera.takePhoto({
@@ -43,7 +45,7 @@ export const takePhotoFromCamera = async () => {
   }
 };
 
-export const chooseMediaFromLibrary = async () => {
+export const chooseMediaFromLibrary = async (): Promise<MediaResult[] | undefined> => {
   try {
     await checkPermissionsAndAlert('Photo Gallery');
     const { results } = await Camera.chooseFromGallery({
@@ -53,9 +55,22 @@ export const chooseMediaFromLibrary = async () => {
       limit: 5,
       quality: 75
     });
-    const processedPhotos = results.map(transformImageToFormData);
-    return processedPhotos;
+    const sucessfulMedia = results.filter(Boolean);
+    return sucessfulMedia;
   } catch (e) {
     console.error(e);
   }
+};
+
+export const convertMediaResultToFile = async (mediaResult: MediaResult): Promise<File | null> => {
+  const mediaPath = mediaResult.webPath ?? mediaResult.uri;
+  if (!mediaPath) return null;
+
+  const fileResponse = await fetch(mediaPath);
+  const blob = await fileResponse.blob();
+
+  const fileName = `${new Date().toISOString().slice(0, 10)}-${nanoid()}.${mediaResult.metadata?.format}`;
+  const mimeType = `image/${mediaResult.metadata?.format}`;
+
+  return new File([blob], fileName, { type: mimeType });
 };
