@@ -22,3 +22,10 @@
     max-width: var(--overlay-content-max-width);
   }
 }
+
+#system-status-borderless-loading {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
