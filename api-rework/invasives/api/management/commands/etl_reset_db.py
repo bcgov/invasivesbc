@@ -1,7 +1,7 @@
 from api.models import IAPPSite, IAPPSiteSelection
 from django.core.management.base import BaseCommand, CommandError
 from api.models.activity import Activity, DraftActivity
-from api.models.migrator import ActivityPendingLink, MigrationError
+from api.models.etl import ActivityPendingLink, MigrationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 

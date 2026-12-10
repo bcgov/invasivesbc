@@ -69,7 +69,7 @@ from api.models.codes import (
     WindDirectionCode,
 )
 from api.models.iapp import IAPPSite
-from api.models.migrator import ActivityPendingLink
+from api.models.etl import ActivityPendingLink
 from api.utils.timezones import legacy_local_to_aware
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import DatabaseError

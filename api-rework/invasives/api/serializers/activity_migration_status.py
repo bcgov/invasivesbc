@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from api.models.migrator import MigrationError
+from api.models.etl import MigrationError
 
 
 class ActivityMigrationErrorSerializer(serializers.ModelSerializer):

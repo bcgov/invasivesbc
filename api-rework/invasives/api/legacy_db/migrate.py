@@ -56,7 +56,7 @@ from api.models.codes import (
     JurisdictionCode,
 )
 from api.models.enums import PlatformSource
-from api.models.migrator import (
+from api.models.etl import (
     ActivityPendingLink,
     MigrationError,
 )
