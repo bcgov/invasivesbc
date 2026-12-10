@@ -5,8 +5,8 @@ import FormCode from 'interfaces/FormCode';
 import TooltipWithIcon from 'UI/Reusable/TooltipWithIcon/TooltipWithIcon';
 import ErrorMessage from 'UI/Features/Records/Activity/forms/common/ErrorMessage/ErrorMessage';
 import OptionalField from 'UI/Features/Records/Activity/forms/common/OptionalField/OptionalField';
-import './multiSelect.css';
 import { useEffect } from 'react';
+import './multiSelect.css';
 
 interface PropTypes<T extends FieldValues> {
   readonly label?: string;
@@ -17,13 +17,13 @@ interface PropTypes<T extends FieldValues> {
   readonly rules?: RegisterOptions<T, Path<T>>;
   readonly tooltip?: string;
   readonly valueKey?: string;
-  readonly width?: Width | `${Width}`;
+  readonly width?: `${Width}`;
 }
 
 export function MultiSelect<T extends FieldValues>({
   label,
   name,
-  options,
+  options = [],
   required = false,
   rules,
   tooltip,
