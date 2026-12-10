@@ -19,8 +19,9 @@ const Participants = () => {
   const subtype = useWatch({ control, name: 'subtype' });
   const requiresPacNumber =
     subtype &&
-    subtype in
-      [ActivitySubtypes.Treatment_Chemical_Plant_Aquatic, ActivitySubtypes.Treatment_Chemical_Plant_Terrestrial];
+    [ActivitySubtypes.Treatment_Chemical_Plant_Aquatic, ActivitySubtypes.Treatment_Chemical_Plant_Terrestrial].includes(
+      subtype
+    );
 
   return (
     <ArrayField<FormSchema, 'participants'>
