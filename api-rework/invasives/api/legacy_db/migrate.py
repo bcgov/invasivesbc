@@ -56,8 +56,7 @@ from api.models.codes import (
     JurisdictionCode,
 )
 from api.models.enums import PlatformSource
-from api.models.migrator import (
-    ActivityMigrationStatus,
+from api.models.etl import (
     ActivityPendingLink,
     MigrationError,
 )
@@ -107,7 +106,9 @@ def add_subtype_payload(new: Activity, old: LegacyActivity) -> None:
             pass
 
 
-def map_pydantic_model_to_django_model(old: LegacyActivity) -> Activity:
+def map_pydantic_model_to_django_model(
+    old: LegacyActivity, skip_autofill=False
+) -> Activity:
     new = Activity()
     new.id = old.activity_id
     new.short_id = old.activity_payload.short_id
@@ -312,7 +313,7 @@ def map_pydantic_model_to_django_model(old: LegacyActivity) -> Activity:
 
     try:
         new.full_clean()
-        new.save()
+        new.save(skip_autofill=skip_autofill)
     except ValidationError as e:
         # handled in the caller
         raise
@@ -360,7 +361,7 @@ def map_pydantic_model_to_django_model(old: LegacyActivity) -> Activity:
 
     try:
         new.full_clean()
-        new.save()
+        new.save(skip_autofill=skip_autofill)
     except ValidationError as e:
         logging.error(
             "validation error after base activity codes mapped", exc_info=True
@@ -386,7 +387,7 @@ def map_pydantic_model_to_django_model(old: LegacyActivity) -> Activity:
     try:
         add_subtype_payload(new, old)
         new.full_clean()
-        new.save()
+        new.save(skip_autofill=skip_autofill)
     except ValidationError as e:
         logging.error("validation error after subtype data mapped", exc_info=True)
         raise
@@ -488,10 +489,10 @@ class MigrationCumulativeTaskResult:
 
 
 def parse_and_migrate_single_activity(
-    activity_id: str, clobber=True, dry_run=False
+    activity_id: str, clobber=True, dry_run=False, skip_autofill=False
 ) -> MigrationTaskResult:
 
-    status = MigrationTaskResult(record_id=activity_id)
+    status = MigrationTaskResult(record_id=str(activity_id))
 
     with psycopg.connect(LEGACY_DB_CONNECTION_STRING, row_factory=dict_row) as conn:
         with conn.cursor() as cursor:
@@ -528,22 +529,17 @@ def parse_and_migrate_single_activity(
             row = result.fetchone()
 
             errors = MigrationErrors(errors=[])
-            migration_status = ActivityMigrationStatus.objects.filter(
-                activity_id=activity_id
-            ).first()
+
             pre_existing = False
-            if migration_status is not None:
+
+            if Activity.objects.filter(id=activity_id).exists():
                 pre_existing = True
                 status.pre_existing = pre_existing
 
                 if clobber:
-                    log.debug(f"Clobbering old records for {activity_id}")
-                    migration_status.delete()
-                    migration_status = ActivityMigrationStatus(activity_id=activity_id)
+                    log.warning(f"Clobbering old records for {activity_id}")
                     Activity.objects.filter(id=activity_id).delete()
                     status.clobbered = True
-            else:
-                migration_status = ActivityMigrationStatus(activity_id=activity_id)
 
             try:
                 parsed_activity = LegacyActivity.model_validate(row, extra="forbid")
@@ -553,10 +549,9 @@ def parse_and_migrate_single_activity(
                     try:
                         with transaction.atomic():
                             new_activity = map_pydantic_model_to_django_model(
-                                parsed_activity
+                                parsed_activity, skip_autofill=skip_autofill
                             )
                             status.save_ok = True
-                            migration_status.success = True
 
                             if (
                                 parsed_activity.activity_payload.form_data.activity_type_data.linked_id
@@ -607,12 +602,11 @@ def parse_and_migrate_single_activity(
                     status.save_skipped = True
                 else:
                     status.save_skipped = False
-                    migration_status.save()
                     if len(errors.errors) > 0:
                         for error in errors.errors:
                             logging.warning("error")
                             MigrationError.objects.create(
-                                migration_status=migration_status,
+                                activity_id=str(activity_id),
                                 reason=error[0],
                                 extended_status=error[1],
                             )

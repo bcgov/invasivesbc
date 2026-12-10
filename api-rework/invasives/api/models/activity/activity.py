@@ -1,19 +1,19 @@
 import datetime
+import logging
 import uuid
-
-from django.core.exceptions import ValidationError
-from django.db import models, transaction
-from celery import chain
 
 from api.models.activity.activity_subtypes import ActivitySubtypes
 from api.models.enums.activity_type import ActivityType
 from api.models.enums.form_status import FormStatus
 from api.models.mixins.batch import BatchInformation
-from api.models.mixins.geometry import Geometry, DraftGeometry
+from api.models.mixins.geometry import DraftGeometry, Geometry
 from api.models.mixins.platform import Platform
 from api.models.mixins.regional_detail import ComputedLocationFields
-from django.utils import timezone
 from api.utils.timezones import local_today
+from celery import chain
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
+from django.utils import timezone
 
 UUID_SUBSTRING_LENGTH = 8
 
@@ -118,7 +118,7 @@ class Activity(
         """
 
         # don't pass this kwarg (if it exists) to super, handle it locally
-        skip_post_commit_hook = kwargs.pop("skip_post_commit_hook", False)
+        skip_autofill = kwargs.pop("skip_autofill", False)
 
         if kwargs.get("update_fields"):
             # Only update fields, nothing extra needed
@@ -132,7 +132,7 @@ class Activity(
 
         super().save(*args, **kwargs)
 
-        if self.form_status == "Submitted" and not skip_post_commit_hook:
+        if self.form_status == "Submitted" and not skip_autofill:
             from api.tasks import build_csv_rows
 
             if not self.computed_fields_generated:

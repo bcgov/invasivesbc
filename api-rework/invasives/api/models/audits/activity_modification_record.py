@@ -21,7 +21,7 @@ class ActivityModificationRecord(models.Model):
     )
     date = models.DateTimeField(
         auto_now_add=True,
-        db_comment="Date change occured",
+        db_comment="Date change occurred",
     )
     platform = models.CharField(
         choices=PlatformSource,
@@ -29,6 +29,8 @@ class ActivityModificationRecord(models.Model):
     diff = models.JSONField(
         db_comment="Total changes between the previous version and the newest version"
     )
+
+    remarks = models.TextField(blank=True, null=True)
 
     class Meta:
         db_table = '"activity"."modification_record"'
