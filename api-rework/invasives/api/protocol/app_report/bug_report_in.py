@@ -16,3 +16,10 @@ class CreateBugReportInSchema(Schema):
     offline: bool
     online: bool
     issue_type: BugReportTypeCodeType
+    files: list[BugReportFileInSchema] = []
+
+
+class BugReportFileInSchema(Schema):
+    name: str
+    relative_path: str
+    mime_type: str
