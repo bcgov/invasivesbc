@@ -1,72 +1,26 @@
-import { Camera, MediaTypeSelection, MediaResult } from '@capacitor/camera';
-import UploadedPhoto from 'interfaces/UploadedPhoto';
-import { useDispatch } from 'utils/use_selector';
-import 'UI/Features/Records/Activity/PhotoContainer.css';
-import Alerts from 'state/actions/alerts/Alerts';
-import { AlertSeverity, AlertSubjects } from 'constants/alertEnums';
+import { useEffect } from 'react';
 import { get, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
+
+import 'UI/Features/Records/Activity/PhotoContainer.css';
 import { FormSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import Photo from './Photo';
 import ErrorMessage from 'UI/Features/Records/Activity/forms/common/ErrorMessage/ErrorMessage';
 import { maxArrayLength } from 'UI/Features/Records/Activity/forms/common/validators';
-import { useEffect } from 'react';
+import { chooseMediaFromLibrary, takeMediaFromCamera, transformImageToFormData } from 'utils/mediaUpload';
 
 const Photos = () => {
-  const alertAccessWasDenied = (type: string) =>
-    dispatch(
-      Alerts.create({
-        content: `${type} access is denied. Please enable photo library permissions in your device settings to choose photos.`,
-        severity: AlertSeverity.Warning,
-        subject: AlertSubjects.Photo,
-        autoClose: 5
-      })
-    );
-
-  const checkPermissionsAndAlert = async (photoOption: 'Photo Gallery' | 'Camera'): Promise<void> => {
-    const permissions = await Camera.checkPermissions();
-    if (permissions.camera !== 'denied') return;
-    alertAccessWasDenied(photoOption);
-  };
-
-  const transformImageToFormData = (photo: MediaResult, index = 0): UploadedPhoto => {
-    const fileName = `${new Date().toISOString().slice(0, 10)}-${index}.${photo.metadata?.format}`;
-    const dataUrl = `data:image/${photo.metadata?.format};base64,${photo.thumbnail}`;
-    return {
-      file_name: fileName,
-      encoded_file: dataUrl,
-      description: `Untitled.${photo.metadata?.format}`
-    } as UploadedPhoto;
-  };
-
-  const takePhotoFromCamera = async () => {
-    try {
-      await checkPermissionsAndAlert('Camera');
-      const result = await Camera.takePhoto({
-        presentationStyle: 'fullscreen',
-        quality: 75,
-        includeMetadata: true
-      });
-      append(transformImageToFormData(result));
-    } catch (e) {
-      console.error(e);
+  const handleTakeMediaFromCamera = async () => {
+    const photo = await takeMediaFromCamera();
+    if (photo) {
+      append(transformImageToFormData(photo));
     }
   };
 
-  const choosePhotosFromLibrary = async () => {
-    try {
-      await checkPermissionsAndAlert('Photo Gallery');
-      const { results } = await Camera.chooseFromGallery({
-        mediaType: MediaTypeSelection.Photo,
-        includeMetadata: true,
-        allowMultipleSelection: true,
-        limit: 5,
-        quality: 75
-      });
-      const processedPhotos = results.map(transformImageToFormData);
-      // filter out failed photo conversions
-      processedPhotos.filter(Boolean).forEach((p) => append(p));
-    } catch (e) {
-      console.error(e);
+  const handleSelectMediaFromLibrary = async () => {
+    const media = await chooseMediaFromLibrary();
+    if (media) {
+      const transformedMedia = media.map((m) => transformImageToFormData(m));
+      transformedMedia.filter(Boolean).forEach((p) => append(p));
     }
   };
 
@@ -89,7 +43,6 @@ const Photos = () => {
     name: 'media',
     defaultValue: fields // fallback to initial fields
   });
-  const dispatch = useDispatch();
 
   useEffect(() => {
     trigger('media');
@@ -106,7 +59,7 @@ const Photos = () => {
       </p>
       <div className="content">
         {watchedMedia.map((photo, index: number) => (
-          <Photo key={photo.id} photo={photo} index={index} remove={() => remove(index)} />
+          <Photo key={photo.file_name} photo={photo} index={index} remove={() => remove(index)} />
         ))}
       </div>
       <div className="control">
@@ -114,14 +67,14 @@ const Photos = () => {
           type="button"
           className="control-button"
           disabled={disabled}
-          onClick={takePhotoFromCamera}
+          onClick={handleTakeMediaFromCamera}
           value={'Capture Photo'}
         />
         <input
           type="button"
           className="control-button"
           disabled={disabled}
-          onClick={choosePhotosFromLibrary}
+          onClick={handleSelectMediaFromLibrary}
           value="Choose from Gallery"
         />
       </div>
