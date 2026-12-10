@@ -34,7 +34,7 @@ export function GenericSingleSelect<T extends FieldValues>({
 }: PropTypes<T>) {
   const {
     control,
-    formState: { disabled }
+    formState: { disabled, isSubmitting }
   } = useFormContext<T>();
 
   return (
@@ -59,7 +59,7 @@ export function GenericSingleSelect<T extends FieldValues>({
               className="select-input"
               classNamePrefix={'select-input'}
               inputId={name}
-              isDisabled={disabled}
+              isDisabled={disabled || isSubmitting}
               noOptionsMessage={() => noOptionsMessage ?? 'No options available'}
               onChange={(opt) => onChange(opt?.value ?? '')}
               options={options}
