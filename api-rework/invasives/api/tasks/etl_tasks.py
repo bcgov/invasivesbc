@@ -65,9 +65,9 @@ def import_all_activities(
 
 
 @celery_app.task(bind=True, max_retries=0, time_limit=3600 * 12)
-def import_activity_links(self):
+def import_activity_links(self, skip_autofill=False):
     logging.info("Importing activity links")
-    stats = LegacyDB.migrate_links()
+    stats = LegacyDB.migrate_links(skip_autofill=skip_autofill)
     logging.info(pformat(stats))
     return stats
 

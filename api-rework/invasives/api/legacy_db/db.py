@@ -69,7 +69,7 @@ from api.models.codes import (
     WindDirectionCode,
 )
 from api.models.iapp import IAPPSite
-from api.models.etl import ActivityPendingLink
+from api.models.etl import ActivityPendingLink, ETLRecord
 from api.utils.timezones import legacy_local_to_aware
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import DatabaseError
@@ -85,6 +85,19 @@ logging.basicConfig(level=logging.DEBUG)
 logging.getLogger("psycopg").setLevel(logging.DEBUG)
 
 log = logging.getLogger("legacy-import")
+
+ETL_PROGRESS_INTERVAL = 1000  # update the db record every N rows
+
+
+def _update_etl_progress(
+    etl_record: ETLRecord | None, result: MigrationCumulativeTaskResult
+) -> None:
+    # `updated` is auto_now, so saving also refreshes it for anyone watching for stalls
+    if etl_record is None:
+        return
+    etl_record.processed = result.total
+    etl_record.stats = vars(result)
+    etl_record.save(update_fields=["processed", "stats", "updated"])
 
 
 @dataclass
@@ -507,6 +520,7 @@ class LegacyDB:
         restrict_to_subtype: str | None = None,
         pk=None,
         skip_autofill=False,
+        etl_record: ETLRecord | None = None,
     ) -> MigrationCumulativeTaskResult:
 
         from api.tasks import import_single_activity
@@ -534,7 +548,11 @@ class LegacyDB:
         with psycopg.connect(LEGACY_DB_CONNECTION_STRING, row_factory=dict_row) as conn:
             with conn.cursor() as cursor:
                 result = cursor.execute(sourcing_query, sourcing_query_parameters)
-                for row in result.fetchall():
+                rows = result.fetchall()
+                if etl_record is not None:
+                    etl_record.total = len(rows)
+                    etl_record.save(update_fields=["total", "updated"])
+                for row in rows:
                     activity_id = row["activity_id"]
                     task = import_single_activity.apply(
                         args=(activity_id,),
@@ -546,6 +564,8 @@ class LegacyDB:
                     )  # not an async call
                     result = task.get()
                     cumulative_result.add(result)
+                    if cumulative_result.total % ETL_PROGRESS_INTERVAL == 0:
+                        _update_etl_progress(etl_record, cumulative_result)
 
         logging.info("run complete")
         logging.info(cumulative_result)
@@ -556,6 +576,7 @@ class LegacyDB:
         dry_run=False,
         clobber=False,
         source: Literal["all", "random-sample"] = "all",
+        etl_record: ETLRecord | None = None,
     ) -> MigrationCumulativeTaskResult:
         if source not in ("all", "random-sample"):
             raise ValueError(f"Unsupported IAPP source: {source}")
@@ -574,6 +595,18 @@ class LegacyDB:
                         "WHERE random() < 0.02"
                     )
                     site_ids = [row["site_id"] for row in result.fetchall()]
+
+            if etl_record is not None:
+                with conn.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT count(DISTINCT site_id) AS n "
+                        "FROM invasivesbc.site_selection_extract "
+                        "WHERE %(site_ids)s::int[] IS NULL "
+                        "OR site_id = ANY(%(site_ids)s::int[])",
+                        {"site_ids": site_ids},
+                    )
+                    etl_record.total = cursor.fetchone()["n"]
+                etl_record.save(update_fields=["total", "updated"])
 
             for row in fetch_iapp_site_rows(conn, site_ids):
                 site_id = row["site_id"]
@@ -614,6 +647,8 @@ class LegacyDB:
                     status.unspecified_failure = True
                 status.save_skipped = dry_run or (status.pre_existing and not clobber)
                 cumulative_result.add(status)
+                if cumulative_result.total % ETL_PROGRESS_INTERVAL == 0:
+                    _update_etl_progress(etl_record, cumulative_result)
 
         logging.info("IAPP migration complete")
         logging.info(cumulative_result)
@@ -935,7 +970,7 @@ class LegacyDB:
         return stats
 
     @staticmethod
-    def migrate_links():
+    def migrate_links(skip_autofill=False):
         stats = ActivityLinkStatistics()
         to_action = ActivityPendingLink.objects.filter(
             Q(actioned=False) | Q(success=False)
@@ -950,7 +985,7 @@ class LegacyDB:
                 from_activity = Activity.objects.get(id=link.from_activity_id)
                 to_activity = Activity.objects.get(id=link.to_activity_id)
                 from_activity.linked_activities.add(to_activity)
-                from_activity.save()
+                from_activity.save(skip_autofill=skip_autofill)
                 link.success = True
                 stats.succeeded += 1
             except Activity.DoesNotExist as e:

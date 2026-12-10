@@ -12,6 +12,11 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
+            "--force-concurrent",
+            help="Start even if an unfinished run of this task already exists",
+            action="store_true",
+        )
+        parser.add_argument(
             "--dry-run",
             help="Parse legacy users only, do not copy into new database",
             action="store_true",
@@ -19,7 +24,11 @@ class Command(BaseCommand):
         pass
 
     def handle(self, *args, **options):
-        record = ETLRecord.objects.create(task_name="import_users", opts=options)
+        record = ETLRecord.start(
+            "import_users",
+            options,
+            force_concurrent=options["force_concurrent"],
+        )
 
         try:
             stats = LegacyDB.migrate_users(dry_run=options["dry_run"])
