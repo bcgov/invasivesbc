@@ -94,3 +94,43 @@ class S3MediaFiles:
         except Exception as e:
             log.error(e)
             return False
+
+    def generate_presigned_url_with_key(self, key):
+        """
+        Generate presigned url for display from S3 bucket
+        """
+        if not key:
+            return None
+
+        return self.s3_client.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": OBJECT_STORE_PHOTO_UPLOAD_BUCKET, "Key": key},
+            ExpiresIn=3600,
+        )
+
+    def generate_new_presigned_url(self, relative_file_path, mimeType):
+        """
+        Generate presigned url for uploading
+        """
+        return self.s3_client.generate_presigned_url(
+            ClientMethod="put_object",
+            Params={
+                "Bucket": OBJECT_STORE_PHOTO_UPLOAD_BUCKET,
+                "Key": relative_file_path,
+                "ContentType": mimeType,
+            },
+            ExpiresIn=1800,
+        )
+
+    def check_file_in_s3(self, relative_file_path):
+        """
+        Checks if file exists in S3 and returns an error if not
+        """
+        try:
+            self.get_image(relative_file_path)
+            return True
+        except ClientError as e:
+            if e.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
+                log.info(f"Could not find file {relative_file_path} in storage")
+                return False
+            raise
