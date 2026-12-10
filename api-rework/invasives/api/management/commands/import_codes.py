@@ -33,6 +33,7 @@ class Command(BaseCommand):
 
         try:
             stats = LegacyDB.migrate_codes(dry_run=options["dry_run"])
+            LegacyDB.add_hardcoded_codes()
             logging.info(pformat(stats))
             record.processed = stats.attempted
             record.stats = asdict(stats)

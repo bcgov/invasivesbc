@@ -127,7 +127,7 @@ class BaseActivityProcessor:
                 .values_list("invasive_plant__code", flat=True)
             )
         parent.computed_map_symbol = ", ".join(sorted(plants))
-        parent.save()
+        parent.save(update_fields=["computed_map_symbol"])
 
 
 DRAFT_MODEL_MAPPING = {

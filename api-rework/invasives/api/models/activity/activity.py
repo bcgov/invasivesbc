@@ -1,19 +1,19 @@
 import datetime
+import logging
 import uuid
-
-from django.core.exceptions import ValidationError
-from django.db import models, transaction
-from celery import chain
 
 from api.models.activity.activity_subtypes import ActivitySubtypes
 from api.models.enums.activity_type import ActivityType
 from api.models.enums.form_status import FormStatus
 from api.models.mixins.batch import BatchInformation
-from api.models.mixins.geometry import Geometry, DraftGeometry
+from api.models.mixins.geometry import DraftGeometry, Geometry
 from api.models.mixins.platform import Platform
 from api.models.mixins.regional_detail import ComputedLocationFields
-from django.utils import timezone
 from api.utils.timezones import local_today
+from celery import chain
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
+from django.utils import timezone
 
 UUID_SUBSTRING_LENGTH = 8
 

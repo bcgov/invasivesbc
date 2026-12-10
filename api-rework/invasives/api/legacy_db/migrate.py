@@ -537,8 +537,9 @@ def parse_and_migrate_single_activity(
                 status.pre_existing = pre_existing
 
                 if clobber:
-                    log.debug(f"Clobbering old records for {activity_id}")
+                    log.warning(f"Clobbering old records for {activity_id}")
                     Activity.objects.filter(id=activity_id).delete()
+                    status.clobbered = True
 
             try:
                 parsed_activity = LegacyActivity.model_validate(row, extra="forbid")
