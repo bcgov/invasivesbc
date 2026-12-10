@@ -1,5 +1,5 @@
-import { useFormContext } from 'react-hook-form';
-import { useEffect, useMemo } from 'react';
+import { useFormContext, useWatch } from 'react-hook-form';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import CreatableSelect from 'UI/Features/Records/Activity/forms/common/CreatableSelect.tsx/CreatableSelect';
 import Fieldset from 'UI/Features/Records/Activity/forms/common/Fieldset/Fieldset';
@@ -36,31 +36,33 @@ const LinkedActivities = () => {
   const isObservationRecord = useSelector(isActivityObservation);
   const dispatch = useDispatch();
   const {
-    watch,
+    control,
     setValue,
     formState: { disabled }
   } = useFormContext<FormSchema>();
-  const activities = watch('linked_activities');
+  const activities = useWatch({ control, name: 'linked_activities' });
+
+  // Check manually entered Short ID's for Existence and update the 'full' value to the records ID
+  const verifyLinkedRecords = useCallback(async () => {
+    if (!activities) return;
+    const indicesToProcess = activities
+      ?.map((act, idx) => (act.full === act.label ? idx : -1))
+      .filter((idx) => idx !== -1);
+    for (const indices of indicesToProcess) {
+      const { label } = activities[indices];
+      const { payload } = await dispatch(FormActions.validateManualLinkedId({ id: label }));
+      if (!payload) {
+        const updatedActivities = structuredClone(activities);
+        updatedActivities.splice(indices, 1);
+        setValue('linked_activities', updatedActivities);
+      } else {
+        setValue(`linked_activities.${indices}`, payload as LinkedOption);
+      }
+    }
+  }, [activities]);
 
   useEffect(() => {
-    // Check manually entered Short ID's for Existence and update the 'full' value to the records ID
-    (async () => {
-      if (!activities) return;
-      const indicesToProcess = activities
-        ?.map((act, idx) => (act.full === act.label ? idx : -1))
-        .filter((idx) => idx !== -1);
-      for (const indices of indicesToProcess) {
-        const { label } = activities[indices];
-        const { payload } = await dispatch(FormActions.validateManualLinkedId({ id: label }));
-        if (!payload) {
-          const updatedActivities = structuredClone(activities);
-          updatedActivities.splice(indices, 1);
-          setValue('linked_activities', updatedActivities);
-        } else {
-          setValue(`linked_activities.${indices}`, payload as LinkedOption);
-        }
-      }
-    })();
+    verifyLinkedRecords();
   }, [activities]);
 
   const formattedTreatmentRecords = useMemo(() => {
@@ -70,7 +72,7 @@ const LinkedActivities = () => {
     }));
   }, [suggestedTreatmentRecords]);
 
-  if (isObservationRecord) return; // Don't link observation activities to others
+  if (isObservationRecord || !activities) return; // Don't link observation activities to others
   return (
     <Fieldset label={'Related Records'}>
       <CreatableSelect<FormSchema, LinkedOption>
@@ -106,7 +108,7 @@ const LinkedActivities = () => {
                       type="button"
                       className="control-button"
                       value="Open Record"
-                      onClick={() => navigate(`/Records/Activity/${a.full}`)}
+                      onClick={() => navigate(`/Records/Activity/${a.full}/form`)}
                     />
                   </td>
                 ) : (

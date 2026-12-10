@@ -1,6 +1,6 @@
 import { ActivitySubtypes } from 'sharedAPI';
 import { useEffect } from 'react';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useSelector } from 'utils/use_selector';
 import Fieldset from 'UI/Features/Records/Activity/forms/common/Fieldset/Fieldset';
 import SingleSelect from 'UI/Features/Records/Activity/forms/common/SingleSelect/SingleSelect';
@@ -17,11 +17,11 @@ import useFieldPath from 'UI/Features/Records/Activity/forms/plant/hooks/useFiel
 
 const ObservationPlantTerrestrial = () => {
   const FLAT_CODE = 'FL';
-  const { watch, setValue } = useFormContext<TerrestrialPlantObservationSchema>();
+  const { control, setValue } = useFormContext<TerrestrialPlantObservationSchema>();
   const { getPath } = useFieldPath<TerrestrialPlantObservationSchema>('subtype_data.context');
 
-  const aspect = watch(getPath('aspect'));
-  const slope = watch(getPath('slope_percent'));
+  const aspect = useWatch({ control, name: getPath('aspect') });
+  const slope = useWatch({ control, name: getPath('slope_percent') });
 
   const validateSlopeAspect = (_, formValues) => {
     const drill = formValues.subtype_data.context;

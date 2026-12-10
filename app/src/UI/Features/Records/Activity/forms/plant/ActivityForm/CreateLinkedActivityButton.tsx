@@ -2,7 +2,10 @@ import { ActivitySubtypes } from 'sharedAPI';
 import { FormSchema } from '../interfaces';
 import FormActions from 'state/actions/activity/FormActions';
 import Button from 'UI/Reusable/Button/Button';
-import { useDispatch, useSelector } from 'utils/use_selector';
+import { useDispatch } from 'utils/use_selector';
+import { useFormContext, useWatch } from 'react-hook-form';
+import { useNavigate } from 'react-router';
+import { Fragment, useCallback } from 'react';
 
 /**
   @desc Component for adding Form Control buttons to create related records. 
@@ -69,38 +72,48 @@ const CreateLinkedActivityButton = () => {
       }
     ]
   };
-  const handleClick = (links_to: ActivitySubtypes) => {
-    if (!formState) return;
-    dispatch(
+
+  const dispatch = useDispatch();
+  const { control, getValues } = useFormContext<FormSchema>();
+
+  const [subtype, form_status] = useWatch({ control, name: ['subtype', 'form_status'] });
+  const navigate = useNavigate();
+
+  const handleClick = useCallback(async (links_to: ActivitySubtypes) => {
+    const v = structuredClone(getValues());
+    if (!v) return;
+    const res = await dispatch(
       FormActions.duplicateForm({
         subtype: links_to,
+        fullState: v,
         extraFields: {
-          shape: formState?.shape,
+          shape: v?.shape,
           linked_activities: [
             {
-              label: `${formState.short_id} | ${formState.date} | ${formState.created_by}`,
-              full: formState.id
+              label: `${v.short_id} | ${v.date} | ${v.created_by}`,
+              full: v.id
             }
           ]
         } as Partial<FormSchema>
       })
     );
-  };
-  const dispatch = useDispatch();
-  const currentSubtype = useSelector((state) => state.ActivityPage.formType);
-  const isRecordSubmitted = useSelector((state) => state.ActivityPage.formState?.form_status === 'Submitted');
-  const formState = useSelector((state) => state.ActivityPage?.formState);
-  const shouldHideFields = !isRecordSubmitted || !currentSubtype || !CONFIG?.[currentSubtype];
+    if (res.meta.requestStatus === 'fulfilled') {
+      navigate('/submission/activity/form');
+    }
+  }, []);
+
+  const isSubmitted = form_status === 'Submitted';
+  const shouldHideFields = !isSubmitted || !subtype || !CONFIG?.[subtype];
 
   if (shouldHideFields) return;
   return (
-    <>
-      {CONFIG[currentSubtype].map((o) => (
+    <Fragment>
+      {CONFIG[subtype].map((o) => (
         <Button onClick={() => handleClick(o.links_to)} className="control-button" key={o.links_to}>
           Create {o.label} Entry
         </Button>
       ))}
-    </>
+    </Fragment>
   );
 };
 export default CreateLinkedActivityButton;

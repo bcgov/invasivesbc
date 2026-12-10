@@ -17,7 +17,7 @@ input[type='button']:hover {
   }
 
   .back-button {
-    margin: 1rem auto auto 1rem;
+    margin: 1rem auto 0 1rem;
   }
 
   .form-section {
@@ -88,6 +88,7 @@ input[type='button']:hover {
 #activity-form {
   display: flex;
   flex-flow: row wrap;
+  align-items: center;
   background-color: white;
   padding: 1em;
   width: var(--form-container-width);

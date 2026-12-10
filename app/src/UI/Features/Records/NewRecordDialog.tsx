@@ -23,6 +23,7 @@ const NewRecordDialog = () => {
   const navigate = useNavigate();
   const open = useSelector((state) => state.UserSettings.newRecordDialogueState.open);
   const mode = useSelector((state) => state.UserSettings.newRecordDialogueState.viewLayout);
+  const copyBuffer = useSelector((state) => state.ActivityPage?.activity_copy_buffer);
 
   const methods = useForm<NewRecordForm>({
     mode: 'onChange',
@@ -60,12 +61,17 @@ const NewRecordDialog = () => {
   }, [type, category]);
 
   const onSubmit: SubmitHandler<NewRecordForm> = async (data) => {
-    const result =
-      mode === 'new'
-        ? await dispatch(FormActions.createNewForm(data.subtype))
-        : await dispatch(FormActions.duplicateForm({ subtype: data.subtype }));
-    if (result.meta.requestStatus !== 'fulfilled') return;
-    navigate('/Records/Activity/new/form');
+    let result;
+
+    if (mode === 'new') {
+      result = await dispatch(FormActions.createNewForm(data.subtype));
+    } else if (copyBuffer) {
+      result = await dispatch(
+        FormActions.duplicateForm({ subtype: data.subtype, fullState: structuredClone(copyBuffer) })
+      );
+    }
+    if (!result && result.meta.requestStatus !== 'fulfilled') return;
+    navigate('/submission/activity/form');
   };
 
   useEffect(() => {

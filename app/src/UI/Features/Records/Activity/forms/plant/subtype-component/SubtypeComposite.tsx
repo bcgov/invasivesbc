@@ -1,4 +1,5 @@
 import { ActivitySubtypes } from 'sharedAPI';
+import { useFormContext, useWatch } from 'react-hook-form';
 import TreatmentMechPlantTerrestrial from './treatment-mech-plant-terrestrial/TreatmentMechPlantTerrestrial';
 import TreatmentMechPlantAquatic from './treatment-mech-plant-aquatic/TreatmentMechPlantAquatic';
 import MonitoringChemMechPlant from './monitoring-chem-mech-plant/MonitoringChemMechPlant';
@@ -9,15 +10,16 @@ import BiocontrolCollection from './biocontrol-collection/BiocontrolCollection';
 import TreatmentChemicalPlant from './treatment-chemical-plant/TreatmentChemicalPlant';
 import ObservationPlantAquatic from 'UI/Features/Records/Activity/forms/plant/subtype-component/observation-plant-aquatic/ObservationPlantAquatic';
 import ObservationPlantTerrestrial from 'UI/Features/Records/Activity/forms/plant/subtype-component/observation-plant-terrestrial/ObservationPlantTerrestrial';
-import { useSelector } from 'utils/use_selector';
+import { FormSchema } from '../interfaces';
 
 /**
  * @desc Handles the Branching Subtypes for Forms, matches Subtype to required Subfields
  */
 const SubtypeComposite = () => {
-  const formType = useSelector((state) => state.ActivityPage?.formType);
+  const { control } = useFormContext<FormSchema>();
+  const type = useWatch({ control, name: 'subtype' });
 
-  if (!formType) return;
+  if (!type) return;
   return {
     [ActivitySubtypes.Observation_Plant_Terrestrial]: <ObservationPlantTerrestrial />,
     [ActivitySubtypes.Observation_Plant_Aquatic]: <ObservationPlantAquatic />,
@@ -31,7 +33,7 @@ const SubtypeComposite = () => {
     [ActivitySubtypes.Monitoring_Biocontrol_Dispersal_Plant_Terrestrial]: <BiocontrolDispersalMonitoring />,
     [ActivitySubtypes.Biocontrol_Collection]: <BiocontrolCollection />,
     [ActivitySubtypes.Biocontrol_Release]: <BiocontrolRelease />
-  }[formType];
+  }[type];
 };
 
 export default SubtypeComposite;

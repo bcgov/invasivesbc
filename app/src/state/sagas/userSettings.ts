@@ -97,10 +97,6 @@ function* handle_USER_SETTINGS_GET_INITIAL_STATE_REQUEST(action) {
   yield put(UserSettings.InitState.getSuccess({ ...defaultRecordSet, ...recordSets }));
 }
 
-function* handle_USER_SETTINGS_SET_ACTIVE_ACTIVITY_REQUEST(action) {
-  yield put(UserSettings.Activity.setActiveActivityIdSuccess(action.payload));
-}
-
 function* handle_USER_SETTINGS_SET_ACTIVE_IAPP_REQUEST(action) {
   yield put(UserSettings.IAPP.setActiveSuccess(action.payload));
 }
@@ -148,7 +144,6 @@ function* userSettingsSaga() {
     takeEvery(AuthActions.initializeComplete.type, handle_APP_AUTH_READY),
     takeEvery(APIDocs.getRequest.type, handle_GET_API_DOC_REQUEST),
     takeEvery(UserSettings.InitState.get, handle_USER_SETTINGS_GET_INITIAL_STATE_REQUEST),
-    takeEvery(UserSettings.Activity.setActiveActivityId, handle_USER_SETTINGS_SET_ACTIVE_ACTIVITY_REQUEST),
     takeEvery(UserSettings.IAPP.setActive, handle_USER_SETTINGS_SET_ACTIVE_IAPP_REQUEST),
     takeEvery(UserSettings.Boundaries.addToSet, handle_USER_SETTINGS_ADD_BOUNDARY_TO_SET_REQUEST),
     takeEvery(UserSettings.Boundaries.removeFromSet, handle_USER_SETTINGS_REMOVE_BOUNDARY_FROM_SET_REQUEST),

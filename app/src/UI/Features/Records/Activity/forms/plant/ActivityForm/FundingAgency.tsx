@@ -1,4 +1,4 @@
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useMemo } from 'react';
 import tooltips from '../content/tooltips';
 import { FormSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
@@ -21,13 +21,16 @@ const FundingAgency = ({ width = Width.Full }: PropTypes) => {
   const username = useSelector((state) => state.Auth?.username);
   const userIsAdmin = useSelector((state) => state.Auth?.roles.some((r) => r.role_name === Role.MASTER_ADMINISTRATOR));
 
-  const { watch } = useFormContext<FormSchema>();
-  const createdBy = watch('created_by');
+  const {
+    control,
+    formState: { disabled }
+  } = useFormContext<FormSchema>();
+  const createdBy = useWatch({ control, name: 'created_by' });
 
   const optionsAvailableToUser = useMemo(() => {
-    if (createdBy !== username || userIsAdmin) return agencyCodes;
+    if (createdBy !== username || userIsAdmin || disabled) return agencyCodes;
     return agencyCodes.filter(({ code }) => userAgencies?.includes(code as string) || code === NOT_REQUIRED);
-  }, [agencyCodes, userAgencies, createdBy, username]);
+  }, [agencyCodes, userAgencies, createdBy, username, userIsAdmin, disabled]);
 
   return (
     <MultiSelect

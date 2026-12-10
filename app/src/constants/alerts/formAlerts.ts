@@ -37,6 +37,18 @@ const formAlerts: Record<PropertyKey, AlertMessage> = {
     severity: AlertSeverity.Error,
     subject: AlertSubjects.Form,
     autoClose: 8
+  },
+  recordRetrievedFromCache: {
+    content: 'Retrieved from local cache.',
+    severity: AlertSeverity.Info,
+    subject: AlertSubjects.Form,
+    autoClose: 5
+  },
+  recordRetrievedFromLocal: {
+    content: 'Retrieved from local records.',
+    severity: AlertSeverity.Info,
+    subject: AlertSubjects.Form,
+    autoClose: 5
   }
 };
 

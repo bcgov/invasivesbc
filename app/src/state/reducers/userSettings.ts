@@ -86,8 +86,6 @@ function createUserSettingsReducer(_configuration: AppConfig) {
     return createNextState(state, (draftState: Draft<UserSettingsState>) => {
       if (UserSettings.toggleRecordExpandSuccess.match(action)) {
         draftState.recordsExpanded = !draftState.recordsExpanded;
-      } else if (UserSettings.Activity.setActiveActivityIdSuccess.match(action)) {
-        draftState.activeActivity = action.payload;
       } else if (UserSettings.Boundaries.setSuccess.match(action)) {
         draftState.boundaries = action.payload;
       } else if (UserSettings.KML.deleteSuccess.match(action)) {
@@ -257,7 +255,7 @@ function createUserSettingsReducer(_configuration: AppConfig) {
         }
       } else if (Activity.deleteSuccess.match(action)) {
         draftState.activeActivity = null;
-      } else if (Activity.get.match(action)) {
+      } else if (Activity.get.match(action) || UserSettings.Activity.updateActiveActivity.match(action)) {
         draftState.activeActivity = action.payload;
       } else if (Activity.getActivity.fulfilled.match(action)) {
         draftState.activeActivity = action.meta.arg;
@@ -322,7 +320,7 @@ function createUserSettingsReducer(_configuration: AppConfig) {
         if (foundIndex != -1) {
           draftState.offlineDocs.splice(foundIndex, 1);
         }
-      } else if (Activity.copySuccess.match(action) || FormActions.startDuplicateForm.match(action)) {
+      } else if (FormActions.startDuplicateForm.match(action)) {
         draftState.newRecordDialogueState = {
           open: true,
           viewLayout: 'duplicate'
@@ -335,10 +333,6 @@ function createUserSettingsReducer(_configuration: AppConfig) {
         FormActions.duplicateForm.pending.match(action)
       ) {
         draftState.newRecordDialogueState.open = false;
-      } else if (FormActions.createNewForm.fulfilled.match(action)) {
-        draftState.activeActivity = action.payload.newFormId;
-      } else if (FormActions.duplicateForm.fulfilled.match(action)) {
-        draftState.activeActivity = action.payload.data.id;
       } else if (FormActions.sendForm.fulfilled.match(action)) {
         draftState.activeActivity = action.payload?.id;
       } else if (UserSettings.RecordSet.setSort.match(action)) {

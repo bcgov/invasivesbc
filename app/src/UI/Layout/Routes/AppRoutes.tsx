@@ -42,6 +42,9 @@ const ActivityFormWrapper = React.lazy(
   () => import('UI/Features/Records/Activity/forms/plant/ActivityForm/ActivityFormWrapper')
 );
 
+const ReadOnlyActivityForm = React.lazy(
+  () => import('UI/Features/Records/Activity/forms/plant/ActivityForm/ReadOnlyActivityForm')
+);
 const MyTeamsPage = React.lazy(() => import('UI/Features/MyTeamsPage/MyTeamsPage'));
 const TeamViewer = React.lazy(() => import('UI/Features/MyTeamsPage/TeamViewer/TeamViewer'));
 const CreateTeam = React.lazy(() => import('UI/Features/MyTeamsPage/subcomponents/CreateNewTeam/CreateNewTeam'));
@@ -70,7 +73,8 @@ const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/Landing" replace />} />
-      <Route path="/Records/Activity/:id/:mode" element={<ActivityFormWrapper />} />
+      <Route path="/Records/Activity/:id/:mode" element={<ReadOnlyActivityForm />} />
+      <Route path="/submission/activity/:mode" element={<ActivityFormWrapper />} />
       <Route path="/Map" Component={() => <></>} />
       <Route path="/Landing" Component={() => <LandingComponent />} />
       <Route path="/Records/LegacyForm/:id/:mode" Component={() => <Activity />}></Route>

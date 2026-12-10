@@ -45,6 +45,7 @@ const Participants = () => {
               required
               tooltip={tooltips.basic.pac_number}
               width={Width.Half}
+              error={get(errors, `participants.${index}.pac_number`)}
               {...register(`participants.${index}.pac_number`, {
                 required: true,
                 valueAsNumber: true,

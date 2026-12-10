@@ -62,8 +62,6 @@ class WbContext(Schema):
     inflow_seasonal: List[str]
     outflow_permanent: List[str]
     outflow_seasonal: List[str]
-    water_use: List[str]
-    waterlevel_management: List[str]
     shoreline_types: List[ShorelineType]
 
     @staticmethod
@@ -100,22 +98,6 @@ class WbContext(Schema):
             model=WaterbodyOutflowSeasonal,
             adr=obj.activity_data_record,
             field="flow_code__code",
-        )
-
-    @staticmethod
-    def resolve_water_use(obj: WbCtx):
-        return _get_codes(
-            model=WaterbodyUse,
-            adr=obj.activity_data_record,
-            field="waterbody_use__code",
-        )
-
-    @staticmethod
-    def resolve_waterlevel_management(obj: WbCtx):
-        return _get_codes(
-            model=WaterbodyLevelManagement,
-            adr=obj.activity_data_record,
-            field="waterlevel_management__code",
         )
 
     @staticmethod
@@ -166,6 +148,8 @@ class SubtypeData(Schema):
     adjacent_land_use: List[str]
     substrate_type: List[str]
     shoreline_types: List[ShorelineType]
+    water_use: List[str]
+    waterlevel_management: List[str]
 
     @staticmethod
     def resolve_adjacent_land_use(obj: Activity):
@@ -211,6 +195,18 @@ class SubtypeData(Schema):
             activity_data_record__activity_id=obj.id
         ).values_list("substrate_type__code", flat=True)
 
+    @staticmethod
+    def resolve_waterlevel_management(obj: Activity):
+        return WaterbodyLevelManagement.objects.filter(
+            activity_data_record__activity_id=obj.id
+        ).values_list("waterlevel_management__code", flat=True)
+
+    @staticmethod
+    def resolve_water_use(obj: Activity):
+        return WaterbodyUse.objects.filter(
+            activity_data_record__activity_id=obj.id
+        ).values_list("waterbody_use__code", flat=True)
+
 
 ##########
 # Draft
@@ -254,22 +250,6 @@ class DraftWbContext(WbContext):
             model=DraftWaterbodyOutflowSeasonal,
             adr=obj.activity_data_record,
             field="flow_code__code",
-        )
-
-    @staticmethod
-    def resolve_water_use(obj: WbCtx):
-        return _get_codes(
-            model=DraftWaterbodyUse,
-            adr=obj.activity_data_record,
-            field="waterbody_use__code",
-        )
-
-    @staticmethod
-    def resolve_waterlevel_management(obj: WbCtx):
-        return _get_codes(
-            model=DraftWaterbodyLevelManagement,
-            adr=obj.activity_data_record,
-            field="waterlevel_management__code",
         )
 
     @staticmethod
@@ -348,6 +328,18 @@ class DraftSubtypeData(SubtypeData):
         return DraftWaterbodySubstrateType.objects.filter(
             activity_data_record__activity_id=obj.id
         ).values_list("substrate_type__code", flat=True)
+
+    @staticmethod
+    def resolve_waterlevel_management(obj: DraftActivity):
+        return DraftWaterbodyLevelManagement.objects.filter(
+            activity_data_record__activity_id=obj.id
+        ).values_list("waterlevel_management__code", flat=True)
+
+    @staticmethod
+    def resolve_water_use(obj: DraftActivity):
+        return DraftWaterbodyUse.objects.filter(
+            activity_data_record__activity_id=obj.id
+        ).values_list("waterbody_use__code", flat=True)
 
 
 ##########

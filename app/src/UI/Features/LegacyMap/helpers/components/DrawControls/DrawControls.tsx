@@ -31,6 +31,7 @@ import { FeatureGated } from 'UI/Reusable/Predicates/FeatureGated';
 import bbox from '@turf/bbox';
 import { PointLike } from 'maplibre-gl';
 import recordsetLayerRe from 'constants/recordsetLayerRegex';
+import { reActivityPageUrl } from 'sharedAPI/src/regex';
 
 // @ts-expect-error mapboxdraw compatibility with maplibre-gl issue
 MapboxDraw.constants.classes.CONTROL_BASE = 'maplibregl-ctrl';
@@ -39,10 +40,6 @@ MapboxDraw.constants.classes.CONTROL_PREFIX = 'maplibregl-ctrl-';
 // @ts-expect-error mapboxdraw compatibility with maplibre-gl issue
 MapboxDraw.constants.classes.CONTROL_GROUP = 'maplibregl-ctrl-group';
 
-enum UrlStub {
-  Activity = 'Activity',
-  Legacy = 'LegacyForm'
-}
 const DrawControls = ({ mapReady }) => {
   const map = useContext(MapContext) as maplibregl.Map;
 
@@ -59,15 +56,11 @@ const DrawControls = ({ mapReady }) => {
   const [prevGeoTrackingMode, setPrevGeoTrackingMode] = useState<boolean>(false);
 
   // Form Shapes
-  const EMPTY_OBJECT = {}; //  a stable reference for the default value to avoid unnecessary re-renders
   const url = useSelector((state) => state.AppMode.url);
 
   const activeFormShape = useSelector((state) => {
-    if (!url) return;
-    if (new RegExp(/\/Activity/).test(url)) {
+    if (!url || reActivityPageUrl.test(url)) {
       return state.ActivityPage?.formState?.shape;
-    } else if (new RegExp(/\/LegacyForm/).test(url)) {
-      return state.ActivityPage.activity?.geometry?.[0] ?? EMPTY_OBJECT;
     }
     return null;
   });
@@ -225,7 +218,7 @@ const DrawControls = ({ mapReady }) => {
     // - A feature is already present
     // - User is not the creator or cannot edit
     // - Not on the Activity page
-    if (isActivityGeoEmpty || isFeaturePresent || !url?.includes(UrlStub.Activity)) return;
+    if (isActivityGeoEmpty || isFeaturePresent || url?.match(reActivityPageUrl)) return;
 
     drawInstance?.current?.deleteAll();
     drawInstance?.current?.add({
@@ -450,14 +443,7 @@ const DrawControls = ({ mapReady }) => {
       setMode(TargetMode.TRIP_PLANNING);
     } else if (drawingCustomLayer) {
       setMode(TargetMode.CUSTOM_LAYER);
-    } else if (url?.includes(UrlStub.Legacy)) {
-      if (currGeoTrackingMode || prevGeoTrackingMode) {
-        setMode(TargetMode.ACTIVITY_GEO_TRACK);
-        disableDrawButtons(true);
-      } else {
-        setMode(TargetMode.LEGACY_FORM);
-      }
-    } else if (url?.includes(UrlStub.Activity)) {
+    } else if (url?.match(reActivityPageUrl)) {
       setMode(TargetMode.ACTIVITY_FORM);
       disableDrawButtons(false);
     } else {

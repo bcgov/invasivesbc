@@ -1,4 +1,4 @@
-import { get, useFormContext } from 'react-hook-form';
+import { get, useFormContext, useWatch } from 'react-hook-form';
 import { Fragment, useEffect, useState } from 'react';
 import TreatmentChemicalPlantDetails from './TreatmentChemicalPlantDetails';
 import Fieldset from 'UI/Features/Records/Activity/forms/common/Fieldset/Fieldset';
@@ -62,7 +62,7 @@ const TreatmentChemicalPlant = () => {
 
   const {
     register,
-    watch,
+    control,
     trigger,
     setValue,
     formState: { isDirty, errors, disabled }
@@ -73,10 +73,10 @@ const TreatmentChemicalPlant = () => {
   const codes = useSelector((state) => state.ActivityPage.formCodes);
   const wellsInArea = useSelector((state) => state.ActivityPage?.wellsInRecordArea);
 
-  const well_entries = watch(getPath('well_entries'));
-  const ntz_bool = watch(getContextPath('ntz_reduction'));
-  const temp_c = watch(getContextPath('temperature_c'));
-  const wind_speed = watch(getContextPath('wind_speed_kmh'));
+  const well_entries = useWatch({ control, name: getPath('well_entries') });
+  const ntz_bool = useWatch({ control, name: getContextPath('ntz_reduction') });
+  const temp_c = useWatch({ control, name: getContextPath('temperature_c') });
+  const wind_speed = useWatch({ control, name: getContextPath('wind_speed_kmh') });
 
   const temperatureConsent = useLocalStorage('isTemperatureAccurate');
   const windSpeedConsent = useLocalStorage('isWindSpeedAccurate');

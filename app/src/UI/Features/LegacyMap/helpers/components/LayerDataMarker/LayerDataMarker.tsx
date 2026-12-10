@@ -6,6 +6,7 @@ import { MapContext } from '../MapContext';
 import LayerDataMarkerContent from './LayerDataMarkerContent';
 import { useDispatch, useSelector } from 'utils/use_selector';
 import recordsetLayerRe from 'constants/recordsetLayerRegex';
+import { reActivityPageUrl } from 'sharedAPI/src/regex';
 
 const LayerDataMarker = () => {
   const MINIMUM_ZOOM = 12;
@@ -23,7 +24,7 @@ const LayerDataMarker = () => {
   // Allow for Copying records geometry
   const url = useSelector((state) => state.AppMode.url);
   const editPermission = useSelector((state) => !!state.ActivityPage.recordActions?.includes('EDIT'));
-  const userCanCopyShape = useMemo(() => editPermission && /\/Activity\//.test(url ?? ''), [url, editPermission]);
+  const userCanCopyShape = useMemo(() => editPermission && url && reActivityPageUrl.test(url), [url, editPermission]);
 
   const drawToolsActive = useRef<boolean>(false);
   const editModeActive = useRef<boolean>(false);

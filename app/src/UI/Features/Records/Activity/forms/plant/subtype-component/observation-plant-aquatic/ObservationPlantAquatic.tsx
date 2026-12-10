@@ -173,8 +173,10 @@ const ObservationPlantAquatic = () => {
               label={'Percent Covered (%)'}
               tooltip={tooltips.plant.waterbody.shoreline_percent}
               width={Width.Half}
+              required
               {...register(getPath(`shoreline_types.${index}.percent_covered`), {
                 valueAsNumber: true,
+                required: true,
                 validate: {
                   isValidInteger: (val) => isValidInteger(val)
                 }
