@@ -17,7 +17,7 @@ import { GeoTrackingStatus } from 'constants/geoTrackingStatus';
 import DrawToolActions from 'state/actions/drawtool/drawToolActions';
 import { FormSchema, TerrestrialChemicalTreatmentSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
-import { RecordAction, RecordMetadata } from 'api/api-schema';
+import { Metadata, RecordAction } from 'api/api-schema';
 
 interface ActivityState {
   [MIGRATION_VERSION_KEY]: number;
@@ -28,7 +28,7 @@ interface ActivityState {
   activityErrors: any[]; // TODO: Remove all relations to this legacy state
   formCodes: Record<PropertyKey, Array<FormCode>>;
   error: boolean;
-  formMetadata?: RecordMetadata;
+  formMetadata?: Metadata;
   pasteCount: number;
   failCode: number | null;
   formType?: ActivitySubtypes;
@@ -113,6 +113,9 @@ const deleteFormState = (draftState: ActivityState) => {
   delete draftState.formId;
   delete draftState.formType;
   delete draftState.formMetadata;
+  draftState.suggestions.recordsInArea = [];
+  draftState.suggestedJurisdictions = []; // Legacy flow
+  draftState.suggestions.jurisdictions = []; // Intended replacement as part of retiring node
   return draftState;
 };
 
@@ -245,6 +248,9 @@ function createActivityReducer() {
       } else if (FormActions.clearFormState.match(action) && draftState.formState) {
         delete draftState.geometry_details;
         delete draftState.wellsInRecordArea;
+        draftState.suggestions.recordsInArea = [];
+        draftState.suggestions.jurisdictions = [];
+        draftState.suggestedJurisdictions = [];
         if (draftState.formType) {
           Object.assign(draftState.formState, {
             ...getDefaultFormState(draftState.formType, { created_by: draftState.formState.created_by }),

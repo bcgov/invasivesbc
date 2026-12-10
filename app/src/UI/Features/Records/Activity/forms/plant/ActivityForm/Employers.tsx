@@ -21,13 +21,16 @@ const Employer = ({ width = Width.Full }: PropTypes) => {
   const username = useSelector((state) => state.Auth?.username);
   const userIsAdmin = useSelector((state) => state.Auth?.roles.some((r) => r.role_name === Role.MASTER_ADMINISTRATOR));
 
-  const { watch } = useFormContext<FormSchema>();
+  const {
+    watch,
+    formState: { disabled }
+  } = useFormContext<FormSchema>();
   const createdBy = watch('created_by');
 
   const optionsAvailableToUser = useMemo(() => {
-    if (createdBy !== username || userIsAdmin) return employerCodes;
+    if (createdBy !== username || userIsAdmin || disabled) return employerCodes;
     return employerCodes.filter(({ code }) => userEmployers?.includes(code as string) || code === NOT_REQUIRED);
-  }, [employerCodes, userEmployers, createdBy, username]);
+  }, [employerCodes, userEmployers, createdBy, username, userIsAdmin, disabled]);
 
   return (
     <MultiSelect

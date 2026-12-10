@@ -209,30 +209,28 @@ const TreatmentChemicalPlantCalculations = () => {
 
   return (
     <Fieldset label={'Calculations'}>
-      <div id="calculation-table">
-        {violation ? (
-          <AdvisoryMessage text={violation} />
-        ) : (
-          <StyledTable>
-            <thead>
-              <tr>
-                {Object.keys(calculations[0] ?? {}).map((key) => (
-                  <th key={key}>{columnKeyToLabel(key)}</th>
+      {violation ? (
+        <AdvisoryMessage text={violation} />
+      ) : (
+        <StyledTable>
+          <thead>
+            <tr>
+              {Object.keys(calculations[0] ?? {}).map((key) => (
+                <th key={key}>{columnKeyToLabel(key)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {calculations.map((c, index) => (
+              <tr key={index}>
+                {Object.entries(c).map(([k, v]) => (
+                  <td key={k}>{formattedColumn(v, k as keyof typeof columnLabelMap)}</td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {calculations.map((c, index) => (
-                <tr key={index}>
-                  {Object.entries(c).map(([k, v]) => (
-                    <td key={k}>{formattedColumn(v, k as keyof typeof columnLabelMap)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </StyledTable>
-        )}
-      </div>
+            ))}
+          </tbody>
+        </StyledTable>
+      )}
       <Debug>
         <Accordion
           title={
