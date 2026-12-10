@@ -118,6 +118,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ninja/app_report/bug_report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bug Reports */
+        get: operations["api_protocol_app_report_api_get_bug_reports"];
+        put?: never;
+        /** Create Bug Report */
+        post: operations["api_protocol_app_report_api_create_bug_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ninja/app_report/bug_report/{bug_report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bug Report */
+        get: operations["api_protocol_app_report_api_get_bug_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ninja/auth/user": {
         parameters: {
             query?: never;
@@ -169,6 +204,23 @@ export interface paths {
         put?: never;
         /** Request Access */
         post: operations["api_protocol_auth_api_request_access"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ninja/files/get_presigned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get Presigned Url */
+        post: operations["api_protocol_files_api_get_presigned_url"];
         delete?: never;
         options?: never;
         head?: never;
@@ -443,41 +495,6 @@ export interface paths {
         };
         /** Zone Vector Tile */
         get: operations["api_protocol_map_tiles_vector_tiles_zone_vector_tile"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ninja/app_report/bug_report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Bug Reports */
-        get: operations["api_protocol_app_report_api_get_bug_reports"];
-        put?: never;
-        /** Create Bug Report */
-        post: operations["api_protocol_app_report_api_create_bug_report"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ninja/app_report/bug_report/{bug_report_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Bug Report */
-        get: operations["api_protocol_app_report_api_get_bug_report"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1771,10 +1788,6 @@ export interface components {
             outflow_permanent: string[];
             /** Outflow Seasonal */
             outflow_seasonal: string[];
-            /** Water Use */
-            water_use: string[];
-            /** Waterlevel Management */
-            waterlevel_management: string[];
             /** Shoreline Types */
             shoreline_types: components["schemas"]["ShorelineType"][];
         };
@@ -1889,9 +1902,9 @@ export interface components {
             /** Linking Activities */
             linking_activities: components["schemas"]["ActivityPlantRowOut"][];
             /** Created By */
-            created_by: string | null;
+            created_by?: string | null;
             /** Updated By */
-            updated_by: string | null;
+            updated_by?: string | null;
         };
         /** MicrositeConditionOut */
         MicrositeConditionOut: {
@@ -2658,10 +2671,6 @@ export interface components {
             outflow_permanent: string[];
             /** Outflow Seasonal */
             outflow_seasonal: string[];
-            /** Water Use */
-            water_use: string[];
-            /** Waterlevel Management */
-            waterlevel_management: string[];
             /** Shoreline Types */
             shoreline_types: components["schemas"]["ShorelineType"][];
         };
@@ -2993,6 +3002,10 @@ export interface components {
             substrate_type: string[];
             /** Shoreline Types */
             shoreline_types: components["schemas"]["ShorelineType"][];
+            /** Water Use */
+            water_use: string[];
+            /** Waterlevel Management */
+            waterlevel_management: string[];
         };
         /** Entries */
         api__protocol__activity__plants_out__subtypes__observation_aquatic__Entries: {
@@ -3024,6 +3037,10 @@ export interface components {
             substrate_type: string[];
             /** Shoreline Types */
             shoreline_types: components["schemas"]["ShorelineType"][];
+            /** Water Use */
+            water_use: string[];
+            /** Waterlevel Management */
+            waterlevel_management: string[];
         };
         /** Context */
         api__protocol__activity__plants_out__subtypes__observation_terrestrial__Context: {
@@ -3159,6 +3176,113 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["MechanicalTreatmentEntryOut"][];
         };
+        /** SingleBugReportOut */
+        SingleBugReportOut: {
+            /**
+             * Files
+             * @default []
+             */
+            files: string[];
+            /** Issue Type */
+            issue_type: string;
+            /** Id */
+            id?: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Created Timestamp
+             * Format: date-time
+             */
+            created_timestamp: string;
+            /** Description */
+            description: string;
+            /** Device */
+            device: string;
+            /** Expected Behavior */
+            expected_behavior?: string | null;
+            /** Reproducible */
+            reproducible: boolean;
+            /** Offline */
+            offline: boolean;
+            /** Online */
+            online: boolean;
+            /**
+             * Status
+             * @default Open
+             */
+            status: string;
+        };
+        /** BugReportFileInSchema */
+        BugReportFileInSchema: {
+            /** Name */
+            name: string;
+            /** Relative Path */
+            relative_path: string;
+            /** Mime Type */
+            mime_type: string;
+        };
+        /** CreateBugReportInSchema */
+        CreateBugReportInSchema: {
+            device: components["schemas"]["PlatformSource"];
+            /** Description */
+            description: string;
+            /** Title */
+            title: string;
+            /** Reproducible */
+            reproducible: boolean;
+            /** Expected Behavior */
+            expected_behavior: string | null;
+            /** Offline */
+            offline: boolean;
+            /** Online */
+            online: boolean;
+            /** Issue Type */
+            issue_type: string;
+            /**
+             * Files
+             * @default []
+             */
+            files: components["schemas"]["BugReportFileInSchema"][];
+        };
+        /**
+         * PlatformSource
+         * @enum {string}
+         */
+        PlatformSource: "Ios" | "Android" | "Batch" | "Web" | "Unknown";
+        /** BugReportResponseOut */
+        BugReportResponseOut: {
+            /** Entries */
+            entries: components["schemas"]["BugReportRowOut"][];
+        };
+        /** BugReportRowOut */
+        BugReportRowOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Has Attachments */
+            has_attachments: string;
+            /** Issue Type */
+            issue_type: string;
+            /** Time */
+            time: string;
+            /** Offline Online */
+            offline_online: string;
+            /** Reproducible */
+            reproducible: string;
+            /** Id */
+            id?: number | null;
+            /** Title */
+            title: string;
+            /** Device */
+            device: string;
+            /**
+             * Status
+             * @default Open
+             */
+            status: string;
+        };
         /** UserProfileOut */
         UserProfileOut: {
             /** Employers */
@@ -3208,6 +3332,22 @@ export interface components {
             roles: string[];
             /** Comments */
             comments: string | null;
+        };
+        /** GetPresignedUrlOut */
+        GetPresignedUrlOut: {
+            /** Relative Path */
+            relative_path: string;
+            /** Presigned Url */
+            presigned_url: string;
+        };
+        /** GetPresignedUrlSchema */
+        GetPresignedUrlSchema: {
+            /** Directory */
+            directory?: string | null;
+            /** Name */
+            name: string;
+            /** Mime Type */
+            mime_type: string;
         };
         /** DraftActivityPlantRowOut */
         DraftActivityPlantRowOut: {
@@ -3650,17 +3790,17 @@ export interface components {
             description: string;
             /** Employers */
             employers?: string | null;
-            /** Founder */
-            founder: string;
             /**
              * Founding Date
              * Format: date
              */
             founding_date: string;
-            /** Invitee */
-            invitee: string;
             /** Name */
             name: string;
+            /** Founder */
+            founder: string;
+            /** Invitee */
+            invitee: string;
             status: components["schemas"]["InviteStatus"];
         };
         /**
@@ -3703,10 +3843,10 @@ export interface components {
             join_date: string;
             /** Leave Date */
             leave_date?: string | null;
-            /** Name */
-            name: string;
             /** Subject */
             subject: string;
+            /** Name */
+            name: string;
         };
         /**
          * UpdateTeamSchema
@@ -3736,92 +3876,6 @@ export interface components {
             /** Invitation Id */
             invitation_id: number;
             response: components["schemas"]["InviteStatus"];
-        };
-        /** CreateBugReportInSchema */
-        CreateBugReportInSchema: {
-            device: components["schemas"]["PlatformSource"];
-            /** Description */
-            description: string;
-            /** Title */
-            title: string;
-            /** Reproducible */
-            reproducible: boolean;
-            /** Expected Behavior */
-            expected_behavior: string | null;
-            /** Offline */
-            offline: boolean;
-            /** Online */
-            online: boolean;
-            /** Issue Type */
-            issue_type: string;
-        };
-        /**
-         * PlatformSource
-         * @enum {string}
-         */
-        PlatformSource: "Ios" | "Android" | "Batch" | "Web" | "Unknown";
-        /** BugReportResponseOut */
-        BugReportResponseOut: {
-            /** Entries */
-            entries: components["schemas"]["BugReportRowOut"][];
-        };
-        /** BugReportRowOut */
-        BugReportRowOut: {
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Issue Type */
-            issue_type: string;
-            /** Time */
-            time: string;
-            /** Offline Online */
-            offline_online: string;
-            /** Reproducible */
-            reproducible: string;
-            /** Id */
-            id?: number | null;
-            /** Title */
-            title: string;
-            /** Device */
-            device: string;
-            /**
-             * Status
-             * @default Open
-             */
-            status: string;
-        };
-        /** SingleBugReportOut */
-        SingleBugReportOut: {
-            /** Issue Type */
-            issue_type: string;
-            /** Id */
-            id?: number | null;
-            /** Title */
-            title: string;
-            /**
-             * Created Timestamp
-             * Format: date-time
-             */
-            created_timestamp: string;
-            /** Description */
-            description: string;
-            /** Device */
-            device: string;
-            /** Expected Behavior */
-            expected_behavior?: string | null;
-            /** Reproducible */
-            reproducible: boolean;
-            /** Offline */
-            offline: boolean;
-            /** Online */
-            online: boolean;
-            /**
-             * Status
-             * @default Open
-             */
-            status: string;
         };
     };
     responses: never;
@@ -3935,8 +3989,16 @@ export type ApiProtocolActivityPlantsOutSubtypesTreatmentMechanicalAquaticDraftS
 export type ApiProtocolActivityPlantsOutSubtypesTreatmentMechanicalAquaticSubtypeData = components['schemas']['api__protocol__activity__plants_out__subtypes__treatment_mechanical_aquatic__SubtypeData'];
 export type ApiProtocolActivityPlantsOutSubtypesTreatmentMechanicalTerrestrialDraftSubtypeData = components['schemas']['api__protocol__activity__plants_out__subtypes__treatment_mechanical_terrestrial__DraftSubtypeData'];
 export type ApiProtocolActivityPlantsOutSubtypesTreatmentMechanicalTerrestrialSubtypeData = components['schemas']['api__protocol__activity__plants_out__subtypes__treatment_mechanical_terrestrial__SubtypeData'];
+export type SingleBugReportOut = components['schemas']['SingleBugReportOut'];
+export type BugReportFileInSchema = components['schemas']['BugReportFileInSchema'];
+export type CreateBugReportInSchema = components['schemas']['CreateBugReportInSchema'];
+export type PlatformSource = components['schemas']['PlatformSource'];
+export type BugReportResponseOut = components['schemas']['BugReportResponseOut'];
+export type BugReportRowOut = components['schemas']['BugReportRowOut'];
 export type UserProfileOut = components['schemas']['UserProfileOut'];
 export type UserAccessIn = components['schemas']['UserAccessIn'];
+export type GetPresignedUrlOut = components['schemas']['GetPresignedUrlOut'];
+export type GetPresignedUrlSchema = components['schemas']['GetPresignedUrlSchema'];
 export type DraftActivityPlantRowOut = components['schemas']['DraftActivityPlantRowOut'];
 export type RecordsetRowsResponseOut = components['schemas']['RecordsetRowsResponseOut'];
 export type FilterObjects = components['schemas']['FilterObjects'];
@@ -3965,11 +4027,6 @@ export type UpdateTeamSchema = components['schemas']['UpdateTeamSchema'];
 export type InviteUserToTeamSchema = components['schemas']['InviteUserToTeamSchema'];
 export type TeamSuggestedUserOut = components['schemas']['TeamSuggestedUserOut'];
 export type InvitationResponseSchema = components['schemas']['InvitationResponseSchema'];
-export type CreateBugReportInSchema = components['schemas']['CreateBugReportInSchema'];
-export type PlatformSource = components['schemas']['PlatformSource'];
-export type BugReportResponseOut = components['schemas']['BugReportResponseOut'];
-export type BugReportRowOut = components['schemas']['BugReportRowOut'];
-export type SingleBugReportOut = components['schemas']['SingleBugReportOut'];
 export type $defs = Record<string, never>;
 export interface operations {
     api_protocol_activity_api_creation_permissions: {
@@ -4135,6 +4192,92 @@ export interface operations {
             };
         };
     };
+    api_protocol_app_report_api_get_bug_reports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BugReportResponseOut"];
+                };
+            };
+        };
+    };
+    api_protocol_app_report_api_create_bug_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBugReportInSchema"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleBugReportOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    api_protocol_app_report_api_get_bug_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bug_report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleBugReportOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     api_protocol_auth_api_get_self: {
         parameters: {
             query?: never;
@@ -4217,6 +4360,30 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    api_protocol_files_api_get_presigned_url: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetPresignedUrlSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetPresignedUrlOut"];
                 };
             };
         };
@@ -4703,94 +4870,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    api_protocol_app_report_api_get_bug_reports: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BugReportResponseOut"];
-                };
-            };
-        };
-    };
-    api_protocol_app_report_api_create_bug_report: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateBugReportInSchema"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string;
-                };
-            };
-        };
-    };
-    api_protocol_app_report_api_get_bug_report: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bug_report_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SingleBugReportOut"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
             };
         };
     };

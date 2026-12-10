@@ -2,6 +2,7 @@ from ninja import Field, ModelSchema, Schema
 from typing import List
 from api.models.app_report import BugReport
 from datetime import date
+from api.utils.s3_media_files import S3MediaFiles
 
 
 class BugReportResponseOut(Schema):
@@ -10,6 +11,7 @@ class BugReportResponseOut(Schema):
 
 class BugReportRowOut(ModelSchema):
     date: date
+    has_attachments: str
     issue_type: str
     time: str
     offline_online: str
@@ -43,14 +45,17 @@ class BugReportRowOut(ModelSchema):
 
     @staticmethod
     def resolve_offline_online(obj):
-        return (
-            "Both"
-            if obj.offline and obj.online
-            else ("Offline" if obj.offline else "Online")
-        )
+        either = "Offline" if obj.offline else "Online"
+        res = "Both" if obj.offline and obj.online else either
+        return res
+
+    @staticmethod
+    def resolve_has_attachments(obj):
+        return "Yes" if obj.has_attachments else "None"
 
 
 class SingleBugReportOut(ModelSchema):
+    files: List[str] = []
     issue_type: str
 
     class Meta:
@@ -71,3 +76,11 @@ class SingleBugReportOut(ModelSchema):
     @staticmethod
     def resolve_issue_type(obj):
         return obj.issue_type.full
+
+    @staticmethod
+    def resolve_files(obj):
+        s3 = S3MediaFiles()
+        return [
+            s3.generate_presigned_url_with_key(file.relative_path)
+            for file in obj.linked_files.all()
+        ]
