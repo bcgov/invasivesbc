@@ -48,7 +48,8 @@ export function SingleSelect<T extends FieldValues>({
   const {
     control,
     trigger,
-    formState: { disabled }
+    watch,
+    formState: { disabled, isSubmitting }
   } = useFormContext<T>();
   const activityDate = useWatch({ control, name: 'date' as Path<T> });
 
@@ -71,8 +72,8 @@ export function SingleSelect<T extends FieldValues>({
   }, [activityDate, name, disabled, trigger]);
   return (
     <Controller
-      name={name}
       disabled={disabled}
+      name={name}
       control={control}
       rules={{
         ...rules,
@@ -145,7 +146,7 @@ export function SingleSelect<T extends FieldValues>({
               className="select-input"
               classNamePrefix={'select-input'}
               inputId={name}
-              isDisabled={disabled}
+              isDisabled={disabled || isSubmitting}
               isSearchable={mappedOptions?.length >= MIN_OPTIONS_TO_ENABLE_SEARCH}
               noOptionsMessage={() => noOptionsMessage ?? 'No options available'}
               onChange={(opt) => onChange(opt?.value ?? '')}
