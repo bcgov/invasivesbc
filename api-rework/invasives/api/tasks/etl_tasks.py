@@ -29,15 +29,17 @@ def import_codes(self):
 
 @celery_app.task(bind=True, max_retries=3, time_limit=300)
 def import_single_activity(
-    self, activity_id: str, dry_run=False, clobber=False
+    self, activity_id: str, dry_run=False, clobber=False, skip_autofill=False
 ) -> MigrationTaskResult:
     return parse_and_migrate_single_activity(
-        activity_id, dry_run=dry_run, clobber=clobber
+        activity_id, dry_run=dry_run, clobber=clobber, skip_autofill=skip_autofill
     )
 
 
 @celery_app.task(bind=True, max_retries=0, time_limit=3600 * 72)
-def import_all_activities(self, clobber=True) -> MigrationCumulativeTaskResult:
+def import_all_activities(
+    self, clobber=True, skip_autofill=False
+) -> MigrationCumulativeTaskResult:
     logging.info("Importing all activities")
 
     cumulative_result = MigrationCumulativeTaskResult()
@@ -50,7 +52,10 @@ def import_all_activities(self, clobber=True) -> MigrationCumulativeTaskResult:
             for row in result.fetchall():
                 activity_id = row["activity_id"]
                 result = parse_and_migrate_single_activity(
-                    activity_id, dry_run=False, clobber=clobber
+                    activity_id,
+                    dry_run=False,
+                    clobber=clobber,
+                    skip_autofill=skip_autofill,
                 )
                 cumulative_result.add(result)
 
@@ -112,10 +117,10 @@ def normalize_legacy_record(self, activity_id):
 
 
 @celery_app.task(bind=True, max_retries=0, time_limit=3600 * 12)
-def run_full_etl(self, clobber=True):
+def run_full_etl(self, clobber=True, skip_autofill=False):
     c = chain(
         import_codes.si(),
-        import_all_activities.si(clobber=clobber),
+        import_all_activities.si(clobber=clobber, skip_autofill=skip_autofill),
     )
     c.apply_async()
 

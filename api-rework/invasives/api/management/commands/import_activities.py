@@ -21,6 +21,11 @@ class Command(BaseCommand):
             action="store_true",
         )
         parser.add_argument(
+            "--skip-autofill",
+            help="Skip post-commit form autofill for imported activities",
+            action="store_true",
+        )
+        parser.add_argument(
             "--source", choices=["all", "random-sample", "single"], default="all"
         )
         parser.add_argument(
@@ -53,6 +58,7 @@ class Command(BaseCommand):
             pk=options["pk"],
             clobber=options["clobber"],
             restrict_to_subtype=options["restrict_to_subtype"],
+            skip_autofill=options["skip_autofill"],
         )
 
         logging.info(

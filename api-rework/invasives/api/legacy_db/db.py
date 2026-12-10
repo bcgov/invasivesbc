@@ -506,6 +506,7 @@ class LegacyDB:
         source: Literal["all", "previously-failed", "random-sample", "single"] = "all",
         restrict_to_subtype: str | None = None,
         pk=None,
+        skip_autofill=False,
     ) -> MigrationCumulativeTaskResult:
 
         from api.tasks import import_single_activity
@@ -537,7 +538,11 @@ class LegacyDB:
                     activity_id = row["activity_id"]
                     task = import_single_activity.apply(
                         args=(activity_id,),
-                        kwargs={"dry_run": dry_run, "clobber": clobber},
+                        kwargs={
+                            "dry_run": dry_run,
+                            "clobber": clobber,
+                            "skip_autofill": skip_autofill,
+                        },
                     )  # not an async call
                     result = task.get()
                     cumulative_result.add(result)

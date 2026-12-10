@@ -118,7 +118,7 @@ class Activity(
         """
 
         # don't pass this kwarg (if it exists) to super, handle it locally
-        skip_post_commit_hook = kwargs.pop("skip_post_commit_hook", False)
+        skip_autofill = kwargs.pop("skip_autofill", False)
 
         if kwargs.get("update_fields"):
             # Only update fields, nothing extra needed
@@ -132,7 +132,7 @@ class Activity(
 
         super().save(*args, **kwargs)
 
-        if self.form_status == "Submitted" and not skip_post_commit_hook:
+        if self.form_status == "Submitted" and not skip_autofill:
             from api.tasks import build_csv_rows
 
             if not self.computed_fields_generated:

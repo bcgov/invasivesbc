@@ -13,8 +13,14 @@ class Command(BaseCommand):
             help="Overwrite previously-migrated activities (use with caution!)",
             action="store_true",
         )
+        parser.add_argument(
+            "--skip-autofill",
+            help="Skip post-commit form autofill for imported activities",
+            action="store_true",
+        )
 
     def handle(self, *args, **options):
-        logging.info(
-            f"Task started -- ID {run_full_etl.delay(clobber=options["clobber"])}"
+        task = run_full_etl.delay(
+            clobber=options["clobber"], skip_autofill=options["skip_autofill"]
         )
+        logging.info(f"Task started -- ID {task}")

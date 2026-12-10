@@ -106,7 +106,9 @@ def add_subtype_payload(new: Activity, old: LegacyActivity) -> None:
             pass
 
 
-def map_pydantic_model_to_django_model(old: LegacyActivity) -> Activity:
+def map_pydantic_model_to_django_model(
+    old: LegacyActivity, skip_autofill=False
+) -> Activity:
     new = Activity()
     new.id = old.activity_id
     new.short_id = old.activity_payload.short_id
@@ -311,7 +313,7 @@ def map_pydantic_model_to_django_model(old: LegacyActivity) -> Activity:
 
     try:
         new.full_clean()
-        new.save()
+        new.save(skip_autofill=skip_autofill)
     except ValidationError as e:
         # handled in the caller
         raise
@@ -359,7 +361,7 @@ def map_pydantic_model_to_django_model(old: LegacyActivity) -> Activity:
 
     try:
         new.full_clean()
-        new.save()
+        new.save(skip_autofill=skip_autofill)
     except ValidationError as e:
         logging.error(
             "validation error after base activity codes mapped", exc_info=True
@@ -385,7 +387,7 @@ def map_pydantic_model_to_django_model(old: LegacyActivity) -> Activity:
     try:
         add_subtype_payload(new, old)
         new.full_clean()
-        new.save()
+        new.save(skip_autofill=skip_autofill)
     except ValidationError as e:
         logging.error("validation error after subtype data mapped", exc_info=True)
         raise
@@ -487,7 +489,7 @@ class MigrationCumulativeTaskResult:
 
 
 def parse_and_migrate_single_activity(
-    activity_id: str, clobber=True, dry_run=False
+    activity_id: str, clobber=True, dry_run=False, skip_autofill=False
 ) -> MigrationTaskResult:
 
     status = MigrationTaskResult(record_id=activity_id)
@@ -546,7 +548,7 @@ def parse_and_migrate_single_activity(
                     try:
                         with transaction.atomic():
                             new_activity = map_pydantic_model_to_django_model(
-                                parsed_activity
+                                parsed_activity, skip_autofill=skip_autofill
                             )
                             status.save_ok = True
                             migration_status.success = True
