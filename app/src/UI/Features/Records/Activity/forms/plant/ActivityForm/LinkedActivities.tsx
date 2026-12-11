@@ -7,9 +7,9 @@ import { FormSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces'
 import { useDispatch, useSelector } from 'utils/use_selector';
 import Prompt from 'state/actions/prompts/Prompt';
 import Activity from 'state/actions/activity/Activity';
-import { isActivityObservation } from 'state/reducers/activity';
 import FormActions from 'state/actions/activity/FormActions';
 import StyledTable from 'UI/Reusable/StyledTable/StyledTable';
+import { ActivityType } from 'sharedAPI';
 
 type LinkedOption = {
   full: string;
@@ -33,14 +33,16 @@ const LinkedActivities = () => {
     );
 
   const suggestedTreatmentRecords = useSelector((state) => state.ActivityPage.suggestions.recordsInArea);
-  const isObservationRecord = useSelector(isActivityObservation);
   const dispatch = useDispatch();
   const {
     control,
     setValue,
     formState: { disabled }
   } = useFormContext<FormSchema>();
+
   const activities = useWatch({ control, name: 'linked_activities' });
+  const type = useWatch({ control, name: 'type' });
+  const isObservationRecord: boolean = useMemo(() => type === ActivityType.Observation, [type]);
 
   // Check manually entered Short ID's for Existence and update the 'full' value to the records ID
   const verifyLinkedRecords = useCallback(async () => {
