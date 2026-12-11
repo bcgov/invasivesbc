@@ -911,7 +911,7 @@ class LegacyDB:
                                 )
                             if (
                                 parsed.pac_service_number_1 is not None
-                                and parsed.pac_service_number_1.strip != ""
+                                and parsed.pac_service_number_1.strip() != ""
                             ):
                                 # a previous version of the migration incorrectly assumed pac_number == pac_service_number. delete the incorrect row.
                                 delete_count, _ = PACNumber.objects.filter(

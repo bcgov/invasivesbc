@@ -67,16 +67,7 @@ class EmployerOut(Schema):
 
 class ParticipantOut(Schema):
     name: Optional[str] = None
-    pac_number: Optional[int] = None
-
-    @staticmethod
-    def resolve_pac_number(obj):
-        try:
-            if obj.pac_number:
-                return int(obj.pac_number)
-        except Exception:
-            pass
-        return None
+    pac_number: Optional[str] = None
 
 
 class UploadedImageOut(Schema):

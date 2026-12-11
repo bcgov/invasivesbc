@@ -188,7 +188,7 @@ class BaseActivitySubtypeTest(BaseTestCase, ABC):
         for p_in, p_out in zip(record_in["participants"], record_out["participants"]):
             self.assertEqual(p_in["name"], p_out["name"])
             if pac_number := p_in.get("pac_number", None):
-                self.assertEqual(pac_number, int(p_out["pac_number"]))
+                self.assertEqual(pac_number, p_out["pac_number"])
 
         # Spatial Fields
         self.assertEqual(record_in["area_m"], record_out["area_m"])

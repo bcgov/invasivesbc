@@ -71,7 +71,7 @@ MINIMAL_CHEM_TREATMENT_TERRESTRIAL = {
     "utm_easting": 473181,
     "utm_northing": 5362163,
     "linked_activities": [],
-    "participants": [{"name": "John Smith", "pac_number": 12345}],
+    "participants": [{"name": "John Smith", "pac_number": "012345"}],
     "subtype_data": {
         "well_entries": [
             {"well_tag": "84466", "distance": 207},
@@ -154,7 +154,7 @@ UPDATED_CHEM_TREATMENT_TERRESTRIAL = {
     "utm_easting": 473181,
     "utm_northing": 5362163,
     "linked_activities": [],
-    "participants": [{"name": "John Smith", "pac_number": 12345}],
+    "participants": [{"name": "John Smith", "pac_number": "012345"}],
     "subtype_data": {
         "well_entries": [
             {"well_tag": "84466", "distance": 207},

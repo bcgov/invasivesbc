@@ -15,7 +15,7 @@ from ninja import ModelSchema
 class UserProfileOut(ModelSchema):
     employers: List[str]
     funding_agencies: List[str]
-    pac_number: Optional[str] = None  # TODO: Should be Int
+    pac_number: Optional[str] = None
     pac_service_numbers: List[str]
     roles: List[str]
     write_privilege: List[str]
@@ -32,7 +32,7 @@ class UserProfileOut(ModelSchema):
         )
 
     @staticmethod
-    def resolve_pac_number(obj) -> str | None:  # TODO: Should be int
+    def resolve_pac_number(obj) -> str | None:
         """Individuals Pesticide Application Certificate Number"""
         # @TODO Update when fields adjusted
         pacs: str = (

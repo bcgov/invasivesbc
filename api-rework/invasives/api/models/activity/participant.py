@@ -1,13 +1,18 @@
 from django.db import models
 from api.models.activity import RepeatedFormData, DraftRepeatedFormData
+from api.protocol.activity.validators.pac_number import (
+    PAC_NUMBER_MAX_LENGTH,
+    pac_number_validator,
+)
 
 
 class ParticipantMixin(models.Model):
     name = models.CharField(max_length=64)
     pac_number = models.CharField(
-        max_length=64,
+        max_length=PAC_NUMBER_MAX_LENGTH,
         blank=True,
         null=True,
+        validators=[pac_number_validator],
         db_comment="Pesticide Application Number (if applicable)",
     )
 
@@ -26,9 +31,10 @@ class Participant(ParticipantMixin, RepeatedFormData):
 class DraftParticipant(ParticipantMixin, DraftRepeatedFormData):
     name = models.CharField(max_length=64, blank=True, null=True)
     pac_number = models.CharField(
-        max_length=64,
+        max_length=PAC_NUMBER_MAX_LENGTH,
         blank=True,
         null=True,
+        validators=[pac_number_validator],
         db_comment="Pesticide Application Number (if applicable)",
     )
 

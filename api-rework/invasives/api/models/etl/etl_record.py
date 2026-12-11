@@ -11,6 +11,11 @@ from datetime import timedelta
 STALE_AFTER = timedelta(hours=1)
 
 
+def current_hostname() -> str:
+    """Evaluated per-row at runtime, not once at import (keeps migrations stable)."""
+    return socket.gethostname()
+
+
 class ETLRecordQuerySet(models.QuerySet):
     def unfinished(self):
         return self.filter(finished__isnull=True)
@@ -56,7 +61,7 @@ class ETLRecord(models.Model):
     stats = models.JSONField(null=True, blank=True, db_comment="stats dict")
 
     host = models.TextField(
-        default=socket.gethostname(), db_comment="The host that started the process"
+        default=current_hostname, db_comment="The host that started the process"
     )
 
     stale_warning_suppressed = models.BooleanField(

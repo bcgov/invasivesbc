@@ -73,7 +73,8 @@ def build_participants(subtype: ActivitySubtypes, min: int = 1, max: int = 3):
         ActivitySubtypes.Treatment_Chemical_Plant_Terrestrial.name,
     ]:
         return [
-            {"name": code, "pac_number": random.randrange(1, 99999)} for code in codes
+            {"name": code, "pac_number": f"{random.randrange(1, 99999):06d}"}
+            for code in codes
         ]
     return [{"name": code} for code in codes]
 
