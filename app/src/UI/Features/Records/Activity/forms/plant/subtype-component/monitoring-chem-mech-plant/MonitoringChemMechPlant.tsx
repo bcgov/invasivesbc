@@ -1,15 +1,18 @@
 import MonitoringChemMechPlantEntry from './MonitoringChemMechPlantEntry';
-import { useSelector } from 'utils/use_selector';
 import ArrayField from 'UI/Features/Records/Activity/forms/common/ArrayField/ArrayField';
 import {
+  FormSchema,
   MonitoringChemPlantSchema,
   MonitoringMechPlantSchema
 } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
 import { minArrayLength, noRepeatKey } from 'UI/Features/Records/Activity/forms/common/validators';
+import { useFormContext, useWatch } from 'react-hook-form';
 
 const MonitoringChemMechPlant = () => {
-  const subtype = useSelector((state) => state.ActivityPage?.formType);
+  const { control } = useFormContext<FormSchema>();
+  const subtype = useWatch({ control, name: 'subtype' });
+
   return (
     <ArrayField<MonitoringChemPlantSchema | MonitoringMechPlantSchema, 'subtype_data.entries'>
       name={'subtype_data.entries'}
