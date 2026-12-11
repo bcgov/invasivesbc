@@ -31,13 +31,13 @@ interface PropTypes<T extends FieldValues> {
   readonly noOptionsMessage?: string;
   readonly rules?: RegisterOptions<T, Path<T>>;
   readonly tooltip?: string;
-  readonly width?: Width;
+  readonly width?: `${Width}`;
 }
 
 export function SingleSelect<T extends FieldValues>({
   label,
   name,
-  options,
+  options = [],
   required = false,
   rules,
   noOptionsMessage,
