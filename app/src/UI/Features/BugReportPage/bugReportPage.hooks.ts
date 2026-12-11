@@ -5,9 +5,6 @@ const useBugReportPage = () => {
   const API_BASE = useSelector((state) => state.Configuration.current.runtime.API_V2_BASE);
   const BASE = `${API_BASE}/ninja/app_report`;
 
-  /**
-   * @desc Fetch all bug reports
-   */
   const fetchBugReports = async (): Promise<Response> =>
     await fetch(`${BASE}/bug_report`, {
       method: 'GET',
@@ -16,9 +13,6 @@ const useBugReportPage = () => {
       }
     });
 
-  /**
-   * @desc Fetch a specific bug report by ID
-   */
   const fetchBugReportById = async (bugReportId: number): Promise<Response> =>
     await fetch(`${BASE}/bug_report/${bugReportId}`, {
       method: 'Get',

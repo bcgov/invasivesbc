@@ -19,6 +19,9 @@ class BugReport(models.Model):
     status = models.CharField(
         choices=BugReportStatus, max_length=24, default=BugReportStatus.Open.value
     )
+    linked_files = models.ManyToManyField(
+        "api.File", db_table='"app_report"."bug_report_to_file"'
+    )
 
     class Meta:
         db_table = '"app_report"."bug_report"'
