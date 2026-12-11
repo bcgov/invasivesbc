@@ -145,7 +145,7 @@ class AllPlantMixin(Schema, ABC):
                 .distinct("invasive_plant__full")
                 .values_list("invasive_plant__full", flat=True)
             )
-        return ",".join(sorted(set(plants))) or None
+        return ", ".join(sorted(set(plants))) or None
 
     @staticmethod
     def resolve_positive_plants(obj: Record) -> str:

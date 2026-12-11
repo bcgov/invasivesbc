@@ -339,11 +339,5 @@ const isActivityObservation: (state: RootState) => boolean | undefined = (state)
     state.ActivityPage.formType
   );
 
-const isActivityChemicalTreatment: (state: RootState) => boolean | undefined = (state) =>
-  state.ActivityPage.formType &&
-  [ActivitySubtypes.Treatment_Chemical_Plant_Aquatic, ActivitySubtypes.Treatment_Chemical_Plant_Terrestrial].includes(
-    state.ActivityPage.formType
-  );
-
-export { createActivityReducer, selectActivity, isActivityChemicalTreatment, isActivityObservation };
+export { createActivityReducer, selectActivity, isActivityObservation };
 export type { ActivityState };
