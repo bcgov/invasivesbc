@@ -1,12 +1,16 @@
 import { FormProvider, get, useForm } from 'react-hook-form';
-import { greaterThanEqual, minArrayLength } from '../Records/Activity/forms/common/validators';
+import {
+  isValidPacNumber,
+  minArrayLength,
+  PAC_NUMBER_MAX_LENGTH,
+  trimPacNumber
+} from 'UI/Features/Records/Activity/forms/common/validators';
 import { UserAccessIn } from 'api/api-schema';
 import OverlayContentWrapper from 'UI/Reusable/OverlayContentWrapper/OverlayContentWrapper';
 import { useSelector } from 'utils/use_selector';
 import Fieldset from 'UI/Features/Records/Activity/forms/common/Fieldset/Fieldset';
 import TextInput from 'UI/Features//Records/Activity/forms/common/TextInput/TextInput';
 import MultiSelect from 'UI/Features//Records/Activity/forms/common/MultiSelect/MultiSelect';
-import NumberInput from 'UI/Features//Records/Activity/forms/common/NumberInput/NumberInput';
 import TextArea from 'UI/Features/Records/Activity/forms/common/TextArea/TextArea';
 import Button from 'UI/Reusable/Button/Button';
 import './userRegistrationPage.css';
@@ -81,7 +85,7 @@ const UserRegistrationPage = () => {
     defaultValues: {
       phone,
       roles: roles.map((r) => r.role_name),
-      pac_number: pac_number ? Number.parseInt(pac_number) : NaN,
+      pac_number: pac_number ?? '',
       pac_service_numbers: []
     }
   });
@@ -126,14 +130,16 @@ const UserRegistrationPage = () => {
                 tooltip={TT_AGENCY}
                 name="funding_agencies"
               />
-              <NumberInput
+              <TextInput
                 label={'PAC Number'}
                 tooltip={TT_PAC}
+                inputMode="numeric"
+                maxLength={PAC_NUMBER_MAX_LENGTH}
                 error={get(errors, 'pac_number')}
                 {...register('pac_number', {
                   required: false,
-                  validate: (v) => greaterThanEqual(v, 0),
-                  valueAsNumber: true
+                  setValueAs: trimPacNumber,
+                  validate: (v) => isValidPacNumber(v)
                 })}
                 width="Half"
               />

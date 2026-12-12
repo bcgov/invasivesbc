@@ -23,7 +23,7 @@ interface BaseForm {
   employer: Array<{ employer: string }>;
   participants: Array<{
     name: string;
-    pac_number?: number;
+    pac_number?: string | null;
   }>;
   funding_agencies: Array<{
     invasive_species_agency_code: string;

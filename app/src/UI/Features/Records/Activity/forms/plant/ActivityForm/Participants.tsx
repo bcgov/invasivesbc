@@ -1,9 +1,13 @@
 import { get, useFormContext, useWatch } from 'react-hook-form';
 import { FormSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import ArrayField from 'UI/Features/Records/Activity/forms/common/ArrayField/ArrayField';
-import { minArrayLength, greaterThanEqual, isValidInteger } from 'UI/Features/Records/Activity/forms/common/validators';
+import {
+  minArrayLength,
+  isValidPacNumber,
+  trimPacNumber,
+  PAC_NUMBER_MAX_LENGTH
+} from 'UI/Features/Records/Activity/forms/common/validators';
 import TextInput from 'UI/Features/Records/Activity/forms/common/TextInput/TextInput';
-import NumberInput from 'UI/Features/Records/Activity/forms/common/NumberInput/NumberInput';
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips';
 import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
@@ -42,21 +46,18 @@ const Participants = () => {
             {...register(`participants.${index}.name`, { required: true })}
           />
           {requiresPacNumber && (
-            <NumberInput
+            <TextInput
               disabled={disabled}
               id={`participants.${index}.pac_number`}
+              inputMode="numeric"
+              maxLength={PAC_NUMBER_MAX_LENGTH}
               label="Pesticide Applicator Certificate Number"
-              required
               tooltip={tooltips.basic.pac_number}
               width={Width.Half}
               error={get(errors, `participants.${index}.pac_number`)}
               {...register(`participants.${index}.pac_number`, {
-                required: true,
-                valueAsNumber: true,
-                validate: {
-                  isValidInteger: (val) => isValidInteger(val),
-                  min: (val) => greaterThanEqual(val, 1)
-                }
+                setValueAs: trimPacNumber,
+                validate: (val) => isValidPacNumber(val)
               })}
             />
           )}

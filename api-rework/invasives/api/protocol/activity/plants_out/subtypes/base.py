@@ -67,7 +67,7 @@ class EmployerOut(Schema):
 
 class ParticipantOut(Schema):
     name: Optional[str] = None
-    pac_number: Optional[int] = None
+    pac_number: Optional[str] = None
 
 
 class UploadedImageOut(Schema):

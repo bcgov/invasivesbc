@@ -18,7 +18,7 @@
     "fields": {
       "activity_data_record_id": 100,
       "name": "Jane Doe",
-      "pac_number": 1234
+      "pac_number": "1234"
     }
   },
   {
@@ -26,7 +26,7 @@
     "fields": {
       "activity_data_record_id": 101,
       "name": "John Smith",
-      "pac_number": 4567
+      "pac_number": "4567"
     }
   },
   {
@@ -34,7 +34,7 @@
     "fields": {
       "activity_data_record_id": 101,
       "name": "Jane Person",
-      "pac_number": 1234
+      "pac_number": "1234"
     }
   }
 ]

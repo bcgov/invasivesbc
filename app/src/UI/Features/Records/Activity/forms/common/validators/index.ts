@@ -9,3 +9,4 @@ export { default as lessThan } from './lessThan';
 export { default as lessThanEqual } from './lessThanEqual';
 export { default as distinctEntries } from './distinctEntries';
 export { default as isValidInteger } from './isValidInteger';
+export { default as isValidPacNumber, trimPacNumber, PAC_NUMBER_MAX_LENGTH } from './isValidPacNumber';
