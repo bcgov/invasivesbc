@@ -4,6 +4,7 @@ import logging
 from typing import Annotated, Any, Literal, Optional, Self, Union
 
 from api.models.activity import ActivitySubtypes
+from api.protocol.activity.validators.pac_number import PACNumberStr
 from api.utils.timezones import legacy_local_to_aware
 from pydantic import (
     AfterValidator,
@@ -98,7 +99,7 @@ class LegacyActivityData(BaseModel):
 
 class LegacyActivityPersons(BaseModel):
     person_name: str
-    applicator_license: Optional[int] = Field(default=None)
+    applicator_license: Optional[PACNumberStr] = Field(default=None)
 
 
 class LegacyActivityTypeData(BaseModel):
@@ -1142,7 +1143,7 @@ class LegacyUser(BaseModel):
     employer: Optional[CommaSeparatedList] = Field(default=None)
     funding_agencies: Optional[CommaSeparatedList] = Field(default=None)
 
-    pac_number: Optional[int] = Field(default=None)
+    pac_number: Optional[PACNumberStr] = Field(default=None)
     pac_service_number_1: Optional[str] = Field(default=None)
     pac_service_number_2: Optional[str] = Field(default=None)
 

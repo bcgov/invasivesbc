@@ -21,5 +21,5 @@ def add_persons(
         Participant.objects.create(
             activity_data_record=adr,
             name=person.person_name,
-            pac_number=str(person.applicator_license) if is_chem_treatment else None,
+            pac_number=person.applicator_license if is_chem_treatment else None,
         )

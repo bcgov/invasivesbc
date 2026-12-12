@@ -1,6 +1,10 @@
 from django.db import models
 
 from api.models.mixins.temporal_association import NonExclusiveTemporalAssociation
+from api.protocol.activity.validators.pac_number import (
+    PAC_NUMBER_MAX_LENGTH,
+    pac_number_validator,
+)
 
 
 class PACNumber(NonExclusiveTemporalAssociation):
@@ -12,8 +16,9 @@ class PACNumber(NonExclusiveTemporalAssociation):
 
     id = models.BigAutoField(primary_key=True)
     number = models.CharField(
-        max_length=64,
+        max_length=PAC_NUMBER_MAX_LENGTH,
         unique=False,
+        validators=[pac_number_validator],
         db_comment="PAC (Pesticide Applicator Certificate) number",
     )
 

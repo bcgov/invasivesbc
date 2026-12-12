@@ -14,6 +14,7 @@ from api.protocol.activity.validators.code_validation import (
     JurisdictionCodeType,
     FundingAgencyCodeType,
 )
+from api.protocol.activity.validators.pac_number import PACNumberStr
 
 MAX_AREA_FOR_RECORD = 500000
 
@@ -59,7 +60,7 @@ class JurisdictionSchema(DraftJurisdictionSchema):
 
 class DraftParticipant(CleanSchema):
     name: Optional[str] = None
-    pac_number: Optional[int] = None
+    pac_number: Optional[PACNumberStr] = None
 
 
 class Participant(DraftParticipant):

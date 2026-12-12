@@ -6,6 +6,7 @@ from api.protocol.activity.validators.code_validation import (
     FundingAgencyCodeType,
     ServiceLicenseNumberAndCompanyType,
 )
+from api.protocol.activity.validators.pac_number import PACNumberStr
 
 
 class UserAccessIn(Schema):
@@ -13,7 +14,7 @@ class UserAccessIn(Schema):
 
     employer: List[EmployerCodeType] = Field(..., min_length=1)
     funding_agencies: List[FundingAgencyCodeType] = Field(..., min_length=1)
-    pac_number: Optional[int] = None
+    pac_number: Optional[PACNumberStr] = None
     pac_service_numbers: List[ServiceLicenseNumberAndCompanyType]
     phone: Optional[str]
     roles: List[str] = Field(..., min_length=1)
