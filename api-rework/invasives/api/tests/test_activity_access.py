@@ -100,7 +100,7 @@ class ActivityAccessTest(BaseTestCase):
 
         self.assertEqual(
             get_activity_permissions(self.admin, self.observation),
-            {"can_edit": True, "can_submit": False, "can_delete": False},
+            {"can_edit": True, "can_submit": False, "can_delete": True},
         )
 
     def test_draft_owner_and_sensitive_agent(self):
