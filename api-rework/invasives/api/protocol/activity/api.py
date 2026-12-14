@@ -247,7 +247,7 @@ def delete_activity_by_id(request, id: str):
             if get_activity_permissions(request.auth, submitted).get(
                 "can_delete", False
             ):
-                submitted.form_status = FormStatus.Deleted
+                submitted.form_status = FormStatus.Deleted.value
                 submitted.save(update_fields=["form_status"])
                 return 204, None
             else:
