@@ -171,7 +171,7 @@ const initialState: MapState = {
   whatsHere: {
     shapeCentre: [0, 0],
     toggle: false,
-    limit: 5,
+    limit: 20,
     page: 0,
     feature: null,
 
@@ -183,7 +183,7 @@ const initialState: MapState = {
     activityRows: [],
     ActivityIDs: [],
     ActivityPage: 0,
-    ActivityLimit: 5,
+    ActivityLimit: 20,
     ActivitySortField: 'created',
     ActivitySortDirection: SortFilter.Desc,
 
@@ -191,7 +191,7 @@ const initialState: MapState = {
     iappRows: [],
     IAPPIDs: [],
     IAPPPage: 0,
-    IAPPLimit: 5,
+    IAPPLimit: 20,
     IAPPSortField: 'earliest_survey',
     IAPPSortDirection: SortFilter.Desc
   },
@@ -216,21 +216,21 @@ function createMapReducer(): (MapState, AnyAction) => MapState {
       if (WhatsHere.processWhatsHereIds.pending.match(action)) {
         // Reset State
         draftState.whatsHere.shapeCentre = [0, 0];
-        draftState.whatsHere.limit = 5;
+        draftState.whatsHere.limit = 20;
         draftState.whatsHere.page = 0;
 
         draftState.whatsHere.loadingActivities = false;
         draftState.whatsHere.activityRows = [];
         draftState.whatsHere.ActivityIDs = [];
         draftState.whatsHere.ActivityPage = 0;
-        draftState.whatsHere.ActivityLimit = 5;
+        draftState.whatsHere.ActivityLimit = 20;
         draftState.whatsHere.ActivitySortDirection = SortFilter.Desc;
 
         draftState.whatsHere.loadingIAPP = false;
         draftState.whatsHere.iappRows = [];
         draftState.whatsHere.IAPPIDs = [];
         draftState.whatsHere.IAPPPage = 0;
-        draftState.whatsHere.IAPPLimit = 5;
+        draftState.whatsHere.IAPPLimit = 20;
         draftState.whatsHere.IAPPSortDirection = SortFilter.Desc;
 
         draftState.whatsHere.feature = action.meta.arg.shape;
