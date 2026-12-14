@@ -13,6 +13,7 @@ from django.db.models import (
     OuterRef,
     Subquery,
 )
+from typing import List
 from django.db.models.functions import Coalesce, Trim, Lower
 from enum import Enum
 from psycopg.rows import dict_row
@@ -33,6 +34,7 @@ from api.models.activity import (
     DraftEmployer,
     DraftFundingAgency,
 )
+from api.models.codes import PlantCode, BiocontrolAgentCode
 from api.models.audits import ActivityModificationRecord
 from django.db.models import QuerySet
 from api.models.auth import User
@@ -193,9 +195,9 @@ class FilteredActivityQueryset:
 
         # Paths where a Biocontrol Agents will be found
         self.BIOCONTROL_PATHS = [
-            f"{leading}terrestrialbiocontrolcollectionentry__biocontrol_agent__full",
-            f"{leading}terrestrialbiocontrolreleaseentry__biocontrol_agent__full",
-            f"{leading}terrestrialbiocontroldispersalmonitoringentry__biocontrol_agent__full",
+            f"{leading}terrestrialbiocontrolcollectionentry__biocontrol_agent",
+            f"{leading}terrestrialbiocontrolreleaseentry__biocontrol_agent",
+            f"{leading}terrestrialbiocontroldispersalmonitoringentry__biocontrol_agent",
         ]
 
         self.BASE_PREFETCH = [
@@ -408,7 +410,9 @@ class FilteredActivityQueryset:
                 order_by = "species_biocontrol_full"
                 self.queryset = self.queryset.annotate(
                     species_biocontrol_full=Min(
-                        Coalesce(*[F(path) for path in self.BIOCONTROL_PATHS])
+                        Coalesce(
+                            *[F(f"{path}__full") for path in self.BIOCONTROL_PATHS]
+                        )
                     )
                 )
 
@@ -494,11 +498,15 @@ class FilteredActivityQueryset:
                 case Column.BIOCONTROL_AGENT.value:
                     query = self._biocontrol_q(value)
                 case Column.ACTIVITY_ID.value:
-                    query = Q(short_id__icontains=value)
+                    query = Q(short_id__contains=value.upper())
                 case Column.ACTIVITY_TYPE.value:
-                    query = Q(type__icontains=value)
+                    needle = value.lower()
+                    matches = [
+                        t.value for t in ActivityType if needle in t.value.lower()
+                    ]
+                    query = Q(type__in=matches)
                 case Column.ACTIVITY_DATE.value:
-                    query = Q(date__icontains=value)
+                    query = Q(date__contains=value)
                 case Column.OWNERSHIP.value:
                     query = Q(computed_ownership__icontains=value)
                 case Column.MOTI.value:
@@ -510,11 +518,11 @@ class FilteredActivityQueryset:
                 case Column.BIOGEOCLIMATIC_ZONES.value:
                     query = Q(computed_biogeoclimatic_zone__icontains=value)
                 case Column.ELEVATION.value:
-                    query = Q(computed_elevation_m__icontains=value)
+                    query = Q(computed_elevation_m__contains=value)
                 case Column.CREATED_BY.value:
                     query = Q(creating_user__username__icontains=value)
                 case Column.BATCH_ID.value:
-                    query = Q(batch_id__icontains=value)
+                    query = Q(batch_id__contains=value)
                 case Column.ACTIVITY_SUBTYPE.value:
                     needle = value.lower()
                     matches = [
@@ -639,22 +647,27 @@ class FilteredActivityQueryset:
             self.queryset = self.queryset.annotate(**{annotation: expr})
 
     ## For Querying Multiple Biocontrol Fields at once
-    def _biocontrol_pk_subq(self, path: str, value: str):
-        return self.model.objects.filter(**{f"{path}__icontains": value}).values("pk")
+    def _biocontrol_pk_subq(self, path: str, value: List[str]):
+        return self.model.objects.filter(**{f"{path}__in": value}).values("pk")
 
     def _biocontrol_q(self, value: str) -> Q:
+        codes = BiocontrolAgentCode.objects.filter(full__icontains=value).values_list(
+            "pk", flat=True
+        )
+        if not codes:
+            return Q(pk__in=[])
         q = Q()
         for path in self.BIOCONTROL_PATHS:
-            q |= Q(pk__in=self._biocontrol_pk_subq(path, value))
+            q |= Q(pk__in=self._biocontrol_pk_subq(path, codes))
         return q
 
     ## For Querying Multiple Plant Fields at once
-    def _plant_pk_subq(self, path: str, value: str, obs_type: str | None = None):
+    def _plant_pk_subq(self, path: str, value: List[str], obs_type: str | None = None):
         """
         Activity pks that have a matching plant via ONE entry path.
         `path` looks like '<...>aquaticplantobservationentry__invasive_plant'.
         """
-        filters = {f"{path}__full__icontains": value}
+        filters = {f"{path}__in": value}
         if obs_type:
             entry_path = path.rsplit("__", 1)[0]  # drop the trailing '__invasive_plant'
             filters[f"{entry_path}__observation_type"] = obs_type
@@ -664,9 +677,14 @@ class FilteredActivityQueryset:
         return self.model.objects.filter(**filters).values("pk")
 
     def _build_plant_q(self, paths, value, obs_type: str | None = None) -> Q:
+        plant_codes = PlantCode.objects.filter(full__icontains=value).values_list(
+            "pk", flat=True
+        )
+        if not plant_codes:
+            return Q(pk__in=[])
         q = Q()
         for path in paths:
-            q |= Q(pk__in=self._plant_pk_subq(path, value, obs_type))
+            q |= Q(pk__in=self._plant_pk_subq(path, plant_codes, obs_type))
         return q
 
     # Bridge functions to avoid needing to branch into queryset for endpoint specific functionality (Tiles)
