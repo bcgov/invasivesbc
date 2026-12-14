@@ -651,11 +651,7 @@ class FilteredActivityQueryset:
         return self.model.objects.filter(**{f"{path}__in": value}).values("pk")
 
     def _biocontrol_q(self, value: str) -> Q:
-        codes = BiocontrolAgentCode.objects.filter(full__icontains=value).values_list(
-            "pk", flat=True
-        )
-        if not codes:
-            return Q(pk__in=[])
+        codes = BiocontrolAgentCode.objects.filter(full__icontains=value).values("pk")
         q = Q()
         for path in self.BIOCONTROL_PATHS:
             q |= Q(pk__in=self._biocontrol_pk_subq(path, codes))
@@ -677,11 +673,7 @@ class FilteredActivityQueryset:
         return self.model.objects.filter(**filters).values("pk")
 
     def _build_plant_q(self, paths, value, obs_type: str | None = None) -> Q:
-        plant_codes = PlantCode.objects.filter(full__icontains=value).values_list(
-            "pk", flat=True
-        )
-        if not plant_codes:
-            return Q(pk__in=[])
+        plant_codes = PlantCode.objects.filter(full__icontains=value).values("pk")
         q = Q()
         for path in paths:
             q |= Q(pk__in=self._plant_pk_subq(path, plant_codes, obs_type))
