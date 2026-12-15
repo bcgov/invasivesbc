@@ -185,7 +185,11 @@ class BaseFormSchema(DraftBaseFormSchema):
                 case SubtypePrimary.Monitoring:
                     return SubtypePrimary.Treatment
                 case SubtypePrimary.Biocontrol:
-                    if subtype == ActivitySubtypes.Biocontrol_Release:
+                    if (
+                        subtype == ActivitySubtypes.Biocontrol_Release
+                        or subtype
+                        == ActivitySubtypes.Monitoring_Biocontrol_Dispersal_Plant_Terrestrial
+                    ):
                         return SubtypePrimary.Observation
                     return SubtypePrimary.Biocontrol
                 case _:

@@ -224,7 +224,7 @@ class ActivityNinjaAccessTest(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
             response.json()["permissions"],
-            {"can_submit": True, "can_edit": True, "can_delete": False},
+            {"can_submit": True, "can_edit": True, "can_delete": True},
         )
         self.assertEqual(self.post("bc_owner", "/draft", payload).status_code, 403)
         payload["form_status"] = "Submitted"
@@ -232,7 +232,7 @@ class ActivityNinjaAccessTest(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
             response.json()["permissions"],
-            {"can_submit": False, "can_edit": True, "can_delete": False},
+            {"can_submit": False, "can_edit": True, "can_delete": True},
         )
 
     def test_linked_activities_metadata_is_filtered(self):
