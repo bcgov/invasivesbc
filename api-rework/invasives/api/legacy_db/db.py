@@ -71,7 +71,7 @@ from api.models.codes import (
 from api.models.iapp import IAPPSite
 from api.models.etl import ActivityPendingLink, ETLRecord
 from api.utils.timezones import legacy_local_to_aware
-from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.exceptions import ValidationError as DjangoValidationError, ValidationError
 from django.db import DatabaseError
 from django.db.models import Q
 from django.utils import timezone
@@ -989,7 +989,11 @@ class LegacyDB:
                 link.success = True
                 stats.succeeded += 1
             except Activity.DoesNotExist as e:
-                logging.warning("Either the `from` or `to` activity does not exist")
+                logging.warning(f"Either the `from` or `to` activity does not exist linking {link.from_activity_id}<->{link.to_activity_id}")
+                link.success = False
+                stats.failed_for_any_reason += 1
+            except ValidationError as e:
+                logging.warning(f"Validation error for link {link.from_activity_id}<->{link.to_activity_id}")
                 link.success = False
                 stats.failed_for_any_reason += 1
             finally:
