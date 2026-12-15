@@ -21,6 +21,14 @@ const CreateLinkedActivityButton = () => {
       {
         label: 'Mechanical Treatment',
         links_to: ActivitySubtypes.Treatment_Mechanical_Plant_Aquatic
+      },
+      {
+        label: 'Biocontrol Release',
+        links_to: ActivitySubtypes.Biocontrol_Release
+      },
+      {
+        label: 'Biocontrol Dispersal',
+        links_to: ActivitySubtypes.Monitoring_Biocontrol_Dispersal_Plant_Terrestrial
       }
     ],
     [ActivitySubtypes.Observation_Plant_Terrestrial]: [
@@ -31,6 +39,14 @@ const CreateLinkedActivityButton = () => {
       {
         label: 'Mechanical Treatment',
         links_to: ActivitySubtypes.Treatment_Mechanical_Plant_Terrestrial
+      },
+      {
+        label: 'Biocontrol Release',
+        links_to: ActivitySubtypes.Biocontrol_Release
+      },
+      {
+        label: 'Biocontrol Dispersal',
+        links_to: ActivitySubtypes.Monitoring_Biocontrol_Dispersal_Plant_Terrestrial
       }
     ],
     [ActivitySubtypes.Treatment_Chemical_Plant_Aquatic]: [

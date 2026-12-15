@@ -133,7 +133,8 @@ class FormActions {
       if (duplicatedForm.subtype !== subtype) {
         // For mismatched subtype, remove all the subtype_data
         duplicatedForm.subtype = subtype;
-        duplicatedForm.subtype_data = getDefaultFormState(subtype).subtype_data;
+        const { subtype_data, type } = getDefaultFormState(subtype);
+        Object.assign(duplicatedForm, { subtype_data, type });
       }
       if (extraFields) Object.assign(duplicatedForm, extraFields);
       return {
