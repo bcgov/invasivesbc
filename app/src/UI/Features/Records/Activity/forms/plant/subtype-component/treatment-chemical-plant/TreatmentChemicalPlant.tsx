@@ -27,6 +27,7 @@ import CheckboxUI from 'UI/Features/Records/Activity/forms/common/CheckboxUI/Che
 import useFilteredServiceLicenseCodes from 'UI/Features/Records/Activity/forms/plant/hooks/useFilteredServiceLicenseCodes';
 import useLocalStorage from 'UI/Features/Records/Activity/forms/plant/hooks/useLocalStorage';
 import useFieldPath from 'UI/Features/Records/Activity/forms/plant/hooks/useFieldPath';
+import { ActivityStatus } from 'sharedAPI';
 
 const TreatmentChemicalPlant = () => {
   const MAX_ALLOWED_TEMP = 28;
@@ -65,14 +66,19 @@ const TreatmentChemicalPlant = () => {
     control,
     trigger,
     setValue,
+    getFieldState,
     formState: { isDirty, errors, disabled }
   } = useFormContext<ChemTreatment>();
-
   const { getPath } = useFieldPath<ChemTreatment>('subtype_data');
   const { getPath: getContextPath } = useFieldPath<ChemTreatment>('subtype_data.context');
   const codes = useSelector((state) => state.ActivityPage.formCodes);
   const wellsInArea = useSelector((state) => state.ActivityPage?.wellsInRecordArea);
 
+  //Specifically Monitor these fields for being dirty, to handle local Validators
+  const isTemperatureDirty = getFieldState(getContextPath('temperature_c'))?.isDirty;
+  const isWindSpeedDirty = getFieldState(getContextPath('wind_speed_kmh'))?.isDirty;
+
+  const isDraft = useWatch({ control, name: getPath('form_status') }) === ActivityStatus.DRAFT;
   const well_entries = useWatch({ control, name: getPath('well_entries') });
   const ntz_bool = useWatch({ control, name: getContextPath('ntz_reduction') });
   const temp_c = useWatch({ control, name: getContextPath('temperature_c') });
@@ -92,9 +98,20 @@ const TreatmentChemicalPlant = () => {
   );
   const { serviceLicenseCodes } = useFilteredServiceLicenseCodes(disabled);
 
-  const shouldVerifyWindSpeedAccuracy = !disabled && wind_speed != undefined && wind_speed > MAX_WIND_SPEED;
+  /*
+    Requirements:
+      - Form is in editing state (not disabled)
+      - Field is EITHER dirty OR a draft (Prevents user from submitting a draft, pulling it in layer and not getting the check)
+      - Item not outside designated range(s).
+  */
+  const shouldVerifyWindSpeedAccuracy =
+    !disabled && (isWindSpeedDirty || isDraft) && wind_speed != undefined && wind_speed > MAX_WIND_SPEED;
+
   const shouldVerifyTemperatureAccuracy =
-    !disabled && temp_c != undefined && (temp_c > MAX_ALLOWED_TEMP || temp_c < MIN_ALLOWED_TEMP);
+    !disabled &&
+    (isTemperatureDirty || isDraft) &&
+    temp_c != undefined &&
+    (temp_c > MAX_ALLOWED_TEMP || temp_c < MIN_ALLOWED_TEMP);
 
   useEffect(() => {
     // Uncheck confirmation if temperature is changed
