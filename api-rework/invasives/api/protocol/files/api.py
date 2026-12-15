@@ -17,16 +17,14 @@ log = logging.getLogger(__name__)
     response={200: GetPresignedUrlOut},
 )
 def get_presigned_url(request, data: GetPresignedUrlSchema):
-    with transaction.atomic():
-        try:
-            directory = data.directory
-            relative_file_path = f"{directory}/{data.name}" if directory else data.name
-            url = S3MediaFiles().generate_new_presigned_url(
-                relative_file_path,
-                data.mime_type,
-            )
-            return JsonResponse(
-                {"relative_path": relative_file_path, "presigned_url": url}
-            )
-        except Exception as e:
-            return {"error": e}
+    try:
+        directory = data.directory
+        relative_file_path = f"{directory}/{data.name}" if directory else data.name
+        url = S3MediaFiles().generate_new_presigned_url(
+            relative_file_path,
+            data.mime_type,
+        )
+        return JsonResponse({"relative_path": relative_file_path, "presigned_url": url})
+    except Exception as e:
+        log.error(e)
+        raise

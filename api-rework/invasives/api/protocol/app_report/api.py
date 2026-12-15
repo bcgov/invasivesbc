@@ -2,7 +2,7 @@ import logging
 from django.db.models import Exists, OuterRef
 from pydantic import PositiveInt
 from rest_framework import status
-from ninja import Router
+from ninja import Router, Schema
 from django.db import transaction
 from django.http import JsonResponse
 from api.ninja_authentication import NinjaAnyRoleRequired, NinjaRoleRequired
@@ -20,15 +20,26 @@ router = Router(auth=NinjaAnyRoleRequired())
 log = logging.getLogger(__name__)
 
 
-@router.post("/bug_report", response={201: SingleBugReportOut, 403: str})
+class ErrorOut(Schema):
+    error: str
+
+
+ERROR_RESPONSES = {
+    400: ErrorOut,
+    500: ErrorOut,
+    503: ErrorOut,
+}
+
+
+@router.post("/bug_report", response={201: SingleBugReportOut, **ERROR_RESPONSES})
 def create_bug_report(request, data: CreateBugReportInSchema):
     valid_files = []
     # Check if files are in S3
     for f in data.files:
         try:
             exists = S3MediaFiles().check_file_in_s3(f.relative_path)
-        except Exception:
-            log.exception("Something went wrong when finding file in storage")
+        except Exception as e:
+            log.error(f"Something went wrong when finding file in storage: {e}")
             return JsonResponse(
                 {"error": "storage_failed"}, status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
@@ -53,8 +64,8 @@ def create_bug_report(request, data: CreateBugReportInSchema):
             ]
             bug_report.linked_files.add(*created_files)
 
-    except Exception:
-        log.exception("Failed to create bug report with files")
+    except Exception as e:
+        log.error(f"Failed to create bug report with files: {e}")
         return JsonResponse(
             {"error": "save_failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
