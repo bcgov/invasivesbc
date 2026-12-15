@@ -1,5 +1,5 @@
 from ninja import Field, ModelSchema, Schema
-from typing import List
+from typing import List, Optional
 from api.models.app_report import BugReport
 from datetime import date
 from api.utils.s3_media_files import S3MediaFiles
@@ -45,17 +45,20 @@ class BugReportRowOut(ModelSchema):
 
     @staticmethod
     def resolve_offline_online(obj):
-        either = "Offline" if obj.offline else "Online"
-        res = "Both" if obj.offline and obj.online else either
-        return res
+        if obj.online and obj.offline:
+            return "Both"
+        elif obj.offline:
+            return "Offline"
+
+        return "Online"
 
     @staticmethod
     def resolve_has_attachments(obj):
-        return "Yes" if obj.has_attachments else "None"
+        return "Yes" if obj.has_attachments else "No"
 
 
 class SingleBugReportOut(ModelSchema):
-    files: List[str] = []
+    files: List[Optional[str]] = []
     issue_type: str
 
     class Meta:
