@@ -110,6 +110,7 @@ def map_pydantic_model_to_django_model(
     old: LegacyActivity, skip_autofill=False
 ) -> Activity:
     new = Activity()
+    new.legacy_import = True
     new.id = old.activity_id
     new.short_id = old.activity_payload.short_id
     new.type = old.activity_type.name
