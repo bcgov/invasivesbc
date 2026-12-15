@@ -73,7 +73,8 @@ const ActivityForm = () => {
   const actions = useSelector((state) => state.ActivityPage?.recordActions);
 
   const geometry_details = useSelector((state) => state.ActivityPage?.geometry_details);
-  const initState = useSelector((state) => state.ActivityPage?.formState);
+  const currentState = useSelector((state) => state.ActivityPage?.formState);
+  const baseline = useSelector((state) => state.ActivityPage?.baselineForm);
   const subtype = useSelector((state) => state.ActivityPage?.formType);
   const recordNotFound = useSelector((state) => state.ActivityPage?.recordNotFound);
   const currentUser = useSelector((state) => state.Auth?.username) ?? undefined;
@@ -126,13 +127,16 @@ const ActivityForm = () => {
   }, [formValues, isDirty]);
 
   useEffect(() => {
-    // Load in form, either from fetching a new form, or switching back to form tab
-    const newFormLoadedFromExisting = initState !== undefined && !isDirty;
-    if (newFormLoadedFromExisting) {
-      const mutableState = structuredClone(initState);
-      reset({ ...mutableState });
+    const newFormLoadedFromExisting = currentState !== undefined && !isDirty;
+    if (!newFormLoadedFromExisting) return;
+    if (baseline) {
+      // set baseline as the initial form, then immediately replace. Keeps all changes accurately reflected between renders (isDirty state)
+      reset(structuredClone(baseline));
+      reset(structuredClone(currentState), { keepDefaultValues: true });
+    } else {
+      reset(structuredClone(currentState));
     }
-  }, [initState]);
+  }, [currentState]);
 
   if (recordNotFound) return <RecordNotFound />;
   if (isLoading) return <LoadingPage />;
