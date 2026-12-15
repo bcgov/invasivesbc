@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { get, useFormContext, useWatch } from 'react-hook-form';
+import { get, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { ActivityStatus, HerbicideApplicationRates } from 'sharedAPI';
 import { useSelector } from 'utils/use_selector';
 import { ChemTreatment } from 'UI/Features/Records/Activity/forms/plant/interfaces';
@@ -41,6 +41,7 @@ const HerbicideEntry = ({ idx, type }: PropTypes) => {
     formState: { isDirty, errors, disabled }
   } = useFormContext<ChemTreatment>();
 
+  const { isSubmitSuccessful } = useFormState({ control });
   const { basePath, getPath } = useFieldPath<ChemTreatment>(`subtype_data.treatment_context.herbicide.${idx}`);
   const codes = useSelector((state) => state.ActivityPage.formCodes);
   const herbicideEntry = useWatch({ control, name: basePath });
@@ -99,6 +100,11 @@ const HerbicideEntry = ({ idx, type }: PropTypes) => {
     trigger(getPath('application_rate'));
   }, [userConfirmedApplicationRate]);
 
+  useEffect(() => {
+    if (isSubmitSuccessful) {
+      productApplicationRateConsent?.remove();
+    }
+  }, [isSubmitSuccessful]);
   const units = herbicideEntry?.type === HerbicideType.Granular ? 'g' : 'L';
 
   return (

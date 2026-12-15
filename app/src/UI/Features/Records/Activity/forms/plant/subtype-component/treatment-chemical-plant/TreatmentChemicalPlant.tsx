@@ -1,4 +1,4 @@
-import { get, useFormContext, useWatch } from 'react-hook-form';
+import { get, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import TreatmentChemicalPlantDetails from './TreatmentChemicalPlantDetails';
 import Fieldset from 'UI/Features/Records/Activity/forms/common/Fieldset/Fieldset';
@@ -103,9 +103,9 @@ const TreatmentChemicalPlant = () => {
   const shouldBypassInvalidWindspeed = useMemo(() => {
     return disabled || (!isDraft && !isWindSpeedDirty);
   }, [disabled, isDraft, isWindSpeedDirty]);
-
   const { serviceLicenseCodes } = useFilteredServiceLicenseCodes(disabled);
 
+  const { isSubmitSuccessful } = useFormState({ control });
   /*
     Requirements:
       - Form is in editing state (not disabled)
@@ -160,6 +160,13 @@ const TreatmentChemicalPlant = () => {
       setValue(getPath('well_entries'), wellsInArea);
     }
   }, [wellsInArea]);
+
+  useEffect(() => {
+    if (isSubmitSuccessful) {
+      temperatureConsent.remove();
+      windSpeedConsent.remove();
+    }
+  }, [isSubmitSuccessful]);
 
   return (
     <>

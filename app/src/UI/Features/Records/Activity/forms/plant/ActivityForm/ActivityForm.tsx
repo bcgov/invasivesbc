@@ -1,4 +1,4 @@
-import { useForm, SubmitHandler, FormProvider, useWatch } from 'react-hook-form';
+import { useForm, SubmitHandler, FormProvider, useWatch, useFormContext, useFormState } from 'react-hook-form';
 import { useCallback, useEffect } from 'react';
 import debounce from 'lodash.debounce';
 import { NavLink, useNavigate, useParams } from 'react-router';
@@ -98,18 +98,19 @@ const ActivityForm = () => {
     formState: { isDirty }
   } = methods;
 
+  const { isSubmitSuccessful } = useFormState({ control });
+
   const formValues = useWatch({ control });
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
-    const nextPath = () => navigate(`/Records/Activity/${formValues?.id}/form`);
     if (MOBILE) {
       // Update the status here to reflect edge case where user submits, then re-enters via Submission tab and sees 'Draft' still
       setValue('form_status', ActivityStatus.SUBMITTED);
       dispatch(FormActions.saveMobileForm({ data, type: 'submit' }));
-      nextPath();
     } else {
       const res = await dispatch(FormActions.sendForm({ data, type: 'submit' }));
-      if (res.meta.requestStatus === 'fulfilled') {
-        nextPath();
+      if (res.meta.requestStatus !== 'fulfilled') {
+        // Block RHF isSubmitSuccessful resolver
+        throw new Error('Redux action failed');
       }
     }
   };
@@ -137,6 +138,12 @@ const ActivityForm = () => {
       reset(structuredClone(currentState));
     }
   }, [currentState]);
+
+  useEffect(() => {
+    if (isSubmitSuccessful) {
+      navigate(`/Records/Activity/${formValues?.id}/form`);
+    }
+  }, [isSubmitSuccessful]);
 
   if (recordNotFound) return <RecordNotFound />;
   if (isLoading) return <LoadingPage />;
