@@ -1067,7 +1067,7 @@ class LegacyUser(BaseModel):
     @property
     def subject(self) -> str:
         if self.bceid_userid is not None:
-            return f"{self.bceid_userid.lower()}@bceid-business"
+            return f"{self.bceid_userid.lower()}@bceidbusiness"
 
         if self.idir_userid is not None:
             return f"{self.idir_userid.lower()}@idir"

@@ -6,12 +6,13 @@ from api.legacy_db.iapp_query import fetch_iapp_site_rows
 from api.legacy_db.iapp_serializer import LegacyIAPPSite
 from api.legacy_db.migrate import MigrationCumulativeTaskResult, MigrationTaskResult
 from api.legacy_db.migrate_iapp import create_iapp_site, refresh_iapp_site
-from api.legacy_db.model_serializer import LegacyUserWithRoles
+from api.legacy_db.model_serializer import LegacyActivity, LegacyUserWithRoles
 from api.models import EmployerAssociation, PACNumber, Role, User
 from api.models.activity import (
     Activity,
     BiocontrolHostAssociation,
     RestrictedBiocontrol,
+    UploadedImage,
 )
 from api.models.auth import AgencyAssociation, HistoricalUserName, PACServiceNumber
 from api.models.codes import (
@@ -68,8 +69,8 @@ from api.models.codes import (
     WaterbodyUseCode,
     WindDirectionCode,
 )
-from api.models.iapp import IAPPSite
 from api.models.etl import ActivityPendingLink, ETLRecord
+from api.models.iapp import IAPPSite
 from api.utils.timezones import legacy_local_to_aware
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import DatabaseError
@@ -511,6 +512,103 @@ class LegacyDB:
             LegacyDB.migrate_biocontrol_maps()
 
         return stats
+
+    @staticmethod
+    def restore_media_links(
+        etl_record: ETLRecord | None = None,
+    ) -> MigrationCumulativeTaskResult:
+
+        sourcing_query = """
+                         select activity_id,
+                                activity_type,
+                                activity_subtype,
+                                activity_payload,
+                                form_status,
+                                batch_id,
+                                row_number,
+
+                                subject,
+
+                                created_timestamp,
+                                received_timestamp,
+                                deleted_timestamp,
+
+                                created_by,
+                                created_by_with_guid,
+
+                                updated_by,
+                                updated_by_with_guid
+
+                         from invasivesbc.activity_incoming_data
+                         where iscurrent = true
+                           and form_status like 'Submitted'
+                           and jsonb_typeof(activity_payload->'media') = 'array'
+                           and jsonb_array_length(activity_payload->'media') > 0
+                           order by created_timestamp asc
+                         """
+
+        cumulative_result = MigrationCumulativeTaskResult()
+
+        with psycopg.connect(LEGACY_DB_CONNECTION_STRING, row_factory=dict_row) as conn:
+            with conn.cursor() as cursor:
+                result = cursor.execute(sourcing_query)
+                rows = result.fetchall()
+                if etl_record is not None:
+                    etl_record.total = len(rows)
+                    etl_record.save(update_fields=["total", "updated"])
+
+                for row in rows:
+                    activity_id = row["activity_id"]
+
+                    # load it
+                    parsed_activity = LegacyActivity.model_validate(row, extra="forbid")
+
+                    if (
+                        parsed_activity.activity_payload.media is not None
+                        and len(parsed_activity.activity_payload.media) > 0
+                    ):
+                        logging.info(parsed_activity.activity_payload.media)
+                        found = None
+                        try:
+                            found = Activity.objects.filter(id=activity_id).first()
+                        except ValidationError as e:
+                            logging.warning(f"activity id invalid, {activity_id}")
+
+                            if found is None:
+                                logging.info(
+                                    f"activity {activity_id} does not exist in nmdb, skipping"
+                                )
+                                continue
+                            else:
+                                logging.info(f"matched with {found}")
+
+                                for img in parsed_activity.activity_payload.media:
+                                    if UploadedImage.objects.filter(
+                                        activity_data_record__activity_id=activity_id,
+                                        filename=img.filename,
+                                    ).exists():
+                                        logging.info(
+                                            f"image {img.filename} already exists on {activity_id}, skipping"
+                                        )
+                                    else:
+                                        adr = ActivityDataRecord.objects.create(
+                                            activity=found
+                                        )
+                                        UploadedImage.objects.create(
+                                            activity_data_record=adr,
+                                            file_name=img.file_name,
+                                            description=img.description,
+                                        )
+                                        logging.info("created image record")
+
+                    # result = task.get()
+                    # cumulative_result.add(result)
+                    if cumulative_result.total % ETL_PROGRESS_INTERVAL == 0:
+                        _update_etl_progress(etl_record, cumulative_result)
+
+        logging.info("run complete")
+        logging.info(cumulative_result)
+        return cumulative_result
 
     @staticmethod
     def migrate_activities(
@@ -989,7 +1087,15 @@ class LegacyDB:
                 link.success = True
                 stats.succeeded += 1
             except Activity.DoesNotExist as e:
-                logging.warning("Either the `from` or `to` activity does not exist")
+                logging.warning(
+                    f"Either the `from` or `to` activity does not exist linking {link.from_activity_id}<->{link.to_activity_id}"
+                )
+                link.success = False
+                stats.failed_for_any_reason += 1
+            except DjangoValidationError as e:
+                logging.warning(
+                    f"Validation error for link {link.from_activity_id}<->{link.to_activity_id}"
+                )
                 link.success = False
                 stats.failed_for_any_reason += 1
             finally:

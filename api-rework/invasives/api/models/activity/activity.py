@@ -61,6 +61,13 @@ class BaseModel(Platform, ComputedLocationFields, BatchInformation, models.Model
 
     migration_remarks = models.TextField(max_length=16384, blank=True, null=True)
 
+    legacy_import = models.BooleanField(
+        default=False,
+        null=False,
+        blank=False,
+        db_comment="True if this activity was imported via an ETL command from the legacy database (false for new records)",
+    )
+
     creating_user = models.ForeignKey(
         "User",
         on_delete=models.RESTRICT,
