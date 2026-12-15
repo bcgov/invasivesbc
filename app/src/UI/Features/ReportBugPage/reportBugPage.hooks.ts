@@ -152,7 +152,7 @@ const useReportBugPage = () => {
 
         dispatch(
           Alerts.create(
-            code === 'invalid_file' || code === 'file_not_found' || code === 'storage_failed'
+            code === 'file_not_found' || code === 'storage_failed'
               ? alertMessages.report_files_fail
               : alertMessages.report_fail
           )

@@ -55,8 +55,8 @@ export const chooseMediaFromLibrary = async (): Promise<MediaResult[] | undefine
       limit: 5,
       quality: 75
     });
-    const sucessfulMedia = results.filter(Boolean);
-    return sucessfulMedia;
+    const successfulMedia = results.filter(Boolean);
+    return successfulMedia;
   } catch (e) {
     console.error(e);
   }
