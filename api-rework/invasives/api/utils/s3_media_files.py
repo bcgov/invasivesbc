@@ -1,5 +1,7 @@
+from typing import Optional
+
 import boto3, base64, logging
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 from PIL import Image
 from io import BytesIO
 from invasivesbc.settings import (
@@ -96,32 +98,41 @@ class S3MediaFiles:
             log.error(e)
             return False
 
-    def generate_presigned_url_with_key(self, key):
+    def generate_presigned_url_with_key(self, key) -> Optional[str]:
         """
         Generate presigned url for display from S3 bucket
+        Returns None if there is no key or the url could not be generated.
         """
         if not key:
             return None
 
-        return self.s3_client.generate_presigned_url(
-            "get_object",
-            Params={"Bucket": OBJECT_STORE_PHOTO_UPLOAD_BUCKET, "Key": key},
-            ExpiresIn=3600,
-        )
+        try:
+            return self.s3_client.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": OBJECT_STORE_PHOTO_UPLOAD_BUCKET, "Key": key},
+                ExpiresIn=3600,
+            )
+        except (ClientError, BotoCoreError) as e:
+            log.error("Failed to get presigned for key %r:", key)
+            return None
 
     def generate_new_presigned_url(self, relative_file_path, mimeType):
-        """
-        Generate presigned url for uploading
-        """
-        return self.s3_client.generate_presigned_url(
-            ClientMethod="put_object",
-            Params={
-                "Bucket": OBJECT_STORE_PHOTO_UPLOAD_BUCKET,
-                "Key": relative_file_path,
-                "ContentType": mimeType,
-            },
-            ExpiresIn=1800,
-        )
+        if not relative_file_path or not mimeType:
+            raise ValueError("relative_file_path and mimeType are required")
+
+        try:
+            return self.s3_client.generate_presigned_url(
+                ClientMethod="put_object",
+                Params={
+                    "Bucket": OBJECT_STORE_PHOTO_UPLOAD_BUCKET,
+                    "Key": relative_file_path,
+                    "ContentType": mimeType,
+                },
+                ExpiresIn=1800,
+            )
+        except (ClientError, BotoCoreError) as e:
+            log.error("Failed to generate presigned for path %r", relative_file_path)
+            raise
 
     def check_file_in_s3(self, relative_file_path):
         """
@@ -132,6 +143,6 @@ class S3MediaFiles:
             return True
         except ClientError as e:
             if e.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
-                log.info(f"Could not find file {relative_file_path} in storage")
+                log.error(f"Could not find file {relative_file_path} in storage: {e}")
                 return False
             raise
