@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("api", "0057_etlrecord_stale_warning_suppressed"),
+        ("api", "0059_etlrecord_host_runtime_default"),
     ]
 
     operations = [
