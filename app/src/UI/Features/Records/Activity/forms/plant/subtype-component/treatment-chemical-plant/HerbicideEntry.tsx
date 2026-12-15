@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { get, useFormContext, useWatch } from 'react-hook-form';
-import { HerbicideApplicationRates } from 'sharedAPI';
+import { ActivityStatus, HerbicideApplicationRates } from 'sharedAPI';
 import { useSelector } from 'utils/use_selector';
 import { ChemTreatment } from 'UI/Features/Records/Activity/forms/plant/interfaces';
 import SingleSelect from 'UI/Features/Records/Activity/forms/common/SingleSelect/SingleSelect';
@@ -34,6 +34,7 @@ const HerbicideEntry = ({ idx, type }: PropTypes) => {
 
   const {
     control,
+    getFieldState,
     register,
     setValue,
     trigger,
@@ -43,6 +44,10 @@ const HerbicideEntry = ({ idx, type }: PropTypes) => {
   const { basePath, getPath } = useFieldPath<ChemTreatment>(`subtype_data.treatment_context.herbicide.${idx}`);
   const codes = useSelector((state) => state.ActivityPage.formCodes);
   const herbicideEntry = useWatch({ control, name: basePath });
+
+  const isDraft = useWatch({ control, name: 'form_status' }) === ActivityStatus.DRAFT;
+  const isApplicationRateDirty = getFieldState(getPath('application_rate'))?.isDirty;
+
   const productApplicationRateConsent = useLocalStorage(`applicationRateConsent-${idx}`);
   const [userConfirmedApplicationRate, setUserConfirmedApplicationRate] = useState<boolean>(
     productApplicationRateConsent.getConfirmation()
@@ -56,14 +61,20 @@ const HerbicideEntry = ({ idx, type }: PropTypes) => {
   }, [herbicideEntry?.type, codes]);
 
   // Check if an Application Value exceeds the Allotted amount.
-  const doesProductApplicationRateRequireConfirmation = useMemo(() => {
-    if (disabled || !herbicideEntry.application_rate) return false;
+  const shouldVerifyApplicationRateAccuracy = useMemo(() => {
+    if (disabled || (!isApplicationRateDirty && !isDraft)) return false;
+    if (!herbicideEntry?.application_rate) return false;
+
     const maximumApplicationRate = HerbicideApplicationRates?.[herbicideEntry.name];
-    const rateIsAboveLimit = Boolean(
+    const isRateAboveLimit = Boolean(
       maximumApplicationRate && herbicideEntry.application_rate > maximumApplicationRate
     );
-    return rateIsAboveLimit;
+    return isRateAboveLimit;
   }, [disabled, herbicideEntry?.application_rate, herbicideEntry.name]);
+
+  const shouldBypassInvalidApplicationRate = useMemo(() => {
+    return disabled || (!isApplicationRateDirty && !isDraft);
+  }, [disabled, isApplicationRateDirty, isDraft]);
 
   // Clear Herbicide Codes if selection is no longer valid. (e.g. User changed from Solid -> Liquid)
   useEffect(() => {
@@ -77,7 +88,7 @@ const HerbicideEntry = ({ idx, type }: PropTypes) => {
 
   // Remove any previous confirmation if user changes fields
   useEffect(() => {
-    if (!isDirty) return;
+    if (!isApplicationRateDirty) return;
     setUserConfirmedApplicationRate(false);
     productApplicationRateConsent.remove();
   }, [herbicideEntry.name, herbicideEntry.code, herbicideEntry.application_rate, idx]);
@@ -87,6 +98,7 @@ const HerbicideEntry = ({ idx, type }: PropTypes) => {
     if (!isDirty) return;
     trigger(getPath('application_rate'));
   }, [userConfirmedApplicationRate]);
+
   const units = herbicideEntry?.type === HerbicideType.Granular ? 'g' : 'L';
 
   return (
@@ -106,7 +118,7 @@ const HerbicideEntry = ({ idx, type }: PropTypes) => {
         tooltip={tooltips.plant.chemical.calculation_fields.herbicide}
         noOptionsMessage="Select Herbicide Type First"
         options={herbicideCodes}
-        rules={{ required: true }}
+        rules={{ required: true, deps: [getPath('application_rate')] }}
       />
       {type === CalculationType.ApplicationRate && (
         <>
@@ -123,11 +135,12 @@ const HerbicideEntry = ({ idx, type }: PropTypes) => {
               deps: [getPath('name'), 'subtype_data.treatment_context.delivery_rate'],
               validate: {
                 minValue: (val) => greaterThan(val, 0),
-                verifyApplicationRate: (val) => userConfirmedApplicationRate || verifyApplicationRate(val)
+                verifyApplicationRate: (val) =>
+                  userConfirmedApplicationRate || shouldBypassInvalidApplicationRate || verifyApplicationRate(val)
               }
             })}
           />
-          {doesProductApplicationRateRequireConfirmation && (
+          {shouldVerifyApplicationRateAccuracy && (
             <CheckboxUI
               label={`I verify that this application rate was intentionally applied and accurately recorded.`}
               required
