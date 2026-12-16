@@ -67,6 +67,7 @@ const TreatmentChemicalPlant = () => {
     trigger,
     setValue,
     getFieldState,
+    subscribe,
     formState: { isDirty, errors, disabled }
   } = useFormContext<ChemTreatment>();
   const { getPath } = useFieldPath<ChemTreatment>('subtype_data');
@@ -122,18 +123,30 @@ const TreatmentChemicalPlant = () => {
     (temp_c > MAX_ALLOWED_TEMP || temp_c < MIN_ALLOWED_TEMP);
 
   useEffect(() => {
-    // Uncheck confirmation if temperature is changed
-    if (!isDirty) return;
-    temperatureConsent.remove();
-    setUserVerifiedTemperatureAccurate(false);
-  }, [temp_c]);
+    return subscribe({
+      name: getContextPath('temperature_c'),
+      formState: { values: true },
+      callback: ({ type }) => {
+        if (type === 'change') {
+          temperatureConsent.remove();
+          setUserVerifiedTemperatureAccurate(false);
+        }
+      }
+    });
+  }, []);
 
   useEffect(() => {
-    // Uncheck confirmation if Wind speed is changed
-    if (!isDirty) return;
-    windSpeedConsent.remove();
-    setUserVerifiedWindspeedAccurate(false);
-  }, [wind_speed]);
+    return subscribe({
+      name: getContextPath('wind_speed_kmh'),
+      formState: { values: true },
+      callback: ({ type }) => {
+        if (type === 'change') {
+          temperatureConsent.remove();
+          setUserVerifiedTemperatureAccurate(false);
+        }
+      }
+    });
+  }, []);
 
   useEffect(() => {
     // Refire Temperature validation when confirmation changes
