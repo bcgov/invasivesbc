@@ -1,4 +1,6 @@
 import logging
+from itertools import islice
+
 from celery import group
 from django.db.models import F, Q
 from django.core.management.base import BaseCommand
@@ -7,6 +9,14 @@ from api.tasks.build_csv_rows import build_csv_rows
 from api.models.export.csv import CSV_EXPORT_ROW_MAP
 
 log = logging.getLogger(__name__)
+
+DEFAULT_CHUNK_SIZE = 500
+
+
+def chunked(iterable, size):
+    it = iter(iterable)
+    while batch := list(islice(it, size)):
+        yield batch
 
 
 class Command(BaseCommand):
@@ -24,13 +34,19 @@ class Command(BaseCommand):
             action="store_true",
         )
         parser.add_argument(
+            "--chunk-size",
+            type=int,
+            default=DEFAULT_CHUNK_SIZE,
+            help="Number of activities handled per Celery task",
+        )
+        parser.add_argument(
             "--restrict-to-subtype",
             default=None,
             help="Restrict import to a particular subtype. Probably something like 'Activity_Observation_PlantTerrestrial'",
         )
         parser.add_argument(
-            "pk",
-            nargs="?",
+            "--pk",
+            nargs=None,
             type=str,
             help="The primary key (UUID identifier) of the single activity to import",
         )
@@ -47,9 +63,6 @@ class Command(BaseCommand):
                 raise Exception("Invalid Subtype was provided")
             target_subtypes = {subtype: model}
 
-        if options["pk"] != None:
-            combined_query = Q(activity_id__id=options["pk"])
-
         for subtype, model in target_subtypes.items():
             subtype_condition = Q(subtype=subtype)
 
@@ -65,10 +78,23 @@ class Command(BaseCommand):
                 )
             combined_query |= subtype_condition
 
-        activities = Activity.objects.filter(combined_query).values_list(
-            "id", flat=True
-        )
-        log.info(
-            f"Found {len(activities)} activities out of date or missing in export tables."
-        )
-        group(build_csv_rows.s(str(id)) for id in activities).apply_async()
+        if options["pk"]:
+            combined_query = Q(id=options["pk"])
+
+        qs = Activity.objects.filter(combined_query).values_list("id", flat=True)
+
+        total = qs.count()
+
+        if options.get("dry_run", False):
+            log.info(f"[DRY RUN] would queue {total} tasks.")
+        else:
+            log.info(f"{total} out of date or missing records in export tables.")
+
+            chunk_size = options["chunk_size"]
+            queued: int = 0
+            for batch in chunked(qs.iterator(chunk_size=chunk_size), chunk_size):
+                group(build_csv_rows.s(str(pk)) for pk in batch).apply_async()
+                queued += len(batch)
+                log.info(f"Queued {queued}/{total}")
+
+            log.info("All tasks queued.")
