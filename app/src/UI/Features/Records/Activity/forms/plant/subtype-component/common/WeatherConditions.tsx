@@ -8,7 +8,7 @@ import SingleSelect from 'UI/Features/Records/Activity/forms/common/SingleSelect
 import TextArea from 'UI/Features/Records/Activity/forms/common/TextArea/TextArea';
 import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips';
 import useFieldPath from 'UI/Features/Records/Activity/forms/plant/hooks/useFieldPath';
-import { greaterThanEqual, isValidInteger } from 'UI/Features/Records/Activity/forms/common/validators';
+import { greaterThanEqual, isValidInteger, lessThanEqual } from 'UI/Features/Records/Activity/forms/common/validators';
 
 const BiocontrolWeatherConditions = () => {
   const validateWindDirectionAndSpeedPositive = (wind_direction: string, formValues) => {
@@ -103,7 +103,11 @@ const BiocontrolWeatherConditions = () => {
         label={'Weather Comments'}
         error={get(errors, getPath('comments'))}
         width={Width.Half}
-        {...register(getPath('comments'))}
+        {...register(getPath('comments'), {
+          validate: {
+            max: (val) => lessThanEqual(val, 16384)
+          }
+        })}
       />
     </Fieldset>
   );

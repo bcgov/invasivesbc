@@ -91,7 +91,7 @@ class Media(CleanSchema):
 
 
 class ProjectCode(CleanSchema):
-    description: str
+    description: str = Field(..., max_length=16384)
 
 
 class DraftBaseFormSchema(CleanSchema):
@@ -122,9 +122,9 @@ class DraftBaseFormSchema(CleanSchema):
     utm_zone: Optional[int]
 
     # Top-level Comments
-    access_description: Optional[str]
-    comment: Optional[str]
-    location_description: Optional[str]
+    access_description: Optional[str] = Field(..., max_length=16384)
+    comment: Optional[str] = Field(..., max_length=16384)
+    location_description: Optional[str] = Field(..., max_length=16384)
 
     class Meta:
         abstract = True

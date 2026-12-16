@@ -41,7 +41,7 @@ class DraftWaterbodyContext(CleanSchema):
     outflow_permanent: List[WaterbodyFlowCodeType]
     outflow_seasonal: List[WaterbodyFlowCodeType]
     access: Optional[str]
-    comment: Optional[str]
+    comment: Optional[str] = Field(..., max_length=16384)
     name_local: Optional[str]
     name_gazetted: Optional[str]
     tidal_influence: Optional[YesNoUnknown]

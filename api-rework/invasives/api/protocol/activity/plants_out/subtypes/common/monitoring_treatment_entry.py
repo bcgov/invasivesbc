@@ -7,7 +7,7 @@ from api.models.activity import (
     InvasivePlantsOnSite,
     DraftInvasivePlantsOnSite,
 )
-from ninja import Schema
+from ninja import Field, Schema
 
 AquaticEntry = (
     AquaticTreatmentMonitoringEntry,
@@ -33,7 +33,7 @@ class MonitoringTreatmentEntryOut(Schema):
     invasive_plant_aquatic: Optional[str] = None
     evidence_of_treatment: Optional[str]
     treatment_pass: Optional[str]
-    comment: Optional[str]
+    comment: Optional[str] = Field(..., max_length=16384)
     invasive_plants_on_site: List[PlantOnSite]
     management_efficacy_rating: Optional[str]
     treatment_efficacy_rating: Optional[str]

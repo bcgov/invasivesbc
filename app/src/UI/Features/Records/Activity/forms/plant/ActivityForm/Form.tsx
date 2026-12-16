@@ -253,7 +253,12 @@ const Form = () => {
               required
               placeholder="Project Code"
               id={`projects.${index}.description`}
-              {...register(`projects.${index}.description`, { required: true })}
+              {...register(`projects.${index}.description`, {
+                required: true,
+                validate: {
+                  max: (val) => lessThanEqual(val, 16384)
+                }
+              })}
               error={errors.projects?.[index]?.description}
             />
           )}
@@ -269,7 +274,10 @@ const Form = () => {
           width={Width.Third}
           {...register('location_description', {
             required: true,
-            validate: (val) => greaterThanEqual(val, 5)
+            validate: {
+              min: (val) => greaterThanEqual(val, 5),
+              max: (val) => lessThanEqual(val, 16384)
+            }
           })}
         />
         <TextArea
@@ -277,14 +285,22 @@ const Form = () => {
           label={'Access Description'}
           error={get(errors, 'access_description')}
           tooltip={tooltips.basic.access_description}
-          {...register('access_description')}
+          {...register('access_description', {
+            validate: {
+              max: (val) => lessThanEqual(val, 16384)
+            }
+          })}
         />
         <TextArea
           label={'Comment'}
           error={get(errors, 'comment')}
           tooltip={tooltips.basic.general_comments}
           width={Width.Third}
-          {...register('comment')}
+          {...register('comment', {
+            validate: {
+              max: (val) => lessThanEqual(val, 16384)
+            }
+          })}
         />
       </Fieldset>
       <Participants />
