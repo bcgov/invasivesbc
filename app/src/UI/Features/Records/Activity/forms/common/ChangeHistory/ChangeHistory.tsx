@@ -1,4 +1,4 @@
-import { Fragment, ReactNode, useContext, useState } from 'react';
+import { Fragment, PropsWithChildren, ReactNode, useContext, useMemo, useState } from 'react';
 import { ArrowForward } from '@mui/icons-material';
 import StyledModal from 'UI/Reusable/StyledModal/StyledModal';
 import Button from 'UI/Reusable/Button/Button';
@@ -12,6 +12,28 @@ enum ChangeType {
   TypeChanges = 'type_changes'
 }
 
+interface VeilLargeDiffsProps extends PropsWithChildren {
+  [key: PropertyKey]: unknown;
+}
+const VeilLargeDiffs = ({ children, ...props }: VeilLargeDiffsProps) => {
+  const MAX_SIZE_BEFORE_HIDDEN = 400;
+  const isLargeDiff: boolean = useMemo(() => {
+    if (!props) return false;
+    return JSON.stringify(props).length > MAX_SIZE_BEFORE_HIDDEN;
+  }, [props]);
+
+  const [showDiff, setShowDiff] = useState<boolean>(!isLargeDiff);
+  return (
+    <Fragment>
+      {isLargeDiff && (
+        <dd>
+          <Button onClick={() => setShowDiff((prev) => !prev)}>See Change</Button>
+        </dd>
+      )}
+      {showDiff && children}
+    </Fragment>
+  );
+};
 /**
  * @desc Format Diff Labels to a smaller readable format, skips indices
  * @param { string } l supplied diff, e.g.: root['subtype_data']['context']['pest_management_plan']
@@ -47,33 +69,23 @@ const parseObject = (entry: unknown) => {
  */
 const _formattedValuesChanges = (vc: Record<PropertyKey, any> = {}): Array<ReactNode> => {
   const entries: Array<ReactNode> = Object.entries(vc).map(([key, v]) => {
-    const MAX_SIZE_BEFORE_HIDDEN = 400;
-
     const { old_value, new_value } = v;
     const previous = parseObject(old_value);
     const current = parseObject(new_value);
-
-    const IS_LARGE_DIFF = previous.length + current.length > MAX_SIZE_BEFORE_HIDDEN;
-    const [showDiff, setShowDiff] = useState<boolean>(!IS_LARGE_DIFF);
 
     return (
       <li className="diff-entry" key={key}>
         <dt className="label">{formatLabel(key)}</dt>
         <dd className="italic">Value Modified</dd>
-        {IS_LARGE_DIFF && (
+        <VeilLargeDiffs diff={v}>
           <dd>
-            <Button onClick={() => setShowDiff((prev) => !prev)}>See Change</Button>
-          </dd>
-        )}
-        {showDiff && (
-          <dd>
-            <del className="deep-red">{previous}</del>
+            <del>{previous}</del>
             &nbsp;
             <ArrowForward />
             &nbsp;
-            <ins className="green">{current}</ins>
+            <ins>{current}</ins>
           </dd>
-        )}
+        </VeilLargeDiffs>
       </li>
     );
   });
@@ -110,9 +122,11 @@ const _formattedValuesAdded = (va: Record<PropertyKey, any> = {}): Array<ReactNo
       <li className="diff-entry" key={key}>
         <dt>{formatLabel(key)}</dt>
         <dd className="italic">Value Added</dd>
-        <dd className="green">
-          <ins>{parseObject(value)}</ins>
-        </dd>
+        <VeilLargeDiffs object={parseObject(value)}>
+          <dd className="green">
+            <ins>{parseObject(value)}</ins>
+          </dd>
+        </VeilLargeDiffs>
       </li>
     );
   });
@@ -131,9 +145,11 @@ const _formattedValuesRemoved = (vr: Record<PropertyKey, any> = {}): Array<React
       <li className="diff-entry" key={key}>
         <dt>{formatLabel(key)}</dt>
         <dd className="italic">Value Removed</dd>
-        <dd className="deep-red">
-          <del>{parseObject(value)}</del>
-        </dd>
+        <VeilLargeDiffs object={parseObject(value)}>
+          <dd className="deep-red">
+            <del>{parseObject(value)}</del>
+          </dd>
+        </VeilLargeDiffs>
       </li>
     );
   });

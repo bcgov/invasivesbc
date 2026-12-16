@@ -57,6 +57,19 @@
     padding-top: 2px;
     padding-left: 1rem;
 
+    del,
+    ins {
+      align-self: flex-start;
+    }
+
+    del {
+      color: var(--deep-red);
+    }
+
+    ins {
+      color: green;
+    }
+
     &.italic {
       font-style: italic;
       font-size: 0.95rem;
