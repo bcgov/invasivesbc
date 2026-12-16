@@ -38,6 +38,7 @@ const HerbicideEntry = ({ idx, type }: PropTypes) => {
     register,
     setValue,
     trigger,
+    subscribe,
     formState: { isDirty, errors, disabled }
   } = useFormContext<ChemTreatment>();
 
@@ -87,12 +88,18 @@ const HerbicideEntry = ({ idx, type }: PropTypes) => {
     }
   }, [herbicideCodes]);
 
-  // Remove any previous confirmation if user changes fields
   useEffect(() => {
-    if (!isApplicationRateDirty) return;
-    setUserConfirmedApplicationRate(false);
-    productApplicationRateConsent.remove();
-  }, [herbicideEntry.name, herbicideEntry.code, herbicideEntry.application_rate, idx]);
+    return subscribe({
+      name: [getPath('application_rate'), getPath('name'), getPath('code')],
+      formState: { values: true },
+      callback: ({ type }) => {
+        if (type === 'change') {
+          setUserConfirmedApplicationRate(false);
+          productApplicationRateConsent.remove();
+        }
+      }
+    });
+  }, []);
 
   // Refire Validation if user confirms/denies accuracy of field.
   useEffect(() => {

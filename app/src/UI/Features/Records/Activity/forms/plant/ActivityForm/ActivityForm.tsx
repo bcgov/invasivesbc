@@ -141,7 +141,7 @@ const ActivityForm = () => {
 
   useEffect(() => {
     if (isSubmitSuccessful) {
-      navigate(`/Records/Activity/${formValues?.id}/form`);
+      setTimeout(() => navigate(`/Records/Activity/${formValues?.id}/form`), 75);
     }
   }, [isSubmitSuccessful]);
 
