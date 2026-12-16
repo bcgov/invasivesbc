@@ -10,6 +10,7 @@ from api.legacy_db.model_serializer import LegacyActivity, LegacyUserWithRoles
 from api.models import EmployerAssociation, PACNumber, Role, User
 from api.models.activity import (
     Activity,
+    ActivityDataRecord,
     BiocontrolHostAssociation,
     RestrictedBiocontrol,
     UploadedImage,
@@ -516,7 +517,7 @@ class LegacyDB:
     @staticmethod
     def restore_media_links(
         etl_record: ETLRecord | None = None,
-    ) -> MigrationCumulativeTaskResult:
+    ) -> None:
 
         sourcing_query = """
                          select activity_id,
@@ -547,8 +548,6 @@ class LegacyDB:
                            order by created_timestamp asc
                          """
 
-        cumulative_result = MigrationCumulativeTaskResult()
-
         with psycopg.connect(LEGACY_DB_CONNECTION_STRING, row_factory=dict_row) as conn:
             with conn.cursor() as cursor:
                 result = cursor.execute(sourcing_query)
@@ -563,52 +562,52 @@ class LegacyDB:
                     # load it
                     parsed_activity = LegacyActivity.model_validate(row, extra="forbid")
 
-                    if (
-                        parsed_activity.activity_payload.media is not None
-                        and len(parsed_activity.activity_payload.media) > 0
-                    ):
-                        logging.info(parsed_activity.activity_payload.media)
-                        found = None
-                        try:
-                            found = Activity.objects.filter(id=activity_id).first()
-                        except ValidationError as e:
-                            logging.warning(f"activity id invalid, {activity_id}")
+                    found = None
+                    try:
+                        found = Activity.objects.filter(id=activity_id).first()
+                    except ValidationError as e:
+                        logging.warning(f"activity id invalid, {activity_id}")
 
-                            if found is None:
+                    if found is None:
+                        logging.info(
+                            f"activity {activity_id} does not exist in nmdb, skipping"
+                        )
+                        continue
+                    else:
+                        logging.info(f"matched with {found}")
+
+                        for img in parsed_activity.activity_payload.media_keys:
+                            if UploadedImage.objects.filter(
+                                activity_data_record__activity_id=activity_id,
+                                file_name=img,
+                            ).exists():
                                 logging.info(
-                                    f"activity {activity_id} does not exist in nmdb, skipping"
+                                    f"image {img} already exists on {activity_id}, skipping"
                                 )
-                                continue
                             else:
-                                logging.info(f"matched with {found}")
-
-                                for img in parsed_activity.activity_payload.media:
-                                    if UploadedImage.objects.filter(
-                                        activity_data_record__activity_id=activity_id,
-                                        filename=img.filename,
-                                    ).exists():
-                                        logging.info(
-                                            f"image {img.filename} already exists on {activity_id}, skipping"
-                                        )
-                                    else:
-                                        adr = ActivityDataRecord.objects.create(
-                                            activity=found
-                                        )
-                                        UploadedImage.objects.create(
-                                            activity_data_record=adr,
-                                            file_name=img.file_name,
-                                            description=img.description,
-                                        )
-                                        logging.info("created image record")
-
-                    # result = task.get()
-                    # cumulative_result.add(result)
-                    if cumulative_result.total % ETL_PROGRESS_INTERVAL == 0:
-                        _update_etl_progress(etl_record, cumulative_result)
+                                adr = ActivityDataRecord.objects.create(activity=found)
+                                best_name = "Migrated Image"
+                                if parsed_activity.activity_payload.media is not None:
+                                    best_name = next(
+                                        (
+                                            m.description
+                                            for m in parsed_activity.activity_payload.media
+                                            if m.media_key == img
+                                        ),
+                                        best_name,
+                                    )
+                                UploadedImage.objects.create(
+                                    activity_data_record=adr,
+                                    file_name=img,
+                                    description=best_name,
+                                    pre_existing=True,
+                                )
+                                logging.warning(parsed_activity.activity_payload.media)
+                                logging.info(
+                                    f"created image record {best_name} for {found} [{img}]"
+                                )
 
         logging.info("run complete")
-        logging.info(cumulative_result)
-        return cumulative_result
 
     @staticmethod
     def migrate_activities(

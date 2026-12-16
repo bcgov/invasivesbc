@@ -10,7 +10,13 @@ class UploadedImageManager(models.Manager):
         """
         Idempotently gets or creates an image record.
         Hashes file content and activity ID to block duplicate S3 uploads.
+
+        If pre_existing=True, skip the upload (used by ETL script)
         """
+
+        pre_existing = kwargs.pop("pre_existing", False)
+        if pre_existing:
+            return self.model(**kwargs).save(using=self._db), True
 
         # Remove encoded_file, as is not property.
         encoded_file: str = kwargs.pop("encoded_file", None)
