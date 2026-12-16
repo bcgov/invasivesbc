@@ -55,6 +55,7 @@ class S3MediaFiles:
 
             return f"data:image/{ext};base64,{b64_string}"
         except Exception:
+            logging.error(f"error retrieving file from s3", exc_info=True)
             return None
 
     def _parse_b64_encoded_image_to_binary(self, b64_string: str) -> str:

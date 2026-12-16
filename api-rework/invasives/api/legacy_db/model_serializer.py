@@ -960,7 +960,6 @@ class LegacyActivityPayload(BaseModel):
             "sync",
             "extent",
             "photos",
-            "media_keys",
             "status",
             "can_edit",
             "can_delete",
@@ -987,6 +986,7 @@ class LegacyActivityPayload(BaseModel):
     short_id: str
     form_data: LegacyActivityFormData
     created_timestamp: Optional[LegacyLocalDatetime] = Field(default=None)
+    media_keys: list[str] = Field(default=[])
     form_status: Optional[str] = Field(default=None)
     created_by: Optional[str] = Field(default=None)
     updated_by: Optional[str] = Field(default=None)
