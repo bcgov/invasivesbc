@@ -63,18 +63,14 @@ class GeometryMixin(models.Model):
 
     def clean(self):
         if self.shape:
-            vt_geom = self.shape.clone()
-            vt_geom.transform(3857)
-            self.computed_tile_shape = vt_geom
+            self.computed_tile_shape = self.shape.transform(3857, clone=True)
         # Check Geometry/Lat/Long are in BC.
         # Check radius is shape is point. No radius is shape is not point.
         super().clean()
 
     def save(self, *args, **kwargs):
         if self.shape:
-            vt_geom = self.shape.clone()
-            vt_geom.transform(3857)
-            self.computed_tile_shape = vt_geom
+            self.computed_tile_shape = self.shape.transform(3857, clone=True)
         super().save(*args, **kwargs)
 
 
@@ -83,17 +79,13 @@ class Geometry(GeometryMixin):
         abstract = True
 
     def clean(self):
-        vt_geom = self.shape.clone()
-        vt_geom.transform(3857)
-        self.computed_tile_shape = vt_geom
+        self.computed_tile_shape = self.shape.transform(3857, clone=True)
         # Check Geometry/Lat/Long are in BC.
         # Check radius is shape is point. No radius is shape is not point.
         super().clean()
 
     def save(self, *args, **kwargs):
-        vt_geom = self.shape.clone()
-        vt_geom.transform(3857)
-        self.computed_tile_shape = vt_geom
+        self.computed_tile_shape = self.shape.transform(3857, clone=True)
         super().save(*args, **kwargs)
 
 

@@ -1,19 +1,8 @@
 from deepdiff.operator import BaseOperator
-import copy
+from shapely.geometry import shape
+from shapely import normalize
 
-COORD_PRECISION = 6
-
-
-def _round_geojson(value, precision=COORD_PRECISION):
-    """Recursively round floats in a GeoJSON-like structure."""
-    clone = copy.deepcopy(value)
-    if isinstance(clone, float):
-        return round(clone, precision)
-    if isinstance(clone, dict):
-        return {k: _round_geojson(v, precision) for k, v in value.items()}
-    if isinstance(clone, (list, tuple)):
-        return [_round_geojson(v, precision) for v in value]
-    return value
+COORD_PRECISION = 1e-6
 
 
 class AtomicFieldOperator(BaseOperator):
@@ -22,14 +11,12 @@ class AtomicFieldOperator(BaseOperator):
     e.g.: GeoJSON objects.
     """
 
-    def __init__(self, *args, precision=COORD_PRECISION, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.precision = precision
-
     def give_up_diffing(self, level, diff_instance):
-        if _round_geojson(level.t1, self.precision) != _round_geojson(
-            level.t2, self.precision
-        ):
+        a = normalize(shape(level.t1))
+        b = normalize(shape(level.t2))
+        equals = a.equals_exact(b, tolerance=1e-4)
+
+        if not equals:
             diff_instance.custom_report_result(
                 "values_changed",
                 level,
