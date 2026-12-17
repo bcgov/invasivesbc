@@ -400,7 +400,7 @@ const DrawControls = ({ mapReady }) => {
             );
           };
           dispatch(WhatsHere.processWhatsHereIds({ ids: getWhatsHereIds(feature), shape: feature }));
-          if (location.pathname !== '/WhatsHere') {
+          if (!location.pathname.includes('/WhatsHere')) {
             navigate('/WhatsHere');
           }
           break;
