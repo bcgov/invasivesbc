@@ -1,0 +1,19 @@
+# e.g.: podman compose -f docker-compose.local.yml up -d
+services:
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    container_name: seaweedfs
+    ports:
+      - '9333:9333' # Master UI & API
+      - '8080:8080' # Volume server
+      - '8888:8888' # Filer UI & API
+      - '8333:8333' # S3 API
+    command: >
+      server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=1024
+
+    volumes:
+      - seaweedfs_data:/data
+      - ./s3.json:/etc/seaweedfs/s3.json:ro
+
+volumes:
+  seaweedfs_data:
