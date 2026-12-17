@@ -202,6 +202,9 @@ def generate_computed_activity_fields(self, record_id):
 
         risos = fetch_computed_riso_areas(a)
         with transaction.atomic():
+            # Serialize with concurrent runs for this activity so the
+            # check-then-create below cannot insert duplicate RisoArea rows.
+            Activity.objects.select_for_update().only("id").get(id=a.id)
             for agency in risos:
                 already_exists = ActivityDataRecord.objects.filter(
                     activity=a,
