@@ -602,13 +602,22 @@ class FilteredActivityQueryset:
                         )
                 case Column.RISO.value:
                     model = DraftRisoArea if self.filter_drafts else RisoArea
-                    has_matching_riso = Exists(
-                        model.objects.filter(
-                            activity_data_record__activity_id=OuterRef("pk"),
-                            organization__icontains=value,
-                        )
+                    matching_orgs = list(
+                        model.objects.filter(organization__icontains=value)
+                        .values_list("organization", flat=True)
+                        .distinct()
                     )
-                    query = Q(has_matching_riso)
+                    if not matching_orgs:
+                        query = Q(pk__in=[])
+                    else:
+                        query = Q(
+                            Exists(
+                                model.objects.filter(
+                                    activity_data_record__activity_id=OuterRef("pk"),
+                                    organization__in=matching_orgs,
+                                )
+                            )
+                        )
 
         if is_negation:
             return ~query
