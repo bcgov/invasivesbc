@@ -7,11 +7,14 @@ from invasivesbc import celery_app
 logger = get_task_logger(__name__)
 
 
-@celery_app.task(bind=True, max_retries=3)
+@celery_app.task(bind=True, max_retries=3, ignore_result=True)
 def build_csv_rows(self, record_id):
     with transaction.atomic():
         try:
-            model = Activity.objects.get(id=record_id)
+            # Row lock serializes concurrent runs for the same activity. Without it,
+            # the delete-then-insert can race
+            # and both runs insert their rows, producing duplicates.
+            model = Activity.objects.select_for_update().get(id=record_id)
             export_class = CSV_ROW_MAP.get(model.subtype, None)
             if not export_class:
                 logger.info(f"No Export Model for type: {model.subtype}")

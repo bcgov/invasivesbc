@@ -16,7 +16,6 @@ import IActivityPermissions from 'interfaces/IActivityPermissions';
 import { GeoTrackingStatus } from 'constants/geoTrackingStatus';
 import DrawToolActions from 'state/actions/drawtool/drawToolActions';
 import { FormSchema, TerrestrialChemicalTreatmentSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
-import getDefaultFormState from 'UI/Features/Records/Activity/forms/plant/builders/getDefaultState';
 import { Metadata, RecordAction } from 'api/api-schema';
 
 interface ActivityState {
@@ -33,6 +32,7 @@ interface ActivityState {
   failCode: number | null;
   formType?: ActivitySubtypes;
   formState?: FormSchema;
+  baselineForm?: FormSchema;
   recordNotFound?: boolean;
   wellsInRecordArea?: TerrestrialChemicalTreatmentSchema['subtype_data']['well_entries'];
   formId?: string;
@@ -105,6 +105,7 @@ const initialState: ActivityState = {
  */
 const deleteFormState = (draftState: ActivityState) => {
   delete draftState.formState;
+  delete draftState.baselineForm;
   delete draftState.geometry_details;
   delete draftState.wellsInRecordArea;
   delete draftState.recordNotFound;
@@ -213,28 +214,27 @@ function createActivityReducer() {
         draftState.suggestions.recordsInArea = [];
         draftState.suggestions.jurisdictions = [];
         draftState.suggestedJurisdictions = [];
-        if (draftState.formType) {
-          Object.assign(draftState.formState, {
-            ...getDefaultFormState(draftState.formType, { created_by: draftState.formState.created_by }),
-            id: draftState.formId,
-            short_id: draftState.formState?.short_id,
-            subtype: draftState.formType
-          });
+        if (draftState?.baselineForm) {
+          draftState.formState = draftState.baselineForm;
         }
       } else if (FormActions.duplicateForm.fulfilled.match(action)) {
         const { data, available_actions, metadata } = action.payload;
         draftState.formType = data.subtype;
         draftState.formId = data.id;
         draftState.formState = data;
+        draftState.baselineForm = data;
         draftState.recordActions = available_actions;
         draftState.formMetadata = metadata;
         delete draftState.activity_copy_buffer;
       } else if (FormActions.updateState.match(action)) {
-        draftState.formState = structuredClone(action.payload);
+        const formClone = structuredClone(action.payload);
+        draftState.formState = formClone;
+        draftState.baselineForm ??= formClone;
       } else if (FormActions.sendForm.fulfilled.match(action)) {
         if (action.payload?.data.id) {
           draftState.activeActivity = action.payload.data.id;
           draftState.formState = action.payload.data as unknown as FormSchema;
+          draftState.baselineForm = action.payload.data as unknown as FormSchema;
         }
         draftState.formMetadata = action.payload?.metadata;
         draftState.recordActions = action.payload?.available_actions;
@@ -250,6 +250,7 @@ function createActivityReducer() {
         draftState.formType = data.subtype as ActivitySubtypes;
         draftState.formId = data.id;
         draftState.formState = data;
+        draftState.baselineForm = data;
         draftState.recordActions = available_actions;
         draftState.formMetadata = metadata;
         draftState.loading = false;

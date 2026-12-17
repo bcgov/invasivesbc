@@ -3,7 +3,6 @@ from enum import IntFlag
 from django.db.models import Case, Exists, F, IntegerField, OuterRef, Q, Value, When
 
 from api.models.activity import (
-    Activity,
     ActivitySubtypes,
     DraftActivity,
     TerrestrialBiocontrolCollectionEntry,
@@ -294,8 +293,9 @@ def get_activity_access(user, activity):
 
 def get_activity_permissions(user, activity):
     access = get_activity_access(user, activity)
+    # Users who can edit a record can also delete a record.
     return {
         "can_submit": bool(access & ActivityAccess.SUBMIT),
         "can_edit": bool(access & ActivityAccess.MODIFY),
-        "can_delete": False,
+        "can_delete": bool(access & ActivityAccess.MODIFY),
     }

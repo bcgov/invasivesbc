@@ -1,5 +1,5 @@
-import { get, useFormContext, useWatch } from 'react-hook-form';
-import { Fragment, useEffect, useState } from 'react';
+import { get, useFormContext, useFormState, useWatch } from 'react-hook-form';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import TreatmentChemicalPlantDetails from './TreatmentChemicalPlantDetails';
 import Fieldset from 'UI/Features/Records/Activity/forms/common/Fieldset/Fieldset';
 import { ChemTreatment } from 'UI/Features/Records/Activity/forms/plant/interfaces';
@@ -27,6 +27,7 @@ import CheckboxUI from 'UI/Features/Records/Activity/forms/common/CheckboxUI/Che
 import useFilteredServiceLicenseCodes from 'UI/Features/Records/Activity/forms/plant/hooks/useFilteredServiceLicenseCodes';
 import useLocalStorage from 'UI/Features/Records/Activity/forms/plant/hooks/useLocalStorage';
 import useFieldPath from 'UI/Features/Records/Activity/forms/plant/hooks/useFieldPath';
+import { ActivityStatus } from 'sharedAPI';
 
 const TreatmentChemicalPlant = () => {
   const MAX_ALLOWED_TEMP = 28;
@@ -65,14 +66,20 @@ const TreatmentChemicalPlant = () => {
     control,
     trigger,
     setValue,
+    getFieldState,
+    subscribe,
     formState: { isDirty, errors, disabled }
   } = useFormContext<ChemTreatment>();
-
   const { getPath } = useFieldPath<ChemTreatment>('subtype_data');
   const { getPath: getContextPath } = useFieldPath<ChemTreatment>('subtype_data.context');
   const codes = useSelector((state) => state.ActivityPage.formCodes);
   const wellsInArea = useSelector((state) => state.ActivityPage?.wellsInRecordArea);
 
+  //Specifically Monitor these fields for being dirty, to handle local Validators
+  const isTemperatureDirty = getFieldState(getContextPath('temperature_c'))?.isDirty;
+  const isWindSpeedDirty = getFieldState(getContextPath('wind_speed_kmh'))?.isDirty;
+
+  const isDraft = useWatch({ control, name: 'form_status' }) === ActivityStatus.DRAFT;
   const well_entries = useWatch({ control, name: getPath('well_entries') });
   const ntz_bool = useWatch({ control, name: getContextPath('ntz_reduction') });
   const temp_c = useWatch({ control, name: getContextPath('temperature_c') });
@@ -87,28 +94,59 @@ const TreatmentChemicalPlant = () => {
   const [userVerifiedTemperatureAccurate, setUserVerifiedTemperatureAccurate] = useState<boolean>(
     temperatureConsent.getConfirmation()
   );
+  const shouldBypassInvalidTemperature = useMemo(() => {
+    return disabled || (!isDraft && !isTemperatureDirty);
+  }, [disabled, isDraft, isTemperatureDirty]);
+
   const [userVerifiedWindspeedAccurate, setUserVerifiedWindspeedAccurate] = useState<boolean>(
     windSpeedConsent.getConfirmation()
   );
+  const shouldBypassInvalidWindspeed = useMemo(() => {
+    return disabled || (!isDraft && !isWindSpeedDirty);
+  }, [disabled, isDraft, isWindSpeedDirty]);
   const { serviceLicenseCodes } = useFilteredServiceLicenseCodes(disabled);
 
-  const shouldVerifyWindSpeedAccuracy = !disabled && wind_speed != undefined && wind_speed > MAX_WIND_SPEED;
+  const { isSubmitSuccessful } = useFormState({ control });
+  /*
+    Requirements:
+      - Form is in editing state (not disabled)
+      - Field is EITHER dirty OR a draft (Prevents user from submitting a draft, pulling it in layer and not getting the check)
+      - Item not outside designated range(s).
+  */
+  const shouldVerifyWindSpeedAccuracy =
+    !disabled && !shouldBypassInvalidWindspeed && wind_speed != undefined && wind_speed > MAX_WIND_SPEED;
+
   const shouldVerifyTemperatureAccuracy =
-    !disabled && temp_c != undefined && (temp_c > MAX_ALLOWED_TEMP || temp_c < MIN_ALLOWED_TEMP);
+    !disabled &&
+    !shouldBypassInvalidTemperature &&
+    temp_c != undefined &&
+    (temp_c > MAX_ALLOWED_TEMP || temp_c < MIN_ALLOWED_TEMP);
 
   useEffect(() => {
-    // Uncheck confirmation if temperature is changed
-    if (!isDirty) return;
-    temperatureConsent.remove();
-    setUserVerifiedTemperatureAccurate(false);
-  }, [temp_c]);
+    return subscribe({
+      name: getContextPath('temperature_c'),
+      formState: { values: true },
+      callback: ({ type }) => {
+        if (type === 'change') {
+          temperatureConsent.remove();
+          setUserVerifiedTemperatureAccurate(false);
+        }
+      }
+    });
+  }, []);
 
   useEffect(() => {
-    // Uncheck confirmation if Wind speed is changed
-    if (!isDirty) return;
-    windSpeedConsent.remove();
-    setUserVerifiedWindspeedAccurate(false);
-  }, [wind_speed]);
+    return subscribe({
+      name: getContextPath('wind_speed_kmh'),
+      formState: { values: true },
+      callback: ({ type }) => {
+        if (type === 'change') {
+          temperatureConsent.remove();
+          setUserVerifiedTemperatureAccurate(false);
+        }
+      }
+    });
+  }, []);
 
   useEffect(() => {
     // Refire Temperature validation when confirmation changes
@@ -135,6 +173,13 @@ const TreatmentChemicalPlant = () => {
       setValue(getPath('well_entries'), wellsInArea);
     }
   }, [wellsInArea]);
+
+  useEffect(() => {
+    if (isSubmitSuccessful) {
+      temperatureConsent.remove();
+      windSpeedConsent.remove();
+    }
+  }, [isSubmitSuccessful]);
 
   return (
     <>
@@ -179,9 +224,12 @@ const TreatmentChemicalPlant = () => {
             valueAsNumber: true,
             validate: {
               isValidInteger: (val) => isValidInteger(val),
-              minValueBeforeVerify: (val) => userVerifiedTemperatureAccurate || greaterThanEqual(val, MIN_ALLOWED_TEMP),
+              minValueBeforeVerify: (val) =>
+                userVerifiedTemperatureAccurate ||
+                shouldBypassInvalidTemperature ||
+                greaterThanEqual(val, MIN_ALLOWED_TEMP),
               maxValueBeforeVerify: (val) =>
-                userVerifiedTemperatureAccurate
+                userVerifiedTemperatureAccurate || shouldBypassInvalidTemperature
                   ? lessThan(val, 100) // If user verifies weather accuracy, check for clearly accidental values (extra digits)
                   : lessThanEqual(val, MAX_ALLOWED_TEMP)
             }
@@ -202,7 +250,10 @@ const TreatmentChemicalPlant = () => {
               isValidInteger: (val) => isValidInteger(val),
               minSpeed: (val) => greaterThanEqual(val, 0),
               maxSpeed: (val) =>
-                userVerifiedWindspeedAccurate ? lessThan(val, 100) : lessThanEqual(val, MAX_WIND_SPEED)
+                // Either user must verify, OR Form is neither a draft, nor touched
+                userVerifiedWindspeedAccurate || shouldBypassInvalidWindspeed
+                  ? lessThan(val, 100)
+                  : lessThanEqual(val, MAX_WIND_SPEED)
             }
           })}
         />

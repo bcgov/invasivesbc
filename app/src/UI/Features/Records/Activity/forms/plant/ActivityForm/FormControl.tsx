@@ -41,7 +41,12 @@ const FormControl = ({ mode }: PropTypes) => {
         confirmText: 'Delete this record',
         callback: (confirmation: boolean) => {
           if (confirmation) {
-            dispatch(FormActions.delete());
+            dispatch(FormActions.delete()).then((r) => {
+              if (r.meta.requestStatus === 'fulfilled') {
+                // force rerender, resetting the RHF state to blank
+                navigate('/submission/activity/form');
+              }
+            });
           }
         }
       })

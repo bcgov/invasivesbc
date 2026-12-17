@@ -175,8 +175,7 @@ class ActivitySerializer(BaseSerializer):
         return arr
 
     def get_shape(self, obj: Activity):
-        geojson_py_object = json.loads(obj.shape.json)
-
+        geojson_py_object = json.loads(obj.shape.transform(4326, clone=True).geojson)
         if geojson_py_object["type"] == "Feature":
             # Shouldn't be any
             logging.warning("Unexpected geometry with type Feature")
@@ -196,7 +195,9 @@ class ActivitySerializer(BaseSerializer):
     def get_centroid(self, obj):
         if not obj.shape:
             return None
-        return json.loads(obj.shape.point_on_surface.json)
+        return json.loads(
+            obj.shape.transform(4326, clone=True).point_on_surface.geojson
+        )
 
     def get_subtype_data(self, obj: Activity):
         """Maps the Activity to the proper Subtype Serializer, populating the form specific information"""
@@ -284,7 +285,7 @@ class DraftActivitySerializer(BaseSerializer):
     def get_shape(self, obj: DraftActivity):
         if not obj.shape:  # Shouldn't happen outside of Draft Records.
             return None
-        geojson_py_object = json.loads(obj.shape.json)
+        geojson_py_object = json.loads(obj.shape.transform(4326, clone=True).geojson)
 
         if geojson_py_object["type"] == "Feature":
             # Shouldn't be any
@@ -305,7 +306,9 @@ class DraftActivitySerializer(BaseSerializer):
     def get_centroid(self, obj):
         if not obj.shape:
             return None
-        return json.loads(obj.shape.point_on_surface.json)
+        return json.loads(
+            obj.shape.transform(4326, clone=True).point_on_surface.geojson
+        )
 
     def get_subtype_data(self, obj: DraftActivity):
         """Maps the Activity to the proper Subtype Serializer, populating the form specific information"""

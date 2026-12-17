@@ -10,7 +10,7 @@ from api.ninja_authentication import NinjaAnyRoleRequired
 from api.models.activity import Activity, DraftActivity
 from api.permissions.activity_access import get_activity_permissions
 from api.models.audits import ActivityModificationRecord
-from api.models.enums import FormStatus
+from api.models.enums import FormStatus, PlatformSource
 from api.schemas.plant_activity import ACTIVITY_PROCESSORS, DRAFT_ACTIVITY_PROCESSORS
 from api.protocol.activity.activity import (
     ActivityMinimal,
@@ -163,8 +163,9 @@ def submit_record(request, data: PlantActivitySchema):
                 old_activity_for_diffing,
                 new_record_for_diffing,
                 custom_operators=[
-                    AtomicFieldOperator(regex_paths=[r"root\['shape'\]"]),
-                    AtomicFieldOperator(regex_paths=[r"root\['centroid'\]"]),
+                    AtomicFieldOperator(
+                        regex_paths=[r"root\['shape'\]", r"root\['centroid'\]"]
+                    ),
                 ],
             )
             if diff:
@@ -247,8 +248,23 @@ def delete_activity_by_id(request, id: str):
             if get_activity_permissions(request.auth, submitted).get(
                 "can_delete", False
             ):
-                submitted.form_status = FormStatus.Deleted
+                submitted.form_status = FormStatus.Deleted.value
                 submitted.save(update_fields=["form_status"])
+                # Mock value we'd expect from DeepDiff
+                DELETE_DIFF = {
+                    "values_changed": {
+                        "root['form_status']": {
+                            "new_value": FormStatus.Deleted.value,
+                            "old_value": FormStatus.Submitted.value,
+                        }
+                    }
+                }
+                ActivityModificationRecord.objects.create(
+                    user=request.auth,
+                    diff=DELETE_DIFF,
+                    activity=submitted,
+                    platform=PlatformSource.Unknown.value,
+                )
                 return 204, None
             else:
                 return 403, None

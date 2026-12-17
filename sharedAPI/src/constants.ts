@@ -323,12 +323,12 @@ export const ActivitySubtypesToType = {
   [ActivitySubtypes.Observation_Plant_Aquatic]: ActivityType.Observation,
   [ActivitySubtypes.Monitoring_Chemical_Plant_Terrestrial_Aquatic]: ActivityType.Monitoring,
   [ActivitySubtypes.Monitoring_Mechanical_Plant_Terrestrial_Aquatic]: ActivityType.Monitoring,
-  [ActivitySubtypes.Monitoring_Biocontrol_Release_Plant_Terrestrial]: ActivityType.Monitoring,
+  [ActivitySubtypes.Monitoring_Biocontrol_Release_Plant_Terrestrial]: ActivityType.Biocontrol,
   [ActivitySubtypes.Treatment_Mechanical_Plant_Terrestrial]: ActivityType.Treatment,
   [ActivitySubtypes.Treatment_Mechanical_Plant_Aquatic]: ActivityType.Treatment,
   [ActivitySubtypes.Treatment_Chemical_Plant_Terrestrial]: ActivityType.Treatment,
   [ActivitySubtypes.Treatment_Chemical_Plant_Aquatic]: ActivityType.Treatment,
-  [ActivitySubtypes.Monitoring_Biocontrol_Dispersal_Plant_Terrestrial]: ActivityType.Monitoring,
+  [ActivitySubtypes.Monitoring_Biocontrol_Dispersal_Plant_Terrestrial]: ActivityType.Biocontrol,
   [ActivitySubtypes.Biocontrol_Collection]: ActivityType.Biocontrol,
   [ActivitySubtypes.Biocontrol_Release]: ActivityType.Biocontrol
 };
