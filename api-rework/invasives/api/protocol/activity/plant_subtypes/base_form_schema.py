@@ -91,7 +91,7 @@ class Media(CleanSchema):
 
 
 class ProjectCode(CleanSchema):
-    description: str = Field(..., max_length=16384)
+    description: str = Field(..., max_length=64)
 
 
 class DraftBaseFormSchema(CleanSchema):

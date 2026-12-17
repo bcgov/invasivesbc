@@ -256,7 +256,7 @@ const Form = () => {
               {...register(`projects.${index}.description`, {
                 required: true,
                 validate: {
-                  max: (val) => lessThanEqual(val, 16384)
+                  max: (val) => lessThanEqual(val, 64)
                 }
               })}
               error={errors.projects?.[index]?.description}
