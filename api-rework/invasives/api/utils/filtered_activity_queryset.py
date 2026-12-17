@@ -605,7 +605,7 @@ class FilteredActivityQueryset:
                     has_matching_riso = Exists(
                         model.objects.filter(
                             activity_data_record__activity_id=OuterRef("pk"),
-                            jurisdiction__full__icontains=value,
+                            organization__icontains=value,
                         )
                     )
                     query = Q(has_matching_riso)
