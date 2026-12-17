@@ -6,7 +6,7 @@ import tooltips from 'UI/Features/Records/Activity/forms/plant/content/tooltips'
 import { Width } from 'UI/Features/Records/Activity/forms/common/utils';
 import { TreatmentPass, YesNo } from 'UI/Features/Records/Activity/forms/enums';
 import MultiSelect from 'UI/Features/Records/Activity/forms/common/MultiSelect/MultiSelect';
-import { minArrayLength } from 'UI/Features/Records/Activity/forms/common/validators';
+import { lessThanEqual, minArrayLength } from 'UI/Features/Records/Activity/forms/common/validators';
 import {
   MonitoringChemPlantSchema,
   MonitoringMechPlantSchema
@@ -130,7 +130,11 @@ const MonitoringChemMechPlantEntry = ({ index }: PropTypes) => {
         error={errors.subtype_data?.entries?.[index]?.comment}
         tooltip={tooltips.plant.monitoring_comment}
         width={Width.Half}
-        {...register(getPath('comment'))}
+        {...register(getPath('comment'), {
+          validate: {
+            max: (v) => lessThanEqual(v, 16384)
+          }
+        })}
       />
     </>
   );

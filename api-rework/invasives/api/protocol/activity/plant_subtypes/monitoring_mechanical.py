@@ -26,7 +26,7 @@ class DraftEntry(CleanSchema):
     invasive_plant_aquatic: Optional[AquaticPlantCodeType] = None
     evidence_of_treatment: Optional[YesNo]
     treatment_pass: Optional[TreatmentPass] = None
-    comment: Optional[str] = None
+    comment: Optional[str] = Field(..., max_length=16384)
     invasive_plants_on_site: List[InvasivePlantOnSite]
     management_efficacy_rating: Optional[EfficacyManagementRatingCodeType]
     treatment_efficacy_rating: Optional[TreatmentEfficacyRatingCodeType] = None

@@ -37,7 +37,7 @@ class DraftEntry(CleanSchema):
     number_of_sweeps: Optional[int] = None
     start_time_collecting: Optional[LocalDatetime]
     end_time_collecting: Optional[LocalDatetime]
-    comment: Optional[str]
+    comment: Optional[str] = Field(..., max_length=16384)
     actual_biological_agents: List[DraftBiocontrolCountSimple]
     estimated_biological_agents: List[DraftBiocontrolCountSimple]
 
