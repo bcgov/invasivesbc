@@ -1,4 +1,4 @@
-import { useForm, SubmitHandler, FormProvider, useWatch } from 'react-hook-form';
+import { useForm, SubmitHandler, FormProvider, useWatch, useFormState } from 'react-hook-form';
 import { useCallback, useEffect } from 'react';
 import debounce from 'lodash.debounce';
 import { NavLink, useNavigate, useParams } from 'react-router';
@@ -73,7 +73,8 @@ const ActivityForm = () => {
   const actions = useSelector((state) => state.ActivityPage?.recordActions);
 
   const geometry_details = useSelector((state) => state.ActivityPage?.geometry_details);
-  const initState = useSelector((state) => state.ActivityPage?.formState);
+  const currentState = useSelector((state) => state.ActivityPage?.formState);
+  const baseline = useSelector((state) => state.ActivityPage?.baselineForm);
   const subtype = useSelector((state) => state.ActivityPage?.formType);
   const recordNotFound = useSelector((state) => state.ActivityPage?.recordNotFound);
   const currentUser = useSelector((state) => state.Auth?.username) ?? undefined;
@@ -97,18 +98,19 @@ const ActivityForm = () => {
     formState: { isDirty }
   } = methods;
 
+  const { isSubmitSuccessful } = useFormState({ control });
+
   const formValues = useWatch({ control });
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
-    const nextPath = () => navigate(`/Records/Activity/${formValues?.id}/form`);
     if (MOBILE) {
       // Update the status here to reflect edge case where user submits, then re-enters via Submission tab and sees 'Draft' still
       setValue('form_status', ActivityStatus.SUBMITTED);
       dispatch(FormActions.saveMobileForm({ data, type: 'submit' }));
-      nextPath();
     } else {
       const res = await dispatch(FormActions.sendForm({ data, type: 'submit' }));
-      if (res.meta.requestStatus === 'fulfilled') {
-        nextPath();
+      if (res.meta.requestStatus !== 'fulfilled') {
+        // Block RHF isSubmitSuccessful resolver
+        throw new Error('Redux action failed');
       }
     }
   };
@@ -126,13 +128,22 @@ const ActivityForm = () => {
   }, [formValues, isDirty]);
 
   useEffect(() => {
-    // Load in form, either from fetching a new form, or switching back to form tab
-    const newFormLoadedFromExisting = initState !== undefined && !isDirty;
-    if (newFormLoadedFromExisting) {
-      const mutableState = structuredClone(initState);
-      reset({ ...mutableState });
+    const newFormLoadedFromExisting = currentState !== undefined && !isDirty;
+    if (!newFormLoadedFromExisting) return;
+    if (baseline) {
+      // set baseline as the initial form, then immediately replace. Keeps all changes accurately reflected between renders (isDirty state)
+      reset(structuredClone(baseline));
+      reset(structuredClone(currentState), { keepDefaultValues: true });
+    } else {
+      reset(structuredClone(currentState));
     }
-  }, [initState]);
+  }, [currentState]);
+
+  useEffect(() => {
+    if (isSubmitSuccessful) {
+      setTimeout(() => navigate(`/Records/Activity/${formValues?.id}/form`), 75);
+    }
+  }, [isSubmitSuccessful]);
 
   if (recordNotFound) return <RecordNotFound />;
   if (isLoading) return <LoadingPage />;
