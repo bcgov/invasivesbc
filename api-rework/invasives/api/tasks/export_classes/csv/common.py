@@ -68,9 +68,11 @@ class CsvTransformerBase[T: models.Model, U: models.Model](ABC):
         ).exists()
         base["has_photo"] = "Yes" if has_photo else "No"
 
-        project_codes = ProjectCode.objects.filter(
-            activity_data_record__activity_id=activity.id
-        ).values_list("description", flat=True)
+        project_codes = (
+            ProjectCode.objects.filter(activity_data_record__activity_id=activity.id)
+            .order_by("id")
+            .values_list("description", flat=True)
+        )  # make ordering stable across runs
 
         base["project_code_one"] = project_codes[0] if len(project_codes) >= 1 else None
         base["project_code_two"] = project_codes[1] if len(project_codes) >= 2 else None

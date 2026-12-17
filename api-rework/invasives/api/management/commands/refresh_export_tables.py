@@ -1,8 +1,5 @@
 import logging
-from itertools import islice
-
-from celery import group
-from django.db.models import F, Q
+from django.db.models import Exists, OuterRef, Q
 from django.core.management.base import BaseCommand
 from api.models.activity import Activity
 from api.tasks.build_csv_rows import build_csv_rows
@@ -11,12 +8,6 @@ from api.models.export.csv import CSV_EXPORT_ROW_MAP
 log = logging.getLogger(__name__)
 
 DEFAULT_CHUNK_SIZE = 500
-
-
-def chunked(iterable, size):
-    it = iter(iterable)
-    while batch := list(islice(it, size)):
-        yield batch
 
 
 class Command(BaseCommand):
@@ -37,7 +28,7 @@ class Command(BaseCommand):
             "--chunk-size",
             type=int,
             default=DEFAULT_CHUNK_SIZE,
-            help="Number of activities handled per Celery task",
+            help="Number of activity ids fetched from the database per round-trip",
         )
         parser.add_argument(
             "--restrict-to-subtype",
@@ -67,15 +58,14 @@ class Command(BaseCommand):
             subtype_condition = Q(subtype=subtype)
 
             if not options.get("clobber", False):
-                subtype_condition &= Q(
-                    **{f"{model._meta.model_name}__isnull": True}
-                ) | Q(
-                    **{
-                        f"{model._meta.model_name}__last_exported__lt": F(
-                            "created_timestamp"
-                        )
-                    }
+                # Use subqueries rather than filtering across the reverse relation:
+                # a join without distinct produces one row per export row, which
+                # could queue the same activity multiple times.
+                export_rows = model.objects.filter(activity_id=OuterRef("pk"))
+                stale_rows = export_rows.filter(
+                    last_exported__lt=OuterRef("created_timestamp")
                 )
+                subtype_condition &= ~Exists(export_rows) | Exists(stale_rows)
             combined_query |= subtype_condition
 
         if options["pk"]:
@@ -92,9 +82,10 @@ class Command(BaseCommand):
 
             chunk_size = options["chunk_size"]
             queued: int = 0
-            for batch in chunked(qs.iterator(chunk_size=chunk_size), chunk_size):
-                group(build_csv_rows.s(str(pk)) for pk in batch).apply_async()
-                queued += len(batch)
-                log.info(f"Queued {queued}/{total}")
+            for pk in qs.iterator(chunk_size=chunk_size):
+                build_csv_rows.delay(str(pk))
+                queued += 1
+                if queued % chunk_size == 0:
+                    log.info(f"Queued {queued}/{total}")
 
-            log.info("All tasks queued.")
+            log.info(f"All ({queued}) tasks queued.")
