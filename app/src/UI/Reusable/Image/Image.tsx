@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import StyledModal from '../StyledModal/StyledModal';
-import { WebOnly } from '../Predicates/WebOnly';
-import { createSafeLink } from 'utils/createSafeLink';
 import { BrokenImage } from '@mui/icons-material';
-import './image.css';
 import CancelIcon from '@mui/icons-material/Cancel';
-import IconButton from '@mui/material/IconButton';
-import UploadedPhoto from 'interfaces/UploadedPhoto';
+import ErrorIcon from '@mui/icons-material/ReportProblem';
+
+import Button from 'UI/Reusable/Button/Button';
+import StyledModal from 'UI/Reusable/StyledModal/StyledModal';
+import { WebOnly } from 'UI/Reusable/Predicates/WebOnly';
+import 'UI/Reusable/Image/image.css';
 
 type Props = {
-  photo: UploadedPhoto;
+  description?: string;
+  hasError?: boolean;
+  image_src: string;
   remove?: () => void;
   height?: number;
   width?: number;
@@ -18,7 +20,7 @@ type Props = {
 /**
  * @desc Generic component for displaying an image with click to view and optional delete button
  */
-const Image = ({ photo, remove, height = 100, width = 100 }: Props) => {
+const Image = ({ description, hasError, image_src, remove, height = 100, width = 100 }: Props) => {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
 
   const handleClose = () => setIsModalOpen(false);
@@ -27,31 +29,38 @@ const Image = ({ photo, remove, height = 100, width = 100 }: Props) => {
   return (
     <div className="photo-card">
       <StyledModal variant="primary" open={isModalOpen} onClose={handleClose}>
-        <div className="header">{photo.description}</div>
+        <div className="header">{description}</div>
         <div className="content">
-          <img src={photo.encoded_file} alt={photo.description} />
+          <img src={image_src} alt={description} />
         </div>
         <div className="control">
           <WebOnly>
-            <a href={createSafeLink(photo.encoded_file)} target="_blank">
+            <a href={image_src} target="_blank">
               View in High Res
             </a>
           </WebOnly>
           <input type="button" className="close-button" onClick={handleClose} value="×" />
         </div>
       </StyledModal>
-      {photo?.encoded_file ? (
-        <img height={height} width={width} src={photo.encoded_file} onClick={handleOpen} alt={photo.description} />
+      {image_src ? (
+        <>
+          <img height={height} width={width} src={image_src} onClick={handleOpen} alt={description} />
+          {hasError && (
+            <div className="image-overlay" style={{ height, width }}>
+              <ErrorIcon color="warning" fontSize="large" height={50} width={50} />
+            </div>
+          )}
+        </>
       ) : (
-        <div className="missing-image">
+        <div className="missing-image" style={{ height, width }}>
           <BrokenImage />
           Image not found
         </div>
       )}
       {remove && (
-        <IconButton className="delete-button" onClick={remove}>
+        <Button className="delete-button" onClick={remove}>
           <CancelIcon />
-        </IconButton>
+        </Button>
       )}
     </div>
   );
