@@ -405,22 +405,26 @@ class LegacyDB:
         )
 
         WaterbodySubstrateCode.objects.update_or_create(
-            code="Clay", full="Clay", code_sort_order=10
+            code="Clay", defaults={"full": "Clay", "code_sort_order": 10}
         )
         WaterbodySubstrateCode.objects.update_or_create(
-            code="Cobble", full="Cobble", code_sort_order=20
+            code="Cobble", defaults={"full": "Cobble", "code_sort_order": 20}
         )
         WaterbodySubstrateCode.objects.update_or_create(
-            code="Gravel", full="Gravel", code_sort_order=30
+            code="Concrete", defaults={"full": "Concrete", "code_sort_order": 30}
         )
         WaterbodySubstrateCode.objects.update_or_create(
-            code="Rip-rap", full="Rip-rap", code_sort_order=40
+            code="Gravel", defaults={"full": "Gravel", "code_sort_order": 40}
         )
         WaterbodySubstrateCode.objects.update_or_create(
-            code="Sand", full="Sand", code_sort_order=50
+            code="Rip-rap", defaults={"full": "Rip-rap", "code_sort_order": 50}
         )
         WaterbodySubstrateCode.objects.update_or_create(
-            code="Silt/Organic", full="Silt/Organic", code_sort_order=60
+            code="Sand", defaults={"full": "Sand", "code_sort_order": 60}
+        )
+        WaterbodySubstrateCode.objects.update_or_create(
+            code="Silt/Organic",
+            defaults={"full": "Silt/Organic", "code_sort_order": 70},
         )
 
     @staticmethod

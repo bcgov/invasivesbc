@@ -163,8 +163,9 @@ def submit_record(request, data: PlantActivitySchema):
                 old_activity_for_diffing,
                 new_record_for_diffing,
                 custom_operators=[
-                    AtomicFieldOperator(regex_paths=[r"root\['shape'\]"]),
-                    AtomicFieldOperator(regex_paths=[r"root\['centroid'\]"]),
+                    AtomicFieldOperator(
+                        regex_paths=[r"root\['shape'\]", r"root\['centroid'\]"]
+                    ),
                 ],
             )
             if diff:

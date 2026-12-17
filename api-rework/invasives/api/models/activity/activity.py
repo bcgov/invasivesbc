@@ -140,21 +140,31 @@ class Activity(
         super().save(*args, **kwargs)
 
         if self.form_status == "Submitted" and not skip_autofill:
-            from api.tasks import build_csv_rows
-
-            if not self.computed_fields_generated:
-                from api.tasks import generate_computed_activity_fields
-
-                sequential = chain(
-                    generate_computed_activity_fields.si(self.id),
-                    build_csv_rows.si(self.id),
-                )
-                # Start populating generated fields, send task to celery worker for pickup
-                transaction.on_commit(lambda: sequential.apply_async())
-            else:
-                transaction.on_commit(lambda: build_csv_rows.apply_async((self.id,)))
+            # Every save registers a callback, but only the first to run at commit
+            # dispatches. Multiple saves in one transaction (e.g. the legacy ETL)
+            # could otherwise queue parallel duplicate task chains for this activity.
+            self._on_save_tasks_dispatched = False
+            transaction.on_commit(self._dispatch_on_save_tasks)
 
         return None
+
+    def _dispatch_on_save_tasks(self):
+        if self._on_save_tasks_dispatched:
+            return
+        self._on_save_tasks_dispatched = True
+
+        from api.tasks import build_csv_rows
+
+        if not self.computed_fields_generated:
+            from api.tasks import generate_computed_activity_fields
+
+            # Populate generated fields before building export rows
+            chain(
+                generate_computed_activity_fields.si(self.id),
+                build_csv_rows.si(self.id),
+            ).apply_async()
+        else:
+            build_csv_rows.apply_async((self.id,))
 
 
 class ActivityDataRecord(models.Model):

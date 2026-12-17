@@ -1,12 +1,13 @@
 import logging
-from celery import group
-from django.db.models import F, Q
+from django.db.models import Exists, OuterRef, Q
 from django.core.management.base import BaseCommand
 from api.models.activity import Activity
 from api.tasks.build_csv_rows import build_csv_rows
 from api.models.export.csv import CSV_EXPORT_ROW_MAP
 
 log = logging.getLogger(__name__)
+
+DEFAULT_CHUNK_SIZE = 500
 
 
 class Command(BaseCommand):
@@ -24,13 +25,19 @@ class Command(BaseCommand):
             action="store_true",
         )
         parser.add_argument(
+            "--chunk-size",
+            type=int,
+            default=DEFAULT_CHUNK_SIZE,
+            help="Number of activity ids fetched from the database per round-trip",
+        )
+        parser.add_argument(
             "--restrict-to-subtype",
             default=None,
             help="Restrict import to a particular subtype. Probably something like 'Activity_Observation_PlantTerrestrial'",
         )
         parser.add_argument(
-            "pk",
-            nargs="?",
+            "--pk",
+            nargs=None,
             type=str,
             help="The primary key (UUID identifier) of the single activity to import",
         )
@@ -47,28 +54,38 @@ class Command(BaseCommand):
                 raise Exception("Invalid Subtype was provided")
             target_subtypes = {subtype: model}
 
-        if options["pk"] != None:
-            combined_query = Q(activity_id__id=options["pk"])
-
         for subtype, model in target_subtypes.items():
             subtype_condition = Q(subtype=subtype)
 
             if not options.get("clobber", False):
-                subtype_condition &= Q(
-                    **{f"{model._meta.model_name}__isnull": True}
-                ) | Q(
-                    **{
-                        f"{model._meta.model_name}__last_exported__lt": F(
-                            "created_timestamp"
-                        )
-                    }
+                # Use subqueries rather than filtering across the reverse relation:
+                # a join without distinct produces one row per export row, which
+                # could queue the same activity multiple times.
+                export_rows = model.objects.filter(activity_id=OuterRef("pk"))
+                stale_rows = export_rows.filter(
+                    last_exported__lt=OuterRef("created_timestamp")
                 )
+                subtype_condition &= ~Exists(export_rows) | Exists(stale_rows)
             combined_query |= subtype_condition
 
-        activities = Activity.objects.filter(combined_query).values_list(
-            "id", flat=True
-        )
-        log.info(
-            f"Found {len(activities)} activities out of date or missing in export tables."
-        )
-        group(build_csv_rows.s(str(id)) for id in activities).apply_async()
+        if options["pk"]:
+            combined_query = Q(id=options["pk"])
+
+        qs = Activity.objects.filter(combined_query).values_list("id", flat=True)
+
+        total = qs.count()
+
+        if options.get("dry_run", False):
+            log.info(f"[DRY RUN] would queue {total} tasks.")
+        else:
+            log.info(f"{total} out of date or missing records in export tables.")
+
+            chunk_size = options["chunk_size"]
+            queued: int = 0
+            for pk in qs.iterator(chunk_size=chunk_size):
+                build_csv_rows.delay(str(pk))
+                queued += 1
+                if queued % chunk_size == 0:
+                    log.info(f"Queued {queued}/{total}")
+
+            log.info(f"All ({queued}) tasks queued.")
