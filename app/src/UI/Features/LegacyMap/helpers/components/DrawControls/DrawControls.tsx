@@ -25,7 +25,7 @@ import { isDrawing, isPaused, isTracking } from 'utils/geoTrackingHelpers';
 import { GeoTrackingStatus } from 'constants/geoTrackingStatus';
 import PlanMyTrip from 'state/actions/planMyTrip/PlanMyTrip';
 import DrawToolActions from 'state/actions/drawtool/drawToolActions';
-import { useLocation, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import DrawControlCrosshair from '../DrawControlCrosshair/DrawControlCrosshair';
 import { FeatureGated } from 'UI/Reusable/Predicates/FeatureGated';
 import bbox from '@turf/bbox';
@@ -69,12 +69,14 @@ const DrawControls = ({ mapReady }) => {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const drawInstance = useRef<MapboxDraw>(undefined);
   const drawModeDisplay = useRef<DrawModeDisplay>(undefined);
   const editControls = useRef<EditControls>(undefined);
   const isEditing = useRef<boolean>(false);
+
+  const pathnameRef = useRef(url);
+  pathnameRef.current = url;
 
   // keep a ref to mode so we don't need to keep re-binding the callback for maplibre. keep it in sync with a hook.
   const modeRef = useRef<TargetMode>(TargetMode.DISABLED);
@@ -400,7 +402,7 @@ const DrawControls = ({ mapReady }) => {
             );
           };
           dispatch(WhatsHere.processWhatsHereIds({ ids: getWhatsHereIds(feature), shape: feature }));
-          if (location.pathname !== '/WhatsHere') {
+          if (pathnameRef.current && !pathnameRef.current.includes('/WhatsHere')) {
             navigate('/WhatsHere');
           }
           break;
@@ -429,7 +431,7 @@ const DrawControls = ({ mapReady }) => {
         }
       }
     },
-    [map, location]
+    [map]
   );
 
   // setup mode based on what's going on in the redux store / current url
