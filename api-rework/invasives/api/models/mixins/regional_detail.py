@@ -19,25 +19,33 @@ class ComputedLocationFields(models.Model):
         db_comment="Large geographic area defined by similar regional climate (temperature, rainfall, moisture)",
         max_length=128,
         null=True,
+        db_index=True,
     )
     computed_elevation_m: models.SmallIntegerField[int | None, int | None] = (
         models.SmallIntegerField(
-            blank=True, db_comment="Estimated elevation of an area in meters", null=True
+            blank=True,
+            db_comment="Estimated elevation of an area in meters",
+            null=True,
+            db_index=True,
         )
     )
-    computed_flrno_districts = models.CharField(blank=True, max_length=128, null=True)
+    computed_flrno_districts = models.CharField(
+        blank=True, max_length=128, null=True, db_index=True
+    )
     computed_invasive_plant_management_areas = models.CharField(
-        blank=True, max_length=128, null=True
+        blank=True, max_length=128, null=True, db_index=True
     )
     computed_moti_districts = models.CharField(
         blank=True,
         null=True,
         db_comment="Ministry of Transportation and Infrastructure (MOTI)",
-        max_length=128,
+        db_index=True,
     )
-    computed_ownership = models.CharField(blank=True, max_length=64, null=True)
+    computed_ownership = models.CharField(
+        blank=True, max_length=64, null=True, db_index=True
+    )
     computed_regional_districts = models.CharField(
-        blank=True, max_length=128, null=True
+        blank=True, max_length=128, null=True, db_index=True
     )
 
     class Meta:
