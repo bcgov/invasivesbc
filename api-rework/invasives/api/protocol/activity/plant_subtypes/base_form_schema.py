@@ -195,13 +195,15 @@ class BaseFormSchema(DraftBaseFormSchema):
                 case _:
                     pass
 
+        inc_shape = GEOSGeometry(json.dumps(self.shape["geometry"])).transform(
+            3857, clone=True
+        )
         # Create small queryset of expected record
         queryset = Activity.objects.filter(
             type=_map_incoming_subtype_to_linkable_type(self.subtype),
             id__in=[activity["full"] for activity in self.linked_activities],
-            shape__intersects=GEOSGeometry(json.dumps(self.shape["geometry"])),
+            computed_tile_shape__intersects=inc_shape,
         ).values_list("id")
-
         # Iterate Queryset to check id exists. Alert user if record not in shape
         for activity in self.linked_activities:
             if not queryset.filter(id=activity["full"]).exists():
