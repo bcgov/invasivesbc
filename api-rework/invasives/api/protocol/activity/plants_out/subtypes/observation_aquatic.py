@@ -1,4 +1,4 @@
-from ninja import Schema
+from ninja import Field, Schema
 from typing import Optional, List, Literal
 
 from . import BaseRecordOut, DraftBaseRecordOut, _get_codes
@@ -51,7 +51,7 @@ class Context(Schema):
 class WbContext(Schema):
     access: Optional[str]
     colour: Optional[str]
-    comment: Optional[str]
+    comment: Optional[str] = Field(..., max_length=16384)
     max_depth_m: Optional[int]
     name_gazetted: Optional[str]
     name_local: Optional[str]
