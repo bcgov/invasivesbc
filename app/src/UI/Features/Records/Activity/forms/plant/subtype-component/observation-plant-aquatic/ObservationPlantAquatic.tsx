@@ -13,6 +13,7 @@ import {
   checkSum,
   greaterThan,
   isValidInteger,
+  lessThanEqual,
   minArrayLength,
   noRepeatKey
 } from 'UI/Features/Records/Activity/forms/common/validators';
@@ -138,7 +139,11 @@ const ObservationPlantAquatic = () => {
           error={get(errors, getWbPath('comment'))}
           label={'Comment'}
           width={Width.Half}
-          {...register(getWbPath('comment'))}
+          {...register(getWbPath('comment'), {
+            validate: {
+              max: (v) => lessThanEqual(v, 16384)
+            }
+          })}
         />
       </Fieldset>
 
