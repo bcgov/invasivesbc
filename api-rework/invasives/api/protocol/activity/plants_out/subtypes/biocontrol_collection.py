@@ -1,6 +1,6 @@
 from typing import Optional, List, Literal
 from datetime import datetime
-from ninja import Schema
+from ninja import Field, Schema
 
 from . import BaseRecordOut, DraftBaseRecordOut
 from .common import (
@@ -35,7 +35,7 @@ class Entry(SimpleAgentCountOutMixin, Schema):
     number_of_sweeps: Optional[int]
     start_time_collecting: Optional[datetime]
     end_time_collecting: Optional[datetime]
-    comment: Optional[str]
+    comment: Optional[str] = Field(..., max_length=16384)
 
     @staticmethod
     def resolve_invasive_plant(obj: Entry):
