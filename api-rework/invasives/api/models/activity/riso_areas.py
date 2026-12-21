@@ -14,6 +14,12 @@ class BaseModel(models.Model):
     class Meta:
         abstract = True
         db_table_comment = "Regional Invasive Species Organization (RISO) areas"
+        indexes = [
+            models.Index(
+                fields=["activity_data_record", "organization"],
+                name="%(class)s_riso_org",
+            )
+        ]
 
 
 class RisoArea(BaseModel, RepeatedFormData):
