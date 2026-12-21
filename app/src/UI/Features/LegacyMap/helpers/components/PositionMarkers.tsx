@@ -15,7 +15,7 @@ import { RecordSetType } from 'interfaces/UserRecordSet';
 import { makeMapMarker, makeMarkerElement } from 'utils/makeMapMarker';
 
 const PositionMarkers = ({ mapReady }) => {
-  const map = useContext(MapContext);
+  const map = useContext(MapContext) as maplibregl.Map;
 
   // User tracking coords jump and markers/indicators
   const userCoords = useSelector((state) => state.Map.userCoords);
@@ -33,7 +33,7 @@ const PositionMarkers = ({ mapReady }) => {
   });
 
   // Draw tools - determine who needs edit and where the geos get dispatched, what tools to display etc
-  const hoveredFeature = useSelector((state) => state.Map.whatsHere?.feature);
+  const whatsHereBoundaryGeom = useSelector((state) => state.Map.whatsHere?.feature);
 
   const activityGeo = useSelector((state) => state.ActivityPage.activity?.geometry);
 
@@ -73,20 +73,25 @@ const PositionMarkers = ({ mapReady }) => {
       id: readableIdentifier,
       recordType: userRecordOnHoverRecordType
     });
-    refreshWhatsHereFeature(map, { whatsHereFeature: hoveredFeature });
+
     refreshCurrentRecMakers(map, {
       userRecordOnHoverRecordGeometry,
       whatsHereMarker: hoveredFeatureMarker.current,
       whatsHereFeature: hoveredFeatureMarker
     });
-  }, [hoveredFeature, userRecordOnHoverRecordID, userRecordOnHoverRecordGeometry, readableIdentifier, mapReady, map]);
+  }, [userRecordOnHoverRecordID, userRecordOnHoverRecordGeometry, readableIdentifier, mapReady, map]);
 
+  useEffect(() => {
+    if (!mapReady) return;
+    if (map == null) return;
+    whatsHereBoundaryGeom?.current?.remove();
+    refreshWhatsHereFeature(map, { whatsHereFeature: whatsHereBoundaryGeom });
+  }, [whatsHereBoundaryGeom]);
   // Sets Map Marker for Active IAPP
   useEffect(() => {
     if (!mapReady) return;
     if (map == null) return;
 
-    hoveredFeature?.current?.remove();
     IAPPMarker?.current?.remove();
     IAPPMarker.current = makeMapMarker({
       ref: IAPPMarker,
@@ -106,7 +111,6 @@ const PositionMarkers = ({ mapReady }) => {
   useEffect(() => {
     if (!mapReady) return;
     if (map == null) return;
-    hoveredFeature?.current?.remove();
     activityMarker?.current?.remove();
     activityMarker.current = makeMapMarker({
       ref: activityMarker,
