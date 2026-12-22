@@ -1,6 +1,7 @@
 import { HelpOutline } from '@mui/icons-material';
 import { IconButton, SvgIconProps, Tooltip } from '@mui/material';
 import { ReactElement, ReactNode, useState } from 'react';
+import './tooltipWithIcon.css';
 
 type PropTypes = {
   tooltipText: string | ReactNode;
@@ -12,14 +13,15 @@ const TooltipWithIcon = ({ tooltipText, icon }: PropTypes) => {
   return (
     <Tooltip
       open={showTooltip}
-      classes={{ tooltip: 'toolTip' }}
+      tabIndex={-1}
+      classes={{ tooltip: 'tool-tip' }}
       onMouseEnter={setShowTooltip.bind(this, true)}
       onMouseLeave={setShowTooltip.bind(this, false)}
       onFocus={setShowTooltip.bind(this, true)}
       onBlur={setShowTooltip.bind(this, false)}
       title={tooltipText}
     >
-      <IconButton sx={{ padding: 0, margin: 0, pointerEvents: 'auto' }}>
+      <IconButton tabIndex={-1} sx={{ padding: 0, margin: 0, pointerEvents: 'auto' }}>
         {icon ? icon : <HelpOutline color="info" />}
       </IconButton>
     </Tooltip>

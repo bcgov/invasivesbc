@@ -1,6 +1,5 @@
 import localForage from 'localforage';
-import centroid from '@turf/centroid';
-import { GeoJSONSourceSpecification } from 'maplibre-gl/dist/maplibre-gl-dev';
+import { GeoJSONSourceSpecification } from 'maplibre-gl';
 import booleanIntersects from '@turf/boolean-intersects';
 import { Feature } from 'geojson';
 import { bboxPolygon } from '@turf/turf';
@@ -16,8 +15,7 @@ import UserRecord from 'interfaces/UserRecord';
 import IappRecord from 'interfaces/IappRecord';
 import IappTableRow from 'interfaces/IappTableRecord';
 import { RecordSetType, UserRecordCacheStatus } from 'interfaces/UserRecordSet';
-import { getUnnestedFieldsForActivity } from 'UI/Features/Records/RecordSet/RecordTableHelpers';
-import { EFilterType } from 'state/actions/userSettings/RecordSet';
+import EFilterType from 'constants/EFilterType';
 
 class LocalForageRecordCacheService extends RecordCacheService {
   private static _instance: LocalForageRecordCacheService;
@@ -157,17 +155,11 @@ class LocalForageRecordCacheService extends RecordCacheService {
     return repos[foundIndex];
   }
 
-  async saveActivity(data: Record<PropertyKey, UserRecord>): Promise<void> {
+  async saveActivity(data: Array<UserRecord>): Promise<void> {
     if (this.store == null) {
       throw new Error('cache not available');
     }
-    await Promise.all(
-      Object.keys(data).map((key) => {
-        const parsed = getUnnestedFieldsForActivity(data[key]);
-        (parsed as Record<PropertyKey, any>).data = data[key];
-        this.store?.setItem(key, parsed);
-      })
-    );
+    await Promise.all(data.map((entry) => this.store?.setItem(entry.activity_id as string, entry)));
   }
 
   /**
@@ -186,8 +178,8 @@ class LocalForageRecordCacheService extends RecordCacheService {
     // Multiple Repos could contain the same record, so iterate them into an object to filter the duplicates
     for (const r of reposInBoundingBox) {
       const repo = await this.getRepository(r.set_id!, ['cached_geojson']);
-      (repo?.cached_geojson?.data as any)?.features.forEach((feature: Feature, i: number) => {
-        featureMap[feature?.properties?.name + i] ??= feature;
+      (repo?.cached_geojson?.data as any)?.features.forEach((feature: Feature) => {
+        featureMap[feature?.properties?.description] ??= feature;
       });
     }
     Object.values(featureMap).forEach((feature) => {
@@ -259,7 +251,7 @@ class LocalForageRecordCacheService extends RecordCacheService {
     return results;
   }
 
-  async loadActivity(id: string): Promise<unknown> {
+  async loadActivity(id: string, format: 'row' | 'record' = 'record'): Promise<unknown> {
     if (this.store == null) {
       throw new Error('cache not available');
     }
@@ -270,7 +262,7 @@ class LocalForageRecordCacheService extends RecordCacheService {
       throw new Error(`activity ${id} not found in cache`);
     }
 
-    return data?.data;
+    return format === 'row' ? data : data?.data;
   }
 
   /**
@@ -292,7 +284,7 @@ class LocalForageRecordCacheService extends RecordCacheService {
     const results: any[] = [];
     const endPos = Math.min((page + 1) * limit, recordSetIdList.length);
     for (let i = startPos; i < endPos; i++) {
-      const entry: UserRecord = (await this.loadActivity(recordSetIdList[i])) as UserRecord;
+      const entry: UserRecord = (await this.loadActivity(recordSetIdList[i], 'row')) as UserRecord;
       results.push(entry);
     }
     return results;
@@ -305,12 +297,13 @@ class LocalForageRecordCacheService extends RecordCacheService {
    * @returns { RecordSetSourceMetadata } Returns cached GeoJson, all IAPP Sites are Points.
    */
   async createIappRecordsetSourceMetadata(ids: string[]): Promise<RecordSetSourceMetadata> {
-    const geoJsonArr: any[] = [];
+    const geoJsonArr: Feature[] = [];
     for (const id of ids) {
       const data: IappRecord = await this.loadIapp(id, IappRecordMode.Row);
-      const label = `${id}\n${data.geojson.properties.map_symbol ?? ''}`;
+      const map_symbol = data?.geojson?.properties?.map_symbol ?? '';
+      const label = `${id}\n${map_symbol}`;
       const feature = data.geojson;
-      feature.properties = { name: label, description: id };
+      feature.properties = { name: label, description: id, site_id: id, map_symbol: map_symbol };
       geoJsonArr.push(feature);
     }
     const cachedGeoJson: GeoJSONSourceSpecification = {
@@ -330,36 +323,21 @@ class LocalForageRecordCacheService extends RecordCacheService {
    * @returns { RecordSetSourceMetadata } Two formatted queries for High/Low zoom layers
    */
   async createActivityRecordsetSourceMetadata(ids: string[]): Promise<RecordSetSourceMetadata> {
-    const centroidArr: any[] = [];
-    const geoJsonArr: any[] = [];
+    const centroidArr: Feature[] = [];
+    const geoJsonArr: Feature[] = [];
 
     for (const id of ids) {
-      const data: UserRecord = (await this.loadActivity(id)) as UserRecord;
-      const label = data.short_id;
-      const features = (data.geometry as Feature[]) ?? [];
-      features.forEach((feature: Feature) => {
-        feature.properties = {
-          name: label + '\n' + (data.map_symbol ?? ''),
-          description: id,
-          activity_subtype: data?.activity_subtype ?? null
-        };
-        centroidArr.push(centroid(feature, { properties: feature.properties }));
-        geoJsonArr.push(feature);
-      });
+      const data = (await this.loadActivity(id, 'row')) as UserRecord;
+      centroidArr.push(data.centroid as Feature);
+      geoJsonArr.push(data.geom as Feature);
     }
     const cachedCentroid: GeoJSONSourceSpecification = {
       type: 'geojson',
-      data: {
-        type: 'FeatureCollection',
-        features: centroidArr
-      }
+      data: { type: 'FeatureCollection', features: centroidArr }
     };
     const cachedGeoJson: GeoJSONSourceSpecification = {
       type: 'geojson',
-      data: {
-        type: 'FeatureCollection',
-        features: geoJsonArr
-      }
+      data: { type: 'FeatureCollection', features: geoJsonArr }
     };
     return { cachedCentroid, cachedGeoJson };
   }

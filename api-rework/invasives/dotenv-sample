@@ -1,0 +1,15 @@
+LEGACY_DB_NAME=invasives
+LEGACY_DB_USER=invasivesbc
+LEGACY_DB_PASSWORD=REDACTED
+LEGACY_DB_HOST=::1
+
+DB_NAME=invasives_nextgen
+DB_USER=invasivesbc
+DB_PASSWORD=REDACTED
+DB_HOST=::1
+DB_PORT=5432
+
+TEST_DB_NAME=invasives_testdb
+
+JWKS_ENDPOINT=https://dev.loginproxy.gov.bc.ca/auth/realms/standard/.well-known/openid-configuration
+JWT_AUDIENCE=invasives-bc-4565

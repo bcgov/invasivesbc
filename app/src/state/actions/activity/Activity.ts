@@ -1,4 +1,4 @@
-import { createAction } from '@reduxjs/toolkit';
+import { createAction, createAsyncThunk } from '@reduxjs/toolkit';
 import { ActivityStatus } from 'sharedAPI';
 import { FieldError } from '@rjsf/utils';
 import Offline from './Offline';
@@ -6,9 +6,17 @@ import Photos from './Photos';
 import Suggestions from './Suggestions';
 import AutoFill from './AutoFill';
 import ChemicalTreatments from './ChemicalTreatments';
-import FilterObjects from 'interfaces/FilterObjects';
 import IActivityPermissions from 'interfaces/IActivityPermissions';
 import UserRecord from 'interfaces/UserRecord';
+import { getCurrentJWT } from 'state/sagas/auth/auth';
+import { RootState } from 'state/reducers/rootReducer';
+import { RecordCacheServiceFactory } from 'utils/record-cache/context';
+import { PlantRecordWithMetadataOut, RecordAction } from 'api/api-schema';
+import { activityPermissionActions } from 'utils/activityPermissions';
+import FormCode from 'interfaces/FormCode';
+import formAlerts from 'constants/alerts/formAlerts';
+import Alerts from 'state/actions/alerts/Alerts';
+import { OfflineActivitySyncState } from 'state/reducers/offlineActivity';
 
 interface INewActivity {
   type: string;
@@ -44,19 +52,7 @@ interface ActivityTableRowGetRequest extends ActivityTableRowRequest {
 
 interface ActivityTableRowsGetSuccess extends ActivityTableRowRequest {
   rows: Record<PropertyKey, any>[];
-}
-
-interface IGetIdsForRecordset {
-  recordSetID: PropertyKey;
-  tableFiltersHash: string;
-}
-
-interface IGetIdsForRecordsetOnline extends IGetIdsForRecordset {
-  filterObj: FilterObjects;
-}
-
-interface IGetIdsForRecordsetSuccess extends IGetIdsForRecordset {
-  idList: Array<string | number>;
+  totalRecords: number;
 }
 
 interface IGetSuccess {
@@ -98,11 +94,88 @@ class Activity {
   static readonly copy = createAction(`${this.PREFIX}/copy`);
   static readonly copySuccess = createAction<Record<string, any>>(`${this.PREFIX}/copySuccess`);
   static readonly get = createAction<string>(`${this.PREFIX}/get`);
+
+  /** Fetch Record from Django API */
+  static readonly getActivity = createAsyncThunk(
+    `${this.PREFIX}/getActivity`,
+    async (id: string, { getState, rejectWithValue, dispatch }) => {
+      const { Configuration, Network, OfflineActivity }: RootState = getState() as RootState;
+      const MOBILE = Configuration.current.build.MOBILE;
+      const ONLINE = Network.connected;
+
+      // Step 1: Check if Record is in our Serialized Activities
+      if (MOBILE) {
+        const serializedActivities = OfflineActivity.serializedActivities;
+        const record = serializedActivities?.[id];
+        if (record && (record.sync_state !== OfflineActivitySyncState.SYNCHRONIZED || !ONLINE)) {
+          /* 
+            Pull the current record from localState as its either been modified, or we're not online.
+            These are locally created records created by the user, grant regular permissions.
+
+            Send an alert about where the record came from.
+            May prove helpful in communicating to a user if they modified locally, but later modified on web or something
+           */
+          dispatch(Alerts.create(formAlerts.recordRetrievedFromLocal));
+          return {
+            data: JSON.parse(record.data),
+            available_actions: ['EDIT', 'DELETE', 'SUBMIT'] as Array<RecordAction>,
+            metadata: undefined
+          };
+        }
+      }
+      // Step 2. Check the API
+      if (ONLINE) {
+        /*
+          Fetch Record from the API (standard action)
+          There's no need to alert a user here as this is the standard route
+         */
+        if (Network.connected) {
+          const req = await fetch(`${Configuration.current.runtime.API_V2_BASE}/ninja/activities/${id}`, {
+            headers: { Authorization: await getCurrentJWT() }
+          });
+          if (req?.ok) {
+            const { data, permissions, metadata } = (await req.json()) as PlantRecordWithMetadataOut;
+            return { data, available_actions: activityPermissionActions(permissions), metadata };
+          }
+        }
+      }
+      // Step 3. Check Local cache(s) for record
+      if (MOBILE) {
+        // If found, don't grant users any permissions as they're a fixed point in time and may be out of sync.
+        const service = await RecordCacheServiceFactory.getPlatformInstance();
+        const offlineRecord = await service.loadActivity(id);
+        if (offlineRecord) {
+          dispatch(Alerts.create(formAlerts.recordRetrievedFromCache));
+          return {
+            data: offlineRecord,
+            available_actions: [] as Array<RecordAction>,
+            metadata: undefined
+          };
+        }
+      }
+      // Despite our best efforts, there was no record to be found.
+      return rejectWithValue(404);
+    }
+  );
+
   static readonly getLocal = createAction<string>(`${this.PREFIX}/getLocal`);
   static readonly getSuccess = createAction<IGetSuccess>(`${this.PREFIX}/getSuccess`);
   static readonly getFailure = createAction(`${this.PREFIX}/getFailure`, (arg?: Response) => ({
     payload: arg
   }));
+  static readonly refreshFormCodes = createAsyncThunk(`${this.PREFIX}/refreshFormCodes`, async (_, { getState }) => {
+    const { Configuration }: RootState = getState() as RootState;
+    const response = await fetch(`${Configuration.current.runtime.API_V2_BASE}/codes`, {
+      headers: { Authorization: await getCurrentJWT() }
+    });
+    const formCodes = await response.json();
+    const mappedCodes = {};
+    for (const arr of formCodes) {
+      if (arr.length === 0) continue;
+      mappedCodes[arr[0]?.table] = arr.sort((a, b) => a?.sort_order - b?.sort_order);
+    }
+    return mappedCodes as Record<PropertyKey, Array<FormCode>>;
+  });
   static readonly getRows = createAction<ActivityTableRowRequest>(`${this.PREFIX}/getRows`);
   static readonly getRowsRequest = createAction<ActivityTableRowGetRequest>(`${this.PREFIX}/getRowsRequest`);
   static readonly getRowsOnline = createAction<ActivityTableRowGetRequest>(`${this.PREFIX}/getRowsOnline`);
@@ -122,7 +195,7 @@ class Activity {
   static readonly onFormChangeRequest = createAction<UserRecord>(`${this.PREFIX}/onFormChangeRequest`);
   static readonly OnFormChangeRequestSuccess = createAction<UserRecord>(`${this.PREFIX}/onFormChangeRequestSuccess`);
 
-  static readonly loadActivityIfRequired = createAction<string>(`${this.PREFIX}/loadActivity`);
+  static readonly loadActivityIfRequired = createAction<string>(`${this.PREFIX}/loadActivityIfRequired`);
   static readonly switchRecordSet = createAction<SwitchRecordSetPayload>(`${this.PREFIX}/switchRecordSet`);
 }
 
@@ -131,9 +204,6 @@ export type {
   IActivityFormChangeRequest,
   INewActivity,
   ICreateLocal,
-  IGetIdsForRecordsetSuccess,
-  IGetIdsForRecordsetOnline,
-  IGetIdsForRecordset,
   ActivityTableRowsGetSuccess,
   ActivityTableRowGetRequest,
   IActivityError,

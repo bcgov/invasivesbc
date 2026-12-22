@@ -52,7 +52,7 @@ const BatchMetadata = ({ batch }) => {
   const [uploadReady, setUploadReady] = useState(false);
 
   const [execFinalState, setExecFinalState] = useState('');
-  const [execErrorRowsTreatment, setExecErrorRowsTreatment] = useState('');
+  const [execErrorRowsTreatment, _setExecErrorRowsTreatment] = useState('');
 
   useEffect(() => {
     setUploadReady(fileData != null);
@@ -119,7 +119,6 @@ const BatchMetadata = ({ batch }) => {
                     <option value="" disabled>
                       Select
                     </option>
-                    <option value={'Draft'}>Draft</option>
                     <option value={'Submitted'}>Submitted</option>
                   </select>
                 </td>

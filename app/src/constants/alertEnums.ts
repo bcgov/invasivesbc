@@ -6,7 +6,9 @@ export enum AlertSubjects {
   Network = 'network',
   Authentication = 'authentication',
   Cache = 'cache',
-  PlanMyTrip = 'plan my trip'
+  PlanMyTrip = 'plan my trip',
+  Team = 'team',
+  Download = 'download'
 }
 
 export enum AlertSeverity {

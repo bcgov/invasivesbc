@@ -1,5 +1,5 @@
-import { Accordion, Button, MenuItem, Select, Tooltip } from '@mui/material';
-import { useState } from 'react';
+import { Accordion, Button, MenuItem, Select } from '@mui/material';
+import { useMemo, useState } from 'react';
 import DownloadIcon from '@mui/icons-material/Download';
 import Spinner from 'UI/Reusable/Spinner/Spinner';
 import 'UI/Features/Records/ExcelExporter.css';
@@ -7,46 +7,108 @@ import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import { useDispatch, useSelector } from 'utils/use_selector';
 import ExportActions from 'state/actions/exports/exportActions';
+import { ActivitySubtypes } from 'sharedAPI';
+import Alerts from 'state/actions/alerts/Alerts';
+import downloadAlertMessages from 'constants/alerts/downloadAlerts';
+import HoverTooltip from 'UI/Reusable/HoverTooltip/HoverTooltip';
 
-const ExcelExporter = (props) => {
+const iappExportOptions = [
+  { value: 'site_selection_extract', label: 'Site Selection Extract' },
+  { value: 'survey_extract', label: 'Survey Extract' },
+  { value: 'chemical_treatment_extract', label: 'Chemical Treatment Extract' },
+  { value: 'mechanical_treatment_extract', label: 'Mechanical Treatment Extract' },
+  { value: 'chemical_monitoring_extract', label: 'Chemical Monitoring Extract' },
+  { value: 'mechanical_monitoring_extract', label: 'Mechanical Monitoring Extract' },
+  { value: 'biological_treatment_extract', label: 'Biological Treatment Extract' },
+  { value: 'biological_monitoring_extract', label: 'Biological Monitoring Extract' },
+  { value: 'biological_dispersal_extract', label: 'Biological Dispersal Extract' }
+];
+
+/** Ordered by stakeholder request */
+const ibcExportOptions = [
+  // Observations
+  {
+    value: ActivitySubtypes.Observation_Plant_Terrestrial,
+    label: 'Observation – Plant Terrestrial'
+  },
+  {
+    value: ActivitySubtypes.Observation_Plant_Aquatic,
+    label: 'Observation – Plant Aquatic'
+  },
+  // Treatments
+  {
+    value: ActivitySubtypes.Treatment_Chemical_Plant_Terrestrial,
+    label: 'Treatment – Chemical Terrestrial'
+  },
+  {
+    value: ActivitySubtypes.Treatment_Chemical_Plant_Aquatic,
+    label: 'Treatment – Chemical Aquatic'
+  },
+  {
+    value: ActivitySubtypes.Treatment_Mechanical_Plant_Terrestrial,
+    label: 'Treatment – Mechanical Terrestrial'
+  },
+  {
+    value: ActivitySubtypes.Treatment_Mechanical_Plant_Aquatic,
+    label: 'Treatment – Mechanical Aquatic'
+  },
+  // Monitoring
+  {
+    value: ActivitySubtypes.Monitoring_Chemical_Plant_Terrestrial_Aquatic,
+    label: 'Monitoring – Chemical Treatment'
+  },
+  {
+    value: ActivitySubtypes.Monitoring_Mechanical_Plant_Terrestrial_Aquatic,
+    label: 'Monitoring – Mechanical Treatment'
+  },
+  // Biocontrol
+  {
+    value: ActivitySubtypes.Biocontrol_Release,
+    label: 'Biocontrol – Release'
+  },
+  {
+    value: ActivitySubtypes.Monitoring_Biocontrol_Release_Plant_Terrestrial,
+    label: 'Biocontrol – Release Monitoring'
+  },
+  {
+    value: ActivitySubtypes.Monitoring_Biocontrol_Dispersal_Plant_Terrestrial,
+    label: 'Biocontrol – Dispersal Monitoring'
+  },
+  {
+    value: ActivitySubtypes.Biocontrol_Collection,
+    label: 'Biocontrol – Collection'
+  }
+];
+
+type PropTypes = {
+  setName: string;
+};
+
+const ExcelExporter = ({ setName }: PropTypes) => {
+  const handleRequest = () => {
+    if (setType === 'IAPP') {
+      dispatch(ExportActions.requestExcel({ setId: setName, csvType: selection }));
+    } else if (setType === 'Activity') {
+      dispatch(ExportActions.requestActivityCSV({ setId: setName, csvType: selection }));
+    }
+    dispatch(Alerts.create(downloadAlertMessages.csvDownloadStarted));
+  };
+
   const dispatch = useDispatch();
   const linkToCSV = useSelector((state) => state.Map.linkToCSV);
   const recordSetForCSV = useSelector((state) => state.Map.recordSetForCSV);
   const CanTriggerCSV = useSelector((state) => state.Map.CanTriggerCSV);
-  const setType = useSelector((state) => state.UserSettings.recordSets[props.setName]?.recordSetType);
+  const setType = useSelector((state) => state.UserSettings.recordSets[setName]?.recordSetType);
   const [selection, setSelection] = useState(
-    setType === 'IAPP' ? 'site_selection_extract' : 'terrestrial_plant_observation'
+    setType === 'IAPP' ? 'site_selection_extract' : ActivitySubtypes.Observation_Plant_Terrestrial
   );
 
-  let items;
-  if (setType === 'IAPP') {
-    items = [
-      <MenuItem value={'site_selection_extract'}>Site Selection Extract</MenuItem>,
-      <MenuItem value={'survey_extract'}>Survey Extract</MenuItem>,
-      <MenuItem value={'chemical_treatment_extract'}>Chemical Treatment Extract</MenuItem>,
-      <MenuItem value={'mechanical_treatment_extract'}>Mechanical Treatment Extract</MenuItem>,
-      <MenuItem value={'chemical_monitoring_extract'}>Chemical Monitoring Extract</MenuItem>,
-      <MenuItem value={'mechanical_monitoring_extract'}>Mechanical Monitoring Extract</MenuItem>,
-      <MenuItem value={'biological_treatment_extract'}>Biological Treatment Extract</MenuItem>,
-      <MenuItem value={'biological_monitoring_extract'}>Biological Monitoring Extract</MenuItem>,
-      <MenuItem value={'biological_dispersal_extract'}>Biological Dispersal Extract</MenuItem>
-    ];
-  } else {
-    items = [
-      <MenuItem value={'terrestrial_plant_observation'}>Terrestrial Plant Observation Summary</MenuItem>,
-      <MenuItem value={'aquatic_plant_observation'}>Aquatic Plant Observation Summary</MenuItem>,
-      <MenuItem value={'terrestrial_chemical_treatment'}>Terrestrial Chemical Treatment Summary</MenuItem>,
-      <MenuItem value={'aquatic_chemical_treatment'}>Aquatic Chemical Treatment Summary</MenuItem>,
-      <MenuItem value={'terrestrial_mechanical_treatment'}>Terrestrial Mechanical Treatment Summary</MenuItem>,
-      <MenuItem value={'aquatic_mechanical_treatment'}>Aquatic Mechanical Treatment Summary</MenuItem>,
-      <MenuItem value={'biocontrol_release'}>Biocontrol Release Summary</MenuItem>,
-      <MenuItem value={'biocontrol_collection'}>Biocontrol Collection Summary</MenuItem>,
-      <MenuItem value={'biocontrol_dispersal'}>Biocontrol Dispersal Summary</MenuItem>,
-      <MenuItem value={'chemical_treatment_monitoring'}>Chemical Treatment Monitoring Summary</MenuItem>,
-      <MenuItem value={'mechanical_treatment_monitoring'}>Mechanical Treatment Monitoring Summary</MenuItem>,
-      <MenuItem value={'biocontrol_release_monitoring'}>Biocontrol Release Monitoring Summary</MenuItem>
-    ];
-  }
+  const items = useMemo(() => {
+    if (setType === 'IAPP') {
+      return iappExportOptions;
+    }
+    return ibcExportOptions;
+  }, [setType]);
 
   return (
     <div className="excelExporter">
@@ -55,8 +117,8 @@ const ExcelExporter = (props) => {
           Click here for CSV export
         </AccordionSummary>
         <AccordionDetails className="accordionDetails">
-          <Tooltip classes={{ tooltip: 'toolTip' }} title="CSV Export">
-            {linkToCSV && props.setName === recordSetForCSV ? (
+          <HoverTooltip tooltipText="CSV Export">
+            {linkToCSV && setName === recordSetForCSV ? (
               <a href={linkToCSV} download>
                 <Button
                   onClick={() => dispatch(ExportActions.resetCsvUrl())}
@@ -70,45 +132,43 @@ const ExcelExporter = (props) => {
                 </Button>
               </a>
             ) : (
-              <div className="CSV-spinner">
+              <div className="csv-spinner">
                 {CanTriggerCSV ? (
                   <Button
                     disabled={!CanTriggerCSV}
-                    onClick={() =>
-                      dispatch(
-                        ExportActions.requestExcel({
-                          setId: props.setName,
-                          csvType: selection
-                        })
-                      )
-                    }
+                    onClick={handleRequest}
                     sx={{ mr: 1, ml: 'auto' }}
                     size={'small'}
                     variant="contained"
                   >
-                    Generate CSV link
+                    Generate CSV
                     <DownloadIcon />
                   </Button>
                 ) : (
-                  <Spinner></Spinner>
+                  <Spinner />
                 )}
               </div>
             )}
-          </Tooltip>
-          <Tooltip classes={{ tooltip: 'toolTip' }} title="Choose report type" placement="right">
-            <>
-              CSV Type:
-              <Select
-                className="excel-exporter-select"
-                value={selection}
-                onChange={(e) => {
-                  setSelection(e.target.value);
+          </HoverTooltip>
+          CSV Summary Type:
+          <Select
+            className="excel-exporter-select"
+            value={selection}
+            onChange={(e) => {
+              setSelection(e.target.value);
+            }}
+          >
+            {items.map((o, i) => (
+              <MenuItem
+                sx={{
+                  backgroundColor: i % 2 === 0 ? 'var(--even-list-item-bg-color)' : 'var(--odd-list-item-bg-color)'
                 }}
+                value={o.value}
               >
-                {...items}
-              </Select>
-            </>
-          </Tooltip>
+                {o.label}
+              </MenuItem>
+            ))}
+          </Select>
         </AccordionDetails>
       </Accordion>
     </div>

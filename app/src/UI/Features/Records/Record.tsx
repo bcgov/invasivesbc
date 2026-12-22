@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import 'UI/Features/Records/Record.css';
 import { useNavigate, useParams } from 'react-router';
+import { Button } from '@mui/material';
 import { useDispatch, useSelector } from 'utils/use_selector';
 import { ActivityForm } from 'UI/Features/Records/Activity/Form';
 import { ActivityPhotos } from 'UI/Features/Records/Activity/Photos';
-import { Button } from '@mui/material';
 import { RENDER_DEBUG } from 'UI/App';
 import ActivityActions from 'state/actions/activity/Activity';
 import Spinner from 'UI/Reusable/Spinner/Spinner';
@@ -64,14 +64,14 @@ export const Activity = () => {
             <Button
               variant="contained"
               className={'records__activity__photos_button ' + (mode === 'form' ? ' selectedFormTab' : '')}
-              onClick={() => navigate(`/Records/Activity/${id}/photos`)}
+              onClick={() => navigate(`/Records/LegacyForm/${id}/photos`)}
             >
               Photos
             </Button>
             <Button
               variant="contained"
               className={'records__activity__form_button ' + (mode === 'form' ? ' selectedFormTab' : '')}
-              onClick={() => navigate(`/Records/Activity/${id}/form`)}
+              onClick={() => navigate(`/Records/LegacyForm/${id}/form`)}
             >
               Form
             </Button>

@@ -1,12 +1,13 @@
-import { UserRecordCacheStatus, UserRecordSet } from 'interfaces/UserRecordSet';
-import { Button, Tooltip } from '@mui/material';
+import { Button } from '@mui/material';
 import SaveIcon from '@mui/icons-material/Save';
 import { MouseEvent, useEffect, useState } from 'react';
+import { shallowEqual } from 'react-redux';
+import { UserRecordCacheStatus, UserRecordSet } from 'interfaces/UserRecordSet';
 import RecordCache from 'state/actions/cache/RecordCache';
 import { useDispatch, useSelector } from 'utils/use_selector';
 import Prompt from 'state/actions/prompts/Prompt';
-import { shallowEqual } from 'react-redux';
 import ProgressControlPanel from 'UI/Features/Records/ProgressControlPanel';
+import HoverTooltip from 'UI/Reusable/HoverTooltip/HoverTooltip';
 
 interface PropTypes {
   recordSet: UserRecordSet;
@@ -16,6 +17,7 @@ interface PropTypes {
 
 const RecordSetCacheButtons = ({ recordSet, setId, onCacheStateChange }: PropTypes) => {
   const dispatch = useDispatch();
+  const totalRecords = useSelector((state) => state.Map.recordTables[setId]?.totalRecords);
   const connected = useSelector((state) => state.Network.connected);
   const downloadProgress = useSelector(
     (state) => state.UserSettings?.recordSets[setId].cacheDownloadProgress,
@@ -73,7 +75,7 @@ const RecordSetCacheButtons = ({ recordSet, setId, onCacheStateChange }: PropTyp
         title: 'Download Records',
         prompt: [
           'Would you like to download this cache? The record sets will be available for offline use.',
-          `You will download ${recordSet.idList.length ?? 0} record(s).`
+          totalRecords ? `You will download ${totalRecords} record(s).` : ''
         ],
         confirmText: 'Download Records',
         callback: (confirmation: boolean) => {
@@ -140,7 +142,7 @@ const RecordSetCacheButtons = ({ recordSet, setId, onCacheStateChange }: PropTyp
   }, [recordSet.cacheMetadataStatus, connected, isLoadingRecords]);
 
   return (
-    <Tooltip classes={{ tooltip: 'toolTip' }} title="Click to save this layer and it's records">
+    <HoverTooltip tooltipText="Click to save this layer and it's records">
       <span>
         {activeDownloads ? (
           <ProgressControlPanel
@@ -161,7 +163,7 @@ const RecordSetCacheButtons = ({ recordSet, setId, onCacheStateChange }: PropTyp
           </Button>
         )}
       </span>
-    </Tooltip>
+    </HoverTooltip>
   );
 };
 

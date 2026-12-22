@@ -2,13 +2,8 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import './map.css';
 
-import { useDispatch, useSelector } from 'utils/use_selector';
-import { getCurrentJWT } from 'state/sagas/auth/auth';
-import { MapContext } from 'UI/Features/LegacyMap/helpers/components/MapContext';
-import { InvasivesMap } from 'UI/Features/LegacyMap/InvasivesMap';
 import * as maplibregl from 'maplibre-gl/dist/maplibre-gl-dev';
 import { PMTiles, Protocol } from 'pmtiles';
-import { CurrentActivityLayer } from 'UI/Features/LegacyMap/helpers/components/CurrentActivityLayer';
 import DisplayComposite from './helpers/components/DisplayComposite/DisplayComposite';
 import {
   addClientBoundariesIfNotExists,
@@ -18,6 +13,12 @@ import {
   removeClientBoundaries,
   removeOrphanClientBoundaries
 } from './helpers/functional/handleBoundaries';
+import OfflineRecordsetLayer from './helpers/components/OfflineRecordsetLayer';
+import { useDispatch, useSelector } from 'utils/use_selector';
+import { getCurrentJWT } from 'state/sagas/auth/auth';
+import { MapContext } from 'UI/Features/LegacyMap/helpers/components/MapContext';
+import { InvasivesMap } from 'UI/Features/LegacyMap/InvasivesMap';
+import { CurrentActivityLayer } from 'UI/Features/LegacyMap/helpers/components/CurrentActivityLayer';
 import { ButtonContainer } from 'UI/Features/LegacyMap/Controls/ButtonContainer';
 import { LayerPicker } from 'UI/Features/LegacyMap/LayerPicker/LayerPicker';
 import { MobileOnly } from 'UI/Reusable/Predicates/MobileOnly';
@@ -26,14 +27,14 @@ import { LayerComponent } from 'UI/Features/LegacyMap/helpers/components/LayerCo
 import { SourceCleanupComponent } from 'UI/Features/LegacyMap/helpers/components/SourceCleanupComponent';
 import { POSITIONING_LAYERS } from 'UI/Features/LegacyMap/helpers/functional/layer-definitions/positioning-layers';
 import { useInvasivesMapLayers } from 'UI/Features/LegacyMap/helpers/functional/layers-hook';
-import LayerDataMarker from './helpers/components/LayerDataMarker/LayerDataMarker';
+import LayerDataMarker from 'UI/Features/LegacyMap/helpers/components/LayerDataMarker/LayerDataMarker';
 import { useRecordSetControls } from 'utils/useRecordSetControls';
-import OfflineRecordsetLayer from './helpers/components/OfflineRecordsetLayer';
 import { useOfflineRecordSetLayers } from 'utils/useOfflineRecordSetLayers';
 import { OfflineMapsPluginPMTilesSource } from 'utils/offline-protomaps/capacitor';
 import OfflineProtomaps from 'state/actions/cache/OfflineProtomaps';
-import { DrawControls } from 'UI/Features/LegacyMap/helpers/components/DrawControls';
+import { DrawControls } from 'UI/Features/LegacyMap/helpers/components/DrawControls/DrawControls';
 import { PositionMarkers } from 'UI/Features/LegacyMap/helpers/components/PositionMarkers';
+import { ReadonlyActivityLayer } from './helpers/components/ReadonlyActivityLayer';
 
 export const Map: React.FC<React.PropsWithChildren> = ({ children }) => {
   const mapContainer: React.MutableRefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
@@ -58,6 +59,7 @@ export const Map: React.FC<React.PropsWithChildren> = ({ children }) => {
   const [mapReady, setMapReady] = useState<boolean>(false);
 
   const API_BASE = useSelector((state) => state.Configuration.current.runtime.API_BASE);
+  const API_V2_BASE = useSelector((state) => state.Configuration.current.runtime.API_V2_BASE);
 
   const { sources, layers, availableLayerDefinitions, setActiveBaseMap, setOverlayState } = useInvasivesMapLayers();
   const { recordsetLayers, recordsetSources } = useRecordSetControls();
@@ -100,6 +102,29 @@ export const Map: React.FC<React.PropsWithChildren> = ({ children }) => {
 
     maplibregl.addProtocol('api', async (request) => {
       const fetchRequest = new Request(request.url.replace('api://', API_BASE));
+      fetchRequest.headers.set('Authorization', await getCurrentJWT());
+      const result = await fetch(fetchRequest);
+      if (result.ok) {
+        if (result.bytes) {
+          return {
+            data: await result.bytes()
+          };
+        } else if (result.arrayBuffer) {
+          return {
+            data: await result.arrayBuffer()
+          };
+        } else {
+          console.error('Unable to load response. Response object unreadable.');
+          return { data: undefined };
+        }
+      }
+      return {
+        data: undefined
+      };
+    });
+
+    maplibregl.addProtocol('apiv2', async (request) => {
+      const fetchRequest = new Request(request.url.replace('apiv2://', API_V2_BASE));
       fetchRequest.headers.set('Authorization', await getCurrentJWT());
       const result = await fetch(fetchRequest);
       if (result.ok) {
@@ -337,6 +362,7 @@ export const Map: React.FC<React.PropsWithChildren> = ({ children }) => {
               <PositionMarkers mapReady={mapReady} />
               <LayerDataMarker />
               <CurrentActivityLayer mapReady={mapReady} />
+              <ReadonlyActivityLayer mapReady={mapReady} />
               {loggedInOrWorkingOffline && (
                 <LayerPicker layers={availableLayerDefinitions} setOverlayState={setOverlayState} />
               )}

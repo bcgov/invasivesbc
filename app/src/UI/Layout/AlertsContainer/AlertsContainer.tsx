@@ -3,12 +3,22 @@
  * @external {@link https://github.com/bcgov/invasivesbc/wiki/User-Alert-System }
  */
 import { Alert, AlertTitle, Button, Icon } from '@mui/material';
-import { Assignment, InsertPhoto, Lock, Luggage, MapOutlined, Save, Wifi } from '@mui/icons-material';
+import {
+  Assignment,
+  Downloading,
+  Group,
+  InsertPhoto,
+  Lock,
+  Luggage,
+  MapOutlined,
+  Save,
+  Wifi
+} from '@mui/icons-material';
 import { useDispatch } from 'react-redux';
 import 'UI/Layout/AlertsContainer/AlertsContainer.css';
+import { useEffect, useRef } from 'react';
 import AlertMessage from 'interfaces/AlertMessage';
 import { AlertSubjects } from 'constants/alertEnums';
-import { useEffect, useRef } from 'react';
 import { useSelector } from 'utils/use_selector';
 import Alerts from 'state/actions/alerts/Alerts';
 
@@ -20,7 +30,7 @@ const AlertsContainer = () => {
   /**
    * @desc Helper function, converts AlertSubjects to Icons
    */
-  const getImageFromSubject = (subject: AlertSubjects) => {
+  const getImageFromSubject = (subject: AlertSubjects | `${AlertSubjects}`) => {
     switch (subject) {
       case AlertSubjects.Map:
         return <MapOutlined />;
@@ -36,6 +46,10 @@ const AlertsContainer = () => {
         return <Lock />;
       case AlertSubjects.PlanMyTrip:
         return <Luggage />;
+      case AlertSubjects.Download:
+        return <Downloading />;
+      case AlertSubjects.Team:
+        return <Group />;
       default:
         break;
     }
@@ -78,7 +92,7 @@ const AlertsContainer = () => {
   }, [alerts]);
 
   return (
-    <div className="alertsContainer">
+    <div className="alerts-container">
       {alerts.length > 0 && (
         <Button
           variant="contained"
@@ -95,7 +109,7 @@ const AlertsContainer = () => {
           key={id}
           severity={severity}
           onClose={() => handleClose(id!)}
-          className="alertsContainerAlert"
+          className="alerts-container-alert"
           icon={<Icon color={severity}>{getImageFromSubject(subject)}</Icon>}
         >
           {title && <AlertTitle>{title}</AlertTitle>}

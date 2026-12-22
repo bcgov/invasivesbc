@@ -1,0 +1,67 @@
+name: django tests
+
+on:
+  push:
+    branches:
+      - "normalized-database"
+  pull_request:
+    branches:
+      - "normalized-database"
+
+permissions:
+  contents: read
+  # Lock down everything else explicitly
+  checks: none
+  actions: none
+  deployments: none
+  discussions: none
+  id-token: none
+  issues: none
+  packages: none
+  pages: none
+  pull-requests: none
+  repository-projects: none
+  security-events: none
+  statuses: none
+
+jobs:
+  django-test:
+    name: "Django Tests"
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.6-alpine
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_DB: django_test
+          POSTGRES_USER: invasivesbc
+          POSTGRES_PASSWORD: testtest
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Install GDAL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gdal-bin libgdal-dev python3-gdal
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: 'pip'
+      - run: pip install -r requirements.txt --no-deps
+        working-directory: ./api-rework/invasives
+      - env:
+          DB_NAME: django
+          TEST_DB_NAME: django_test
+          DB_USER: invasivesbc
+          DB_PASSWORD: testtest
+          DB_HOST: localhost
+          DB_PORT: 5432
+        working-directory: ./api-rework/invasives
+        run: python manage.py test --noinput -v 2 --keepdb
+
+

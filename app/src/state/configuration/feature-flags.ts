@@ -16,6 +16,7 @@ class FeatureFlag {
 
 const BASELINE_FEATURES = {
   BATCH: new FeatureFlag('BATCH', true),
+  BUG_REPORT: new FeatureFlag('BUG_REPORT', false),
 
   CACHE_RECORDSETS: new FeatureFlag('CACHE_RECORDSETS', true),
   CACHE_TILES: new FeatureFlag('CACHE_TILES', true),
@@ -43,15 +44,19 @@ const BASELINE_FEATURES = {
   OFFLINE_PROTOMAPS: new FeatureFlag('OFFLINE_PROTOMAPS', true),
   OFFLINE_SYNC: new FeatureFlag('OFFLINE_SYNC', true),
 
+  REGISTRATION_PAGE: new FeatureFlag('REGISTRATION', false),
   PLAN_MY_TRIP: new FeatureFlag('PLAN_MY_TRIP', true),
   PHOTO_ATTACHMENTS: new FeatureFlag('PHOTO_ATTACHMENTS', true),
 
   SIMPLIFIED_LAYOUT: new FeatureFlag('SIMPLIFIED_LAYOUT', false),
 
   TRAINING_PAGE: new FeatureFlag('TRAINING_PAGE', true),
+  TEAMS: new FeatureFlag('TEAMS', true),
 
   USER_GUIDE: new FeatureFlag('USER_GUIDE', false) /* set to true when there are entries to display */,
-  USER_SITE_LIST: new FeatureFlag('USER_SITE_LIST', true)
+  USER_SITE_LIST: new FeatureFlag('USER_SITE_LIST', true),
+
+  ZONES_OF_INTEREST: new FeatureFlag('ZONES_OF_INTEREST', true)
 };
 
 type FeatureFlags = typeof BASELINE_FEATURES;

@@ -1,5 +1,6 @@
 interface AppConfig {
   API_BASE: string;
+  API_V2_BASE: string;
   NORMALIZED_API_BASE: string;
 
   COMMIT_HASH: string;
@@ -20,6 +21,7 @@ interface AppConfig {
 declare global {
   const CONFIGURATION_SOURCE: string;
   const CONFIGURATION_API_BASE: string | null;
+  const CONFIGURATION_API_V2_BASE: string | null;
   const CONFIGURATION_NORMALIZED_API_BASE: string | null;
   const CONFIGURATION_KEYCLOAK_CLIENT_ID: string | null;
   const CONFIGURATION_KEYCLOAK_REALM: string | null;
@@ -39,6 +41,7 @@ switch (CONFIGURATION_SOURCE) {
     runtimeConfig = {
       COMMIT_HASH: INJECTED_COMMIT_HASH && INJECTED_COMMIT_HASH.length > 0 ? INJECTED_COMMIT_HASH : 'unknown',
       API_BASE: '{{env "API_BASE"}}',
+      API_V2_BASE: '{{env "API_V2_BASE"}}',
       NORMALIZED_API_BASE: '{{env "NORMALIZED_API_BASE"}}',
       KEYCLOAK_CLIENT_ID: '{{env "KEYCLOAK_CLIENT_ID"}}',
       KEYCLOAK_REALM: '{{env "KEYCLOAK_REALM"}}',
@@ -53,6 +56,7 @@ switch (CONFIGURATION_SOURCE) {
   case 'Provided':
     runtimeConfig = {
       COMMIT_HASH: INJECTED_COMMIT_HASH && INJECTED_COMMIT_HASH.length > 0 ? INJECTED_COMMIT_HASH : 'unknown',
+      API_V2_BASE: CONFIGURATION_API_V2_BASE || 'unset',
       API_BASE: CONFIGURATION_API_BASE || 'unset',
       NORMALIZED_API_BASE: CONFIGURATION_NORMALIZED_API_BASE || 'unset',
       KEYCLOAK_CLIENT_ID: CONFIGURATION_KEYCLOAK_CLIENT_ID || 'unset',

@@ -1,8 +1,11 @@
 import { createNextState } from '@reduxjs/toolkit';
 import moment from 'moment';
+import { ActivityStatus } from 'sharedAPI';
+import { RootState } from './rootReducer';
 import { AppConfig } from 'state/configuration/runtime-config';
 import { CURRENT_MIGRATION_VERSION, MIGRATION_VERSION_KEY } from 'constants/offline_state_version';
 import Activity from 'state/actions/activity/Activity';
+import FormActions from 'state/actions/activity/FormActions';
 
 enum OfflineActivitySyncState {
   LOCALLY_MODIFIED = 'Locally Modified',
@@ -27,7 +30,7 @@ interface OfflineActivityState {
   statusDialogOpen: boolean;
   serial: number;
   serializedActivities: {
-    [id: string]: OfflineActivityRecord;
+    [id: PropertyKey]: OfflineActivityRecord;
   };
 }
 
@@ -63,6 +66,20 @@ function createOfflineActivityReducer(
           sync_state: OfflineActivitySyncState.LOCALLY_MODIFIED
         };
         draftState.serial = moment.now();
+      } else if (FormActions.saveMobileForm.match(action)) {
+        const { data, type } = action.payload;
+        const cleanedData = FormActions.drillAndSimplify(data);
+        const currTime = moment.now();
+        cleanedData.form_status = type === 'submit' ? ActivityStatus.SUBMITTED : data.form_status;
+        const id = data?.id ?? crypto.randomUUID();
+        draftState.serializedActivities[id] = {
+          data: JSON.stringify(cleanedData),
+          saved_at: currTime,
+          short_id: cleanedData?.short_id ?? id,
+          record_type: data.subtype,
+          sync_state: OfflineActivitySyncState.LOCALLY_MODIFIED
+        };
+        draftState.serial = currTime;
       } else if (Activity.Offline.syncRun.match(action)) {
         draftState.working = true;
       } else if (Activity.Offline.syncRunComplete.match(action)) {
@@ -72,6 +89,13 @@ function createOfflineActivityReducer(
         if (found) {
           delete draftState.serializedActivities[action.payload];
         }
+        draftState.serial = moment.now();
+      } else if (Activity.Offline.removeSyncedRecords.match(action)) {
+        Object.keys(draftState.serializedActivities).forEach((k) => {
+          if (draftState.serializedActivities[k].sync_state === OfflineActivitySyncState.SYNCHRONIZED) {
+            delete draftState.serializedActivities[k];
+          }
+        });
         draftState.serial = moment.now();
       } else if (Activity.Offline.updateSyncState.match(action)) {
         const found = draftState.serializedActivities[payload.id];
@@ -92,7 +116,7 @@ function createOfflineActivityReducer(
   };
 }
 
-const selectOfflineActivity = (state) => state.OfflineActivity;
+const selectOfflineActivity = (state: RootState) => state.OfflineActivity;
 
 export { createOfflineActivityReducer, selectOfflineActivity };
 export { OfflineActivitySyncState };

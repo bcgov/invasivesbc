@@ -1,5 +1,6 @@
 import { createNextState, nanoid } from '@reduxjs/toolkit';
 import { Draft } from 'immer';
+import FormActions from 'state/actions/activity/FormActions';
 import { AppConfig } from 'state/configuration/runtime-config';
 import { CURRENT_MIGRATION_VERSION, MIGRATION_VERSION_KEY } from 'constants/offline_state_version';
 import { RecordSetId, RecordSetType, UserRecordCacheStatus, UserRecordSet } from 'interfaces/UserRecordSet';
@@ -13,7 +14,7 @@ import { CacheDownloadMode } from 'utils/record-cache';
 import { APIDocs } from 'state/actions/userSettings/APIDocs';
 import { activityColumnsToDisplay, iappColumnsToDisplay } from 'UI/Features/Records/RecordSet/RecordTableHelpers';
 import defaultRecordSets from 'constants/defaultRecordSets';
-import { EFilterType } from 'state/actions/userSettings/RecordSet';
+import EFilterType from 'constants/EFilterType';
 import PlanMyTrip from 'state/actions/planMyTrip/PlanMyTrip';
 
 interface UserSettingsState {
@@ -23,7 +24,6 @@ interface UserSettingsState {
   error: boolean;
 
   activeActivity: string | null;
-  activeActivityDescription: string | null;
   activeIAPP: string | null;
   apiDocsWithViewOptions: object | null;
   apiDocsWithSelectOptions: object | null;
@@ -54,7 +54,6 @@ const initialState: UserSettingsState = {
   [MIGRATION_VERSION_KEY]: CURRENT_MIGRATION_VERSION,
 
   activeActivity: null,
-  activeActivityDescription: null,
   activeIAPP: null,
 
   preferredBasemap: undefined,
@@ -87,9 +86,6 @@ function createUserSettingsReducer(_configuration: AppConfig) {
     return createNextState(state, (draftState: Draft<UserSettingsState>) => {
       if (UserSettings.toggleRecordExpandSuccess.match(action)) {
         draftState.recordsExpanded = !draftState.recordsExpanded;
-      } else if (UserSettings.Activity.setActiveActivityIdSuccess.match(action)) {
-        draftState.activeActivity = action.payload;
-        draftState.activeActivityDescription = action.payload;
       } else if (UserSettings.Boundaries.setSuccess.match(action)) {
         draftState.boundaries = action.payload;
       } else if (UserSettings.KML.deleteSuccess.match(action)) {
@@ -259,17 +255,12 @@ function createUserSettingsReducer(_configuration: AppConfig) {
         }
       } else if (Activity.deleteSuccess.match(action)) {
         draftState.activeActivity = null;
-        draftState.activeActivityDescription = null;
-      } else if (Activity.get.match(action)) {
+      } else if (Activity.get.match(action) || UserSettings.Activity.updateActiveActivity.match(action)) {
         draftState.activeActivity = action.payload;
+      } else if (Activity.getActivity.fulfilled.match(action)) {
+        draftState.activeActivity = action.meta.arg;
       } else if (IappActions.getSuccess.match(action)) {
         draftState.activeIAPP = action.payload?.iapp?.site_id;
-      } else if (
-        Activity.Offline.getIdsForRecordsetSuccess.match(action) ||
-        WhatsHere.getIdsForRecordsetSuccess.match(action)
-      ) {
-        const { recordSetID, idList } = action.payload;
-        draftState.recordSets[recordSetID].idList = idList;
       } else if (UserSettings.RecordSet.addFilter.match(action)) {
         const { filterType, setID, field, operator, operator2, filter, hidden } = action.payload;
         draftState.recordSets[setID].tableFilters ??= [];
@@ -329,15 +320,21 @@ function createUserSettingsReducer(_configuration: AppConfig) {
         if (foundIndex != -1) {
           draftState.offlineDocs.splice(foundIndex, 1);
         }
-      } else if (Activity.copySuccess.match(action)) {
+      } else if (FormActions.startDuplicateForm.match(action)) {
         draftState.newRecordDialogueState = {
           open: true,
           viewLayout: 'duplicate'
         };
       } else if (UserSettings.openNewRecordDialogue.match(action)) {
         draftState.newRecordDialogueState = { open: true, viewLayout: 'new' };
-      } else if (UserSettings.closeNewRecordDialogue.match(action)) {
+      } else if (
+        UserSettings.closeNewRecordDialogue.match(action) ||
+        FormActions.createNewForm.pending.match(action) ||
+        FormActions.duplicateForm.pending.match(action)
+      ) {
         draftState.newRecordDialogueState.open = false;
+      } else if (FormActions.sendForm.fulfilled.match(action)) {
+        draftState.activeActivity = action.payload?.id;
       } else if (UserSettings.RecordSet.setSort.match(action)) {
         // if the sort column is the same as the current sort column, toggle the sort order
         // if its already desc, remove the sort column and order

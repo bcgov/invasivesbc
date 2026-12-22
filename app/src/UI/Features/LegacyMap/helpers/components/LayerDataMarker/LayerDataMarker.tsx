@@ -1,16 +1,18 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { MapContext } from '../MapContext';
 import { MapMouseEvent, MapTouchEvent, Point, PointLike, Popup } from 'maplibre-gl/dist/maplibre-gl-dev';
 import ReactDOM from 'react-dom/client';
+import { useNavigate } from 'react-router';
+import { MapContext } from '../MapContext';
 import LayerDataMarkerContent from './LayerDataMarkerContent';
 import { useDispatch, useSelector } from 'utils/use_selector';
-import { useNavigate } from 'react-router';
+import recordsetLayerRe from 'constants/recordsetLayerRegex';
+import { reActivityPageUrl } from 'sharedAPI/src/regex';
 
 const LayerDataMarker = () => {
   const MINIMUM_ZOOM = 12;
   const BUFFER_IN_PX = 5;
 
-  const map = useContext(MapContext);
+  const map = useContext(MapContext) as maplibregl.Map;
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
@@ -21,8 +23,8 @@ const LayerDataMarker = () => {
 
   // Allow for Copying records geometry
   const url = useSelector((state) => state.AppMode.url);
-  const editPermission = useSelector((state) => !!state.ActivityPage.activeActivityPermissions?.can_edit);
-  const userCanCopyShape = useMemo(() => editPermission && /\/Activity\//.test(url ?? ''), [url, editPermission]);
+  const editPermission = useSelector((state) => !!state.ActivityPage.recordActions?.includes('EDIT'));
+  const userCanCopyShape = useMemo(() => editPermission && url && reActivityPageUrl.test(url), [url, editPermission]);
 
   const drawToolsActive = useRef<boolean>(false);
   const editModeActive = useRef<boolean>(false);
@@ -31,12 +33,9 @@ const LayerDataMarker = () => {
   const timeOfTouchStart = useRef<number>(0);
 
   const [recordsetLayers, setRecordsetLayers] = useState<string[]>([]);
-
   const updateLayers = () => {
     if (!map) return [];
-    const newLayers = map
-      .getLayersOrder()
-      .filter((layer) => layer.includes('recordset-layer-') || layer.includes('offline-activity'));
+    const newLayers = map.getLayersOrder().filter((layer) => recordsetLayerRe.test(layer));
     setRecordsetLayers(newLayers);
   };
 
@@ -60,7 +59,7 @@ const LayerDataMarker = () => {
   const queryFeaturesAtTarget = useCallback(
     (e: MapMouseEvent | MapTouchEvent) => {
       const isUserUtilizingDraw = drawToolsActive.current || whatsHereEnabled || editModeActive.current;
-      if (!map || !connected || isUserUtilizingDraw || map.getZoom() < MINIMUM_ZOOM) return;
+      if (!map || isUserUtilizingDraw || map.getZoom() < MINIMUM_ZOOM) return;
       // Buffer target to avoid needing pinpoint accuracy
       const bbox: [PointLike, PointLike] = [
         new Point(e.point.x - BUFFER_IN_PX, e.point.y - BUFFER_IN_PX),
@@ -77,8 +76,8 @@ const LayerDataMarker = () => {
                     label: feature.properties.type,
                     value: feature.properties.short_id,
                     map_symbol: feature.properties.map_symbol,
-                    id: feature.properties.activity_id,
-                    url: '/Records/Activity/' + feature.properties.activity_id + '/form'
+                    id: feature.properties.id,
+                    url: '/Records/Activity/' + feature.properties.id + '/form'
                   }
                 : {
                     label: 'Site ID',
@@ -92,7 +91,6 @@ const LayerDataMarker = () => {
       );
 
       if (!uniqueFormattedFeaturesAtClickTarget?.length) return;
-
       const el = createPopupDiv(uniqueFormattedFeaturesAtClickTarget.length);
 
       popupRef?.current?.remove(); // enforce singleton behaviour

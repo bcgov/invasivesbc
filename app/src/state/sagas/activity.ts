@@ -13,24 +13,18 @@ import {
   handle_ACTIVITY_EDIT_PHOTO_REQUEST,
   handle_ACTIVITY_GET_REQUEST,
   handle_ACTIVITY_GET_SUCCESS,
-  handle_ACTIVITY_GET_SUGGESTED_PERSONS_REQUEST,
-  handle_ACTIVITY_GET_SUGGESTED_TREATMENT_IDS_REQUEST,
   handle_ACTIVITY_ON_FORM_CHANGE_REQUEST,
   handle_ACTIVITY_SAVE_REQUEST,
   handle_ACTIVITY_SAVE_SUCCESS,
   handle_ACTIVITY_SUBMIT_REQUEST,
   handle_ACTIVITY_UPDATE_GEO_REQUEST,
   handle_ACTIVITY_UPDATE_GEO_SUCCESS,
-  handle_GET_SUGGESTED_JURISDICTIONS_REQUEST,
   handle_PAN_AND_ZOOM_TO_ACTIVITY
 } from './activity/dataAccess';
 import {
   handle_ACTIVITY_CREATE_NETWORK,
   handle_ACTIVITY_DELETE_NETWORK_REQUEST,
   handle_ACTIVITY_GET_NETWORK_REQUEST,
-  handle_ACTIVITY_GET_SUGGESTED_JURISDICTIONS_REQUEST_ONLINE,
-  handle_ACTIVITY_GET_SUGGESTED_PERSONS_REQUEST_ONLINE,
-  handle_ACTIVITY_GET_SUGGESTED_TREATMENT_IDS_REQUEST_ONLINE,
   handle_ACTIVITY_SAVE_NETWORK_REQUEST
 } from './activity/online';
 import { OFFLINE_ACTIVITY_SAGA_HANDLERS } from './activity/offline';
@@ -45,7 +39,6 @@ import geomWithinBC from 'utils/geomWithinBC';
 import mappingAlertMessages from 'constants/alerts/mappingAlerts';
 import AlertMessage from 'interfaces/AlertMessage';
 import { selectNetworkConnected, selectNetworkState } from 'state/reducers/network';
-import { InvasivesAPI_Call } from 'hooks/useInvasivesApi';
 import UserSettings from 'state/actions/userSettings/UserSettings';
 import Prompt from 'state/actions/prompts/Prompt';
 import Alerts from 'state/actions/alerts/Alerts';
@@ -60,9 +53,11 @@ import { selectAuth } from 'state/reducers/auth';
 import { Role } from 'constants/roles';
 import { GEO_TRACKING_FEATURE } from 'UI/Features/LegacyMap/helpers/functional/constants';
 import { isDrawing } from 'utils/geoTrackingHelpers';
-import AppActions from 'state/actions/appActions/appActions';
+import AppActions, { IUserCoord } from 'state/actions/appActions/appActions';
 import DrawToolActions from 'state/actions/drawtool/drawToolActions';
 import { selectConfiguration, selectRootConfiguration } from 'state/reducers/configuration';
+import { RootState } from 'state/reducers/rootReducer';
+import { reActivityPageUrl } from 'sharedAPI/src/regex';
 
 function* handle_ACTIVITY_DELETE_SUCCESS() {
   yield put(UserSettings.RecordSet.setSelected(null));
@@ -79,8 +74,13 @@ function* handle_ACTIVITY_DELETE_SUCCESS() {
 function* handle_LOAD_ACTIVITY_IF_REQUIRED(action: PayloadAction<string>) {
   // this replaces an urlChange handler with more specific handling
   const id = action.payload;
-  const activityPageState = yield select(selectActivity);
-  if (id && id.length === 36 && activityPageState?.activity?.activity_id !== id) yield put(Activity.get(id));
+  const activityPageState: RootState['ActivityPage'] = yield select(selectActivity);
+  const appModeUrl: string = yield select((state: RootState) => state.AppMode.url);
+
+  if (!id || id.length !== 36) return;
+  if (reActivityPageUrl.exec(appModeUrl) && id !== activityPageState?.formId) {
+    yield put(Activity.getActivity(id));
+  }
 }
 
 function* handle_ACTIVITY_DELETE_FAILURE() {
@@ -183,14 +183,15 @@ function* handle_MAP_TOGGLE_TRACK_ME_DRAW_GEO_STOP() {
   const shape = activityState.track_me_draw_geo.shapeType;
 
   // Early exit on non-existent/zero-length geometry arrays
-  if (!activityState.activity?.geometry || activityState.activity?.geometry?.length === 0) {
+  if (!activityState.geometry_details?.shape) {
     yield put(Alerts.create(mappingAlertMessages.trackMyPathStoppedEarly));
     yield put(GeoTracking.exit());
     return;
   }
 
   const validationErrors: AlertMessage[] = [];
-  const currentGeo = activityState.activity.geometry[0];
+  const currentGeo = activityState.geometry_details?.shape;
+  if (!currentGeo) return;
   let newGeo = currentGeo;
   let geometryIsMinimumLength: boolean = false;
 
@@ -326,64 +327,51 @@ function* handle_MAP_TOGGLE_TRACK_ME_DRAW_GEO_PAUSE() {
  * @desc Handles new coordinates coming in from the TRACK_ME_GEO featureset.
  *       Evaluates distance between new and previous points to eliminate micro adjustments from GPS sway.
  */
-function* handle_MAP_SET_COORDS(action) {
+function* handle_MAP_SET_COORDS(action: PayloadAction<IUserCoord>) {
   const MINIMUM_DISTANCE_BETWEEN_POINTS_IN_METERS = 1;
   const activityState = yield select(selectActivity);
-  const {
-    track_me_draw_geo: { status }
-  } = activityState;
+  const status = activityState.track_me_draw_geo.status;
+  const { longitude, latitude } = action.payload.position.coords;
+
+  if (!isDrawing(status) || !longitude || !latitude) return;
+
   try {
-    if (isDrawing(status)) {
-      let currentGeo = activityState?.activity?.geometry?.[0];
-      if (!currentGeo) {
-        currentGeo = {
-          type: 'Feature',
-          properties: {},
-          geometry: {
-            type: GeoShapes.LineString,
-            coordinates: []
-          }
-        };
+    const currentGeo = activityState?.geometry_details?.shape ?? {
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: GeoShapes.LineString,
+        coordinates: []
       }
-      const nextCoords = [action.payload.position.coords.longitude, action.payload.position.coords.latitude];
-      const haveCoordinatesToCompare = currentGeo.geometry.coordinates.length > 0;
+    };
 
-      if (haveCoordinatesToCompare) {
-        const distanceBetweenPoints = distance(
-          currentGeo.geometry.coordinates[currentGeo.geometry.coordinates.length - 1],
-          nextCoords,
-          { units: 'meters' }
-        );
+    const nextCoords = [longitude, latitude];
+    const haveCoordinatesToCompare = currentGeo.geometry.coordinates.length > 0;
 
-        if (distanceBetweenPoints <= MINIMUM_DISTANCE_BETWEEN_POINTS_IN_METERS) {
-          return;
-        }
+    if (haveCoordinatesToCompare) {
+      const distanceBetweenPoints = distance(
+        currentGeo.geometry.coordinates[currentGeo.geometry.coordinates.length - 1],
+        nextCoords,
+        { units: 'meters' }
+      );
+
+      if (distanceBetweenPoints <= MINIMUM_DISTANCE_BETWEEN_POINTS_IN_METERS) {
+        return;
       }
-      const newGeo: Feature = {
-        type: 'Feature',
-        properties: {},
-        geometry: {
-          type: currentGeo?.geometry?.type || GeoShapes.LineString,
-          coordinates: [...currentGeo.geometry.coordinates, nextCoords]
-        }
-      };
-      //append to linestring
-      yield put(DrawToolActions.updateGeo([newGeo]));
     }
+    const newGeo: Feature = {
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: currentGeo?.geometry?.type || GeoShapes.LineString,
+        coordinates: [...currentGeo.geometry.coordinates, nextCoords]
+      }
+    };
+
+    // append to linestring
+    yield put(DrawToolActions.updateGeo([newGeo]));
   } catch (err) {
     console.error(err);
-  }
-}
-
-function* handle_ACTIVITY_GET_SUGGESTED_BIOCONTROL_REQUEST_ONLINE() {
-  const connected = yield select(selectNetworkConnected);
-  try {
-    if (connected) {
-      const networkReturn = yield InvasivesAPI_Call('GET', '/api/biocontrol-treatments');
-      yield put(Activity.Suggestions.biocontrolOnlineSuccess(networkReturn?.data?.result ?? []));
-    }
-  } catch (ex) {
-    console.error(ex);
   }
 }
 
@@ -408,21 +396,20 @@ function* handle_UPDATE_CACHED_RECORDS() {
  * @param {PayloadAction} action Activity ID of Record
  */
 function* handle_copyGeometry(action: PayloadAction<string>) {
-  const FIRST_ENTRY = 0;
-  const { API_BASE } = yield select(selectConfiguration);
+  const { API_V2_BASE } = yield select(selectConfiguration);
   const baseConfig = yield select(selectRootConfiguration);
   const connected = yield select(selectNetworkConnected);
   const MOBILE = baseConfig.current.build.MOBILE;
 
   if (connected) {
     try {
-      const res = yield fetch(`${API_BASE}/api/activity/${action.payload}`, {
+      const res = yield fetch(`${API_V2_BASE}/ninja/activities/${action.payload}`, {
         headers: { authorization: yield getCurrentJWT(), 'Content-Type': 'application/json' }
       });
       if (res?.ok) {
-        const data = yield res.json();
-        if (data.geometry?.[FIRST_ENTRY]) {
-          yield put(DrawToolActions.createShape(data.geometry[FIRST_ENTRY]));
+        const { data } = yield res.json();
+        if (data.shape) {
+          yield put(DrawToolActions.createShape(data.shape));
           return; // Shape was extracted, no need to continue
         }
       }
@@ -435,8 +422,8 @@ function* handle_copyGeometry(action: PayloadAction<string>) {
       // Try getting the shape from our local cache
       const service = yield RecordCacheServiceFactory.getPlatformInstance();
       const data = yield service.loadActivity(action.payload);
-      if (data.geometry?.[FIRST_ENTRY]) {
-        yield put(DrawToolActions.createShape(data.geometry[FIRST_ENTRY]));
+      if (data.shape) {
+        yield put(DrawToolActions.createShape(data.shape));
         return; // Shape was extracted, no need to continue
       }
     } catch (e) {
@@ -473,16 +460,6 @@ function* activityPageSaga() {
     takeEvery(AppActions.setUserCoords, handle_MAP_SET_COORDS),
     takeEvery(DrawToolActions.updateGeo, handle_ACTIVITY_UPDATE_GEO_REQUEST),
     takeEvery(DrawToolActions.updateGeoSuccess, handle_ACTIVITY_UPDATE_GEO_SUCCESS),
-    takeEvery(Activity.Suggestions.jurisdictions, handle_GET_SUGGESTED_JURISDICTIONS_REQUEST),
-    takeEvery(Activity.Suggestions.jurisdictionsOnline, handle_ACTIVITY_GET_SUGGESTED_JURISDICTIONS_REQUEST_ONLINE),
-    takeEvery(Activity.Suggestions.persons, handle_ACTIVITY_GET_SUGGESTED_PERSONS_REQUEST),
-    takeEvery(Activity.Suggestions.personsOnline, handle_ACTIVITY_GET_SUGGESTED_PERSONS_REQUEST_ONLINE),
-    takeEvery(Activity.Suggestions.treatmentIdsRequest, handle_ACTIVITY_GET_SUGGESTED_TREATMENT_IDS_REQUEST),
-    takeEvery(Activity.Suggestions.biocontrolOnline, handle_ACTIVITY_GET_SUGGESTED_BIOCONTROL_REQUEST_ONLINE),
-    takeEvery(
-      Activity.Suggestions.treatmentIdsRequestOnline,
-      handle_ACTIVITY_GET_SUGGESTED_TREATMENT_IDS_REQUEST_ONLINE
-    ),
     takeEvery(Activity.save, handle_ACTIVITY_SAVE_REQUEST),
     takeEvery(Activity.saveSuccess, handle_ACTIVITY_SAVE_SUCCESS),
     takeEvery(Activity.saveNetworkRequest, handle_ACTIVITY_SAVE_NETWORK_REQUEST),

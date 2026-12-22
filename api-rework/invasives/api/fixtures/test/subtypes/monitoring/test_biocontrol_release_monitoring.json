@@ -1,0 +1,252 @@
+[
+  {
+    "model": "api.Activity",
+    "pk": "6BBA2749-EE3D-41B6-A9F1-4A0CB37029F7",
+    "fields": {
+      "short_id": "25PBM6BBA2749",
+      "type": "ActivityType.Monitoring",
+      "date": "2025-09-29",
+      "created_by": "janedoe@identifier",
+      "form_status": "Submitted",
+      "access_description": "Fixture access description",
+      "location_description": "",
+      "latitude": 52.1525346,
+      "longitude": -122.1771416,
+      "area_m": 79901.8,
+      "utm_zone": 10,
+      "utm_northing": 5779069.3,
+      "utm_easting": 556272.2,
+      "comment": "Fixture for: Monitoring_Biocontrol_Release_Plant_Terrestrial",
+      "created_timestamp": "2026-01-07T23:44:38.874Z",
+      "received_timestamp": "2026-01-07T23:44:38.874Z",
+      "subtype": "Monitoring_Biocontrol_Release_Plant_Terrestrial",
+      "batch_id": 12,
+      "batch_row_id": 34,
+      "linked_activities": [
+        "CD542709-F767-402F-818E-117B3FBC797D"
+      ],
+      "shape": "SRID=4326;POLYGON ((-122.177141614583 52.1532521915262, -122.177829032404 52.1531151489405, -122.178253871019 52.1527563687912, -122.178253859939 52.1523128961334, -122.177829014477 52.1519541224493, -122.177141614583 52.1518170838594, -122.176454214689 52.1519541224493, -122.176029369227 52.1523128961334, -122.176029358147 52.1527563687912, -122.176454196762 52.1531151489405, -122.177141614583 52.1532521915262))",
+      "computed_tile_shape": "SRID=3857;POLYGON ((-13600697.19 6827882.99, -13600773.71 6827858.13, -13600821.01 6827793.03, -13600821.01 6827712.57, -13600773.71 6827647.48, -13600697.19 6827622.62, -13600620.67 6827647.48, -13600573.38 6827712.57, -13600573.38 6827793.03, -13600620.67 6827858.13, -13600697.19 6827882.99))",
+      "computed_map_symbol": ""
+    }
+  },
+  {
+    "model": "api.Activity",
+    "pk": "CD542709-F767-402F-818E-117B3FBC797D",
+    "fields": {
+      "short_id": "25PBM6BBA2749",
+      "type": "ActivityType.Monitoring",
+      "date": "2025-10-03",
+      "created_by": "johnsmith@identifier",
+      "access_description": "Fixture access description",
+      "location_description": "",
+      "latitude": 52.1525346,
+      "longitude": -122.1771416,
+      "area_m": 79901.8,
+      "utm_zone": 10,
+      "utm_northing": 5779069.3,
+      "utm_easting": 556272.2,
+      "comment": "Fixture for: Monitoring_Biocontrol_Release_Plant_Terrestrial",
+      "created_timestamp": "2026-01-07T23:44:38.919Z",
+      "received_timestamp": "2026-01-07T23:44:38.919Z",
+      "subtype": "Monitoring_Biocontrol_Release_Plant_Terrestrial",
+      "batch_id": 56,
+      "batch_row_id": 78,
+      "shape": "SRID=4326;POLYGON ((-122.177141614583 52.1532521915262, -122.177829032404 52.1531151489405, -122.178253871019 52.1527563687912, -122.178253859939 52.1523128961334, -122.177829014477 52.1519541224493, -122.177141614583 52.1518170838594, -122.176454214689 52.1519541224493, -122.176029369227 52.1523128961334, -122.176029358147 52.1527563687912, -122.176454196762 52.1531151489405, -122.177141614583 52.1532521915262))",
+      "computed_tile_shape": "SRID=3857;POLYGON ((-13600697.19 6827882.99, -13600773.71 6827858.13, -13600821.01 6827793.03, -13600821.01 6827712.57, -13600773.71 6827647.48, -13600697.19 6827622.62, -13600620.67 6827647.48, -13600573.38 6827712.57, -13600573.38 6827793.03, -13600620.67 6827858.13, -13600697.19 6827882.99))",
+      "computed_map_symbol": ""
+    }
+  },
+  {
+    "model": "api.ActivityDataRecord",
+    "pk": 1000,
+    "fields": {
+      "activity_id": "6BBA2749-EE3D-41B6-A9F1-4A0CB37029F7"
+    }
+  },
+  {
+    "model": "api.ActivityDataRecord",
+    "pk": 1001,
+    "fields": {
+      "activity_id": "CD542709-F767-402F-818E-117B3FBC797D"
+    }
+  },
+  {
+    "model": "api.TargetPlantPhenology",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "winter_dormant": "10",
+      "seedlings": "11",
+      "rosettes": "12",
+      "bolts": "13",
+      "flowering": "14",
+      "seeds_forming": "15",
+      "senescent": "25"
+    }
+  },
+  {
+    "model": "api.TargetPlantHeights",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "height_cm": 4
+    }
+  },
+  {
+    "model": "api.TargetPlantHeights",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "height_cm": 5
+    }
+  },
+  {
+    "model": "api.TargetPlantHeights",
+    "pk": 3,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "height_cm": 6
+    }
+  },
+  {
+    "model": "api.MicrositeCondition",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "mesoslope_position": "LV",
+      "site_surface_shape": "LN"
+    }
+  },
+  {
+    "model": "api.MicrositeCondition",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "mesoslope_position": "DP",
+      "site_surface_shape": "NA"
+    }
+  },
+  {
+    "model": "api.WeatherConditions",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "wind_speed_kmh": 0,
+      "temperature": 26,
+      "cloud_cover": "2",
+      "precipitation": "DP",
+      "wind_direction": "SE"
+    }
+  },
+  {
+    "model": "api.WeatherConditions",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "wind_speed_kmh": 22,
+      "temperature": 32,
+      "cloud_cover": "1",
+      "precipitation": "DP",
+      "wind_direction": "NW"
+    }
+  },
+  {
+    "model": "api.TerrestrialBiocontrolDispersalMonitoringEntry",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "biocontrol_present": true,
+      "monitoring_type": "Timed",
+      "plant_count": 33,
+      "count_duration_minutes": 22,
+      "number_of_sweeps": null,
+      "start_time": "2026-01-02 00:00:00.000 -0800",
+      "stop_time": "2026-01-02 00:00:00.000 -0800",
+      "suitable_for_collection": "No",
+      "biocontrol_agent": "CHEIURB",
+      "monitoring_method": "Ob",
+      "invasive_plant": "CT"
+    }
+  },
+  {
+    "model": "api.TerrestrialBiocontrolDispersalMonitoringEntry",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "biocontrol_present": true,
+      "monitoring_type": "Count",
+      "plant_count": 33,
+      "count_duration_minutes": 22,
+      "number_of_sweeps": null,
+      "start_time": "2026-01-02 00:00:00.000 -0800",
+      "stop_time": "2026-01-02 00:00:00.000 -0800",
+      "suitable_for_collection": "Yes",
+      "biocontrol_agent": "CHEIURB",
+      "monitoring_method": "Ob",
+      "invasive_plant": "CT"
+    }
+  },
+  {
+    "model": "api.TerrestrialBiocontrolAgentCountExtended",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "agent_location": "Pe",
+      "plant_position": "Pu",
+      "stage": "EG",
+      "quantity": 11,
+      "is_estimate": true
+    }
+  },
+  {
+    "model": "api.TerrestrialBiocontrolAgentCountExtended",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "agent_location": "Me",
+      "plant_position": "Pl",
+      "stage": "AD",
+      "quantity": 111,
+      "is_estimate": false
+    }
+  },
+  {
+    "model": "api.SignOfBiocontrolPresenceTerrestrial",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "sign_of_presence": "EH"
+    }
+  },
+  {
+    "model": "api.SignOfBiocontrolPresenceTerrestrial",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "sign_of_presence": "ST"
+    }
+  },
+  {
+    "model": "api.SpreadResults",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "agent_density": 55,
+      "plant_attack": 20,
+      "max_spread_distance_m": 300,
+      "max_spread_aspect_deg": 320
+    }
+  },
+  {
+    "model": "api.SpreadResults",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "agent_density": 32,
+      "plant_attack": 22,
+      "max_spread_distance_m": 330,
+      "max_spread_aspect_deg": 310
+    }
+  }
+]

@@ -1,11 +1,21 @@
-import { AdminPanelSettings, Assessment, FileUpload, Home, Map, Newspaper, School } from '@mui/icons-material';
+import {
+  AdminPanelSettings,
+  Assessment,
+  EditDocument,
+  FileUpload,
+  Home,
+  Map,
+  Newspaper,
+  School
+} from '@mui/icons-material';
 import ManageSearchIcon from '@mui/icons-material/ManageSearch';
 import React, { ReactNode, useEffect } from 'react';
+import AssignmentIcon from '@mui/icons-material/Assignment';
+import { matchPath, PathPattern, useLocation } from 'react-router';
 import { FeatureFlags } from 'state/configuration/feature-flags';
 import { useSelector } from 'utils/use_selector';
-import AssignmentIcon from '@mui/icons-material/Assignment';
 import { selectAuth } from 'state/reducers/auth';
-import { matchPath, PathPattern, useLocation } from 'react-router';
+import IappLogo from 'UI/Reusable/IappLogo';
 
 enum LayoutMode {
   MAP_FOCUSED = 'map_focused',
@@ -132,6 +142,16 @@ function usePrimaryNavigationLinks() {
       icon: <ManageSearchIcon />
     },
     {
+      id: 'activity-submission',
+      path: `/submission/activity/form`,
+      activePaths: [{ path: '/submission/activity/*', end: true }],
+      label: 'Submission',
+      predicate: TabPredicate.AUTHENTICATED_ANY,
+      platform: PlatformPredicate.BOTH,
+      layout: LayoutMode.MAP_FOCUSED,
+      icon: <EditDocument />
+    },
+    {
       id: 'activity',
       path: `/Records/Activity/${activeActivity}/form`,
       activePaths: [{ path: '/Records/Activity/:id/*', end: true }],
@@ -149,14 +169,7 @@ function usePrimaryNavigationLinks() {
       predicate: TabPredicate.AUTHENTICATED_ANY,
       platform: PlatformPredicate.BOTH,
       layout: LayoutMode.MAP_FOCUSED,
-      icon: (
-        <img
-          alt="iapp logo"
-          className="iapp-logo"
-          src={'/assets/iapp_logo.gif'}
-          style={{ maxWidth: '1rem', marginBottom: '0px' }}
-        />
-      )
+      icon: <IappLogo />
     },
     {
       id: 'list',

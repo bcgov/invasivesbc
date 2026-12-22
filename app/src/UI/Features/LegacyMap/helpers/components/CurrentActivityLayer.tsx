@@ -1,25 +1,19 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect } from 'react';
+import { reActivityPageUrl } from 'sharedAPI/src/regex';
 import { MapContext } from 'UI/Features/LegacyMap/helpers/components/MapContext';
 import { LAYER_Z_FOREGROUND } from 'UI/Features/LegacyMap/helpers/functional/layer-definitions/types';
 import { useSelector } from 'utils/use_selector';
 
 const CurrentActivityLayer = ({ mapReady }) => {
-  const map = useContext(MapContext);
-  const [geo, setGeo] = useState(null);
+  const map = useContext(MapContext) as maplibregl.Map;
+  const url = useSelector((state) => state.AppMode.url);
 
-  const activityGeometryArray = useSelector((state) => state.ActivityPage.activity?.geometry);
-  const { url } = useSelector((state) => state.AppMode);
-
-  // react to changes in the geometry or current page and set our rendered geo appropriately
-  // render if a) we're on the Activity page and b) There is a geo object in the Activity
-  useEffect(() => {
-    if (activityGeometryArray && activityGeometryArray[0] && url?.includes('Activity')) {
-      setGeo(activityGeometryArray[0]);
-    } else {
-      setGeo(null);
+  const activeGeometry = useSelector((state) => {
+    if (url && reActivityPageUrl.test(url)) {
+      return state.ActivityPage?.formState?.shape;
     }
-  }, [activityGeometryArray, url]);
-
+    return null;
+  });
   useEffect(() => {
     if (!map) return;
     if (!mapReady) return;
@@ -32,11 +26,11 @@ const CurrentActivityLayer = ({ mapReady }) => {
     const OUTLINE_LAYER = `${LAYER_ID}-outline`;
     const ZOOM_CIRCLE_LAYER = `${LAYER_ID}-zoomoutcircle`;
 
-    if (geo) {
+    if (activeGeometry) {
       map
         .addSource(LAYER_ID, {
           type: 'geojson',
-          data: geo
+          data: activeGeometry
         })
         .addLayer(
           {
@@ -91,7 +85,7 @@ const CurrentActivityLayer = ({ mapReady }) => {
         map.removeSource(LAYER_ID);
       };
     }
-  }, [map, mapReady, geo]);
+  }, [map, mapReady, activeGeometry]);
 
   return null;
 };

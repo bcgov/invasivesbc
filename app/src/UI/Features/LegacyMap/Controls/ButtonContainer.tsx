@@ -9,7 +9,7 @@ import { WhatsHereButton } from 'UI/Features/LegacyMap/Controls/WhatsHereButton'
 import { WebOnly } from 'UI/Reusable/Predicates/WebOnly';
 import TrackingButtonsContainer from 'UI/Features/LegacyMap/Controls/TrackingButtonsContainer';
 import PrimaryLayerSelect, { PrimaryLayerSelectProps } from 'UI/Features/LegacyMap/Controls/PrimaryLayerSelect';
-import { RecordSetType } from 'interfaces/UserRecordSet';
+import MapZoneSearch from './MapZoneSearch/MapZoneSearch';
 
 type ButtonContainerProps = PrimaryLayerSelectProps & {};
 
@@ -36,12 +36,12 @@ export const ButtonContainer = ({ layers, selectLayer }: ButtonContainerProps) =
             </WebOnly>
 
             <WhatsHereButton />
+            <MapZoneSearch />
             {writePrivilege.length > 0 && <NewRecord />}
 
-            <WebOnly>
-              <CenterCurrentRecord type={RecordSetType.Activity} />
-              <CenterCurrentRecord type={RecordSetType.IAPP} />
-            </WebOnly>
+            <CenterCurrentRecord type={'submission'} />
+            <CenterCurrentRecord type={'readonly-activity'} />
+            <CenterCurrentRecord type={'iapp'} />
           </>
         )}
       </div>

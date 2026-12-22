@@ -1,11 +1,11 @@
-import { Button } from '@mui/material';
 import './RecordTablePopoverContent.css';
+import { GeoJSON } from 'geojson';
+import { useNavigate } from 'react-router';
 import { RecordSetType } from 'interfaces/UserRecordSet';
 import { useDispatch } from 'utils/use_selector';
 import UserSettings from 'state/actions/userSettings/UserSettings';
-import { Point, Polygon } from 'geojson';
 import { MobileOnly } from 'UI/Reusable/Predicates/MobileOnly';
-import { useNavigate } from 'react-router';
+import Button from 'UI/Reusable/Button/Button';
 
 /**
  * @property { string } recordDisplayId Short ID / Site ID for a Record, displayed in the Popover
@@ -15,11 +15,11 @@ import { useNavigate } from 'react-router';
 type PropTypes = {
   recordDisplayId: string;
   recordLookupId: string;
-  recordType: RecordSetType;
-  geom?: Point | Polygon;
+  recordType: RecordSetType | `${RecordSetType}`;
+  geom?: GeoJSON;
 };
 const RecordTablePopoverContent = ({ recordDisplayId: id, recordLookupId, recordType, geom }: PropTypes) => {
-  const handleOpenRecord = () => {
+  const handleOpenRecordInRHF = () => {
     const url =
       recordType === RecordSetType.Activity
         ? '/Records/Activity/' + recordLookupId + '/form'
@@ -55,7 +55,7 @@ const RecordTablePopoverContent = ({ recordDisplayId: id, recordLookupId, record
       <p>
         {label}: {id}
       </p>
-      <Button onClick={handleOpenRecord} variant="contained">
+      <Button onClick={handleOpenRecordInRHF} variant="contained">
         Open
       </Button>
       {!!geom && (

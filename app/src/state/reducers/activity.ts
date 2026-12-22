@@ -1,6 +1,11 @@
 import { Draft } from 'immer';
-import { createNextState } from '@reduxjs/toolkit';
+import { createNextState, isRejectedWithValue } from '@reduxjs/toolkit';
 import { RJSFSchema, UiSchema } from '@rjsf/utils';
+import { Feature } from 'geojson';
+import { ActivitySubtypes } from 'sharedAPI';
+import { RootState } from './rootReducer';
+import FormActions from 'state/actions/activity/FormActions';
+import FormCode from 'interfaces/FormCode';
 import { getCustomErrorTransformer } from 'rjsf/business-rules/customErrorTransformer';
 import GeoShapes from 'constants/geoShapes';
 import { CURRENT_MIGRATION_VERSION, MIGRATION_VERSION_KEY } from 'constants/offline_state_version';
@@ -10,19 +15,43 @@ import SuggestedTreatmentId from 'interfaces/SuggestedTreatmentId';
 import IActivityPermissions from 'interfaces/IActivityPermissions';
 import { GeoTrackingStatus } from 'constants/geoTrackingStatus';
 import DrawToolActions from 'state/actions/drawtool/drawToolActions';
+import { FormSchema, TerrestrialChemicalTreatmentSchema } from 'UI/Features/Records/Activity/forms/plant/interfaces';
+import { Metadata, RecordAction } from 'api/api-schema';
 
 interface ActivityState {
   [MIGRATION_VERSION_KEY]: number;
   activity: any;
   activeActivity: string | null;
-  activeActivityPermissions?: IActivityPermissions;
-  activityErrors: any[];
-  pristine: boolean;
+  activeActivityPermissions?: IActivityPermissions; // TODO: Remove all relations to this legacy state.
+  recordActions?: Array<RecordAction>;
+  activityErrors: any[]; // TODO: Remove all relations to this legacy state
+  formCodes: Record<PropertyKey, Array<FormCode>>;
   error: boolean;
+  formMetadata?: Metadata;
   pasteCount: number;
   failCode: number | null;
-  initialized: boolean;
+  formType?: ActivitySubtypes;
+  formState?: FormSchema;
+  baselineForm?: FormSchema;
+  recordNotFound?: boolean;
+  wellsInRecordArea?: TerrestrialChemicalTreatmentSchema['subtype_data']['well_entries'];
+  formId?: string;
+  geometry_details?: {
+    shape: Feature;
+    area_m?: number;
+    latitude?: number;
+    longitude?: number;
+    utm_zone?: number;
+    utm_easting?: number;
+    utm_northing?: number;
+  };
+  pristine: boolean; // TODO: Remove all relations (Legacy form)
+  initialized: boolean; // TODO: Remove
   loading: boolean;
+  suggestions: {
+    jurisdictions: Array<{ label: string; full: string }>;
+    recordsInArea: Array<{ label: string; full: string }>;
+  };
   suggestedJurisdictions: Record<string, any>[];
   biocontrol: {
     plantToAgentMap: Record<string, any>[];
@@ -34,7 +63,7 @@ interface ActivityState {
     shapeType: GeoShapes | null;
     isEditingShape: boolean;
   };
-  activity_copy_buffer: Record<string, any> | null;
+  activity_copy_buffer?: FormSchema;
   uiSchema: UiSchema | undefined;
   schema: RJSFSchema | undefined;
 }
@@ -46,6 +75,7 @@ const initialState: ActivityState = {
   activityErrors: [],
   pristine: true,
   error: false,
+  formCodes: {},
   pasteCount: 0,
   failCode: null,
   initialized: false,
@@ -58,12 +88,35 @@ const initialState: ActivityState = {
   biocontrol: {
     plantToAgentMap: []
   },
-  suggestedJurisdictions: [],
+  suggestedJurisdictions: [], // TODO: REMOVE
+  suggestions: {
+    jurisdictions: [],
+    recordsInArea: []
+  },
   suggestedPersons: [],
   suggestedTreatmentIDs: [],
-  activity_copy_buffer: null,
   schema: undefined,
   uiSchema: undefined
+};
+
+/**
+ * @desc Reusable pass-by-reference delete for states related to Activities
+ * @param draftState Current state of reducer
+ */
+const deleteFormState = (draftState: ActivityState) => {
+  delete draftState.formState;
+  delete draftState.baselineForm;
+  delete draftState.geometry_details;
+  delete draftState.wellsInRecordArea;
+  delete draftState.recordNotFound;
+  delete draftState.recordActions;
+  delete draftState.formId;
+  delete draftState.formType;
+  delete draftState.formMetadata;
+  draftState.suggestions.recordsInArea = [];
+  draftState.suggestedJurisdictions = []; // Legacy flow
+  draftState.suggestions.jurisdictions = []; // Intended replacement as part of retiring node
+  return draftState;
 };
 
 function createActivityReducer() {
@@ -118,37 +171,15 @@ function createActivityReducer() {
         draftState.pristine = false;
       } else if (Activity.Photo.deleteSuccess.match(action)) {
         draftState.activity = action.payload;
-        draftState.pristine = false;
-      } else if (Activity.Suggestions.jurisdictionsSuccess.match(action)) {
+      } else if (Activity.Suggestions.getJurisdictions.fulfilled.match(action)) {
         draftState.suggestedJurisdictions = [...action.payload];
-      } else if (Activity.Suggestions.biocontrolOnlineSuccess.match(action)) {
+      } else if (Activity.Suggestions.getBiocontrolTreatments.fulfilled.match(action)) {
         draftState.biocontrol.plantToAgentMap = [...action.payload];
-      } else if (Activity.Suggestions.personsSuccess.match(action)) {
-        draftState.suggestedPersons = [...action.payload];
-      } else if (Activity.Suggestions.treatmentIdsSuccess.match(action)) {
-        draftState.suggestedTreatmentIDs = [...action.payload];
-      } else if (Activity.createReq.match(action)) {
-        const activity_copy_buffer = JSON.parse(JSON.stringify(draftState.activity_copy_buffer));
-        Object.assign(draftState, {
-          activity: null,
-          error: false,
-          pasteCount: 0,
-          failCode: null,
-          initialized: false,
-          loading: false,
-          biocontrol: {
-            plantToAgentMap: draftState.biocontrol.plantToAgentMap ?? []
-          },
-          suggestedJurisdictions: [],
-          suggestedPersons: [],
-          suggestedTreatmentIDs: [],
-          activity_copy_buffer
-        });
+      } else if (Activity.Suggestions.getLinkedRecordIDs.fulfilled.match(action)) {
+        draftState.suggestions.recordsInArea = action.payload;
       } else if (Activity.saveSuccess.match(action)) {
         draftState.pristine = true;
         draftState.activity = { ...action.payload };
-      } else if (Activity.createSuccess.match(action)) {
-        draftState.activeActivity = action.payload;
       } else if (Activity.deleteSuccess.match(action)) {
         Object.assign(draftState, {
           activity: null,
@@ -164,32 +195,68 @@ function createActivityReducer() {
           suggestedPersons: [],
           suggestedTreatmentIDs: []
         });
-      } else if (Activity.paste.match(action)) {
-        const shallow = draftState?.activity_copy_buffer?.form_data;
-        if (!shallow) return;
+      } else if (FormActions.delete.fulfilled.match(action)) {
+        deleteFormState(draftState);
+      } else if (FormActions.startDuplicateForm.match(action)) {
+        draftState.activity_copy_buffer = action.payload;
+      } else if (Activity.refreshFormCodes.fulfilled.match(action)) {
+        draftState.formCodes = action.payload;
+      } else if (FormActions.createNewForm.fulfilled.match(action)) {
+        // Clear stale formstate if exists.
+        deleteFormState(draftState);
 
-        // Copy keys 1 deep into the form_data object.
-        Object.keys(shallow).forEach((key) => {
-          if (typeof shallow[key] === 'object') {
-            Object.assign(draftState.activity.form_data[key], shallow[key]);
-          } else {
-            draftState.activity.form_data[key] = shallow[key];
-          }
-        });
-        draftState.activity.form_data = JSON.parse(JSON.stringify(draftState.activity.form_data)); // Sever memory reference
-        draftState.pasteCount++;
-      } else if (Activity.copySuccess.match(action)) {
-        const copiedData = action.payload;
-        // Prevent Form status and Activity date from being copied over.
-        delete copiedData?.form_status;
-        delete copiedData?.activity_data?.activity_date_time;
-        draftState.activity_copy_buffer = {
-          form_data: copiedData
-        };
+        draftState.formId = action.payload.newFormId;
+        draftState.formType = action.payload.subtype;
+        draftState.recordActions = action.payload.available_actions;
+      } else if (FormActions.clearFormState.match(action) && draftState.formState) {
+        delete draftState.geometry_details;
+        delete draftState.wellsInRecordArea;
+        draftState.suggestions.recordsInArea = [];
+        draftState.suggestions.jurisdictions = [];
+        draftState.suggestedJurisdictions = [];
+        if (draftState?.baselineForm) {
+          draftState.formState = draftState.baselineForm;
+        }
+      } else if (FormActions.duplicateForm.fulfilled.match(action)) {
+        const { data, available_actions, metadata } = action.payload;
+        draftState.formType = data.subtype;
+        draftState.formId = data.id;
+        draftState.formState = data;
+        draftState.baselineForm = data;
+        draftState.recordActions = available_actions;
+        draftState.formMetadata = metadata;
+        delete draftState.activity_copy_buffer;
+      } else if (FormActions.updateState.match(action)) {
+        const formClone = structuredClone(action.payload);
+        draftState.formState = formClone;
+        draftState.baselineForm ??= formClone;
+      } else if (FormActions.sendForm.fulfilled.match(action)) {
+        if (action.payload?.data.id) {
+          draftState.activeActivity = action.payload.data.id;
+          draftState.formState = action.payload.data as unknown as FormSchema;
+          draftState.baselineForm = action.payload.data as unknown as FormSchema;
+        }
+        draftState.formMetadata = action.payload?.metadata;
+        draftState.recordActions = action.payload?.available_actions;
       } else if (Activity.get.match(action)) {
         draftState.failCode = null;
         draftState.loading = true;
-        draftState.pristine = true;
+      } else if (Activity.getActivity.pending.match(action)) {
+        // Clear Form State at beginning of fetch
+        deleteFormState(draftState);
+        draftState.loading = true;
+      } else if (Activity.getActivity.fulfilled.match(action)) {
+        const { data, available_actions, metadata } = action.payload;
+        draftState.formType = data.subtype as ActivitySubtypes;
+        draftState.formId = data.id;
+        draftState.formState = data;
+        draftState.baselineForm = data;
+        draftState.recordActions = available_actions;
+        draftState.formMetadata = metadata;
+        draftState.loading = false;
+      } else if (Activity.getActivity.rejected.match(action) && isRejectedWithValue(action) && action.payload === 404) {
+        draftState.recordNotFound = true;
+        draftState.loading = false;
       } else if (Activity.getSuccess.match(action)) {
         const { activity, permissions } = action.payload;
         draftState.activity = { ...activity };
@@ -205,8 +272,11 @@ function createActivityReducer() {
       } else if (Activity.setErrors.match(action)) {
         draftState.activityErrors = getCustomErrorTransformer()(action.payload ?? []);
       } else if (Activity.updateGeoFailure.match(action)) {
-        draftState.activity.geometry = action.payload.geometry;
+        delete draftState.geometry_details;
+        delete draftState.wellsInRecordArea;
 
+        draftState.activity.geometry = action.payload.geometry;
+        // Reset all fields in form.
         draftState.activity.form_data.activity_data.latitude = undefined;
         draftState.activity.form_data.activity_data.longitude = undefined;
         draftState.activity.form_data.activity_data.utm_zone = undefined;
@@ -217,17 +287,38 @@ function createActivityReducer() {
         draftState.pristine = true;
         draftState.uiSchema = action.payload.uiSchema;
         draftState.schema = action.payload.schema;
+      } else if (DrawToolActions.deleteGeo.match(action)) {
+        delete draftState.geometry_details;
+        delete draftState.wellsInRecordArea;
       } else if (DrawToolActions.updateGeoSuccess.match(action)) {
         const { geometry, lat, long, utm, reported_area, Well_Information } = action.payload;
-        draftState.pristine = false;
-        draftState.activity.geometry = geometry;
-        draftState.activity.form_data.activity_data.latitude = lat;
-        draftState.activity.form_data.activity_data.longitude = long;
-        draftState.activity.form_data.activity_data.utm_zone = utm?.[0].toString(); // RJSF expects this value to be a string
-        draftState.activity.form_data.activity_data.utm_easting = utm?.[1];
-        draftState.activity.form_data.activity_data.utm_northing = utm?.[2];
-        draftState.activity.form_data.activity_data.reported_area = reported_area;
-        draftState.activity.form_data.activity_subtype_data.Well_Information = Well_Information;
+        //TODO: Refactor Well information and Geometry_Details to be more cleanly implemented as old source removed
+        const formattedWells = Well_Information?.slice(0, 5).map((well) => ({
+          well_tag: well.well_id,
+          distance: parseInt(well.well_proximity)
+        }));
+        draftState.wellsInRecordArea = structuredClone(formattedWells);
+        draftState.geometry_details = {
+          shape: geometry?.[0] as Feature,
+          area_m: reported_area ?? undefined,
+          latitude: lat ?? undefined,
+          longitude: long ?? undefined,
+          utm_zone: utm?.[0],
+          utm_easting: utm?.[1],
+          utm_northing: utm?.[2]
+        };
+        if (draftState.activity?.activity_data) {
+          // Prevent Crash when using RHF and Activity state empty
+          // TODO: Remove this
+          draftState.activity.geometry = geometry;
+          draftState.activity.form_data.activity_data.latitude = lat;
+          draftState.activity.form_data.activity_data.longitude = long;
+          draftState.activity.form_data.activity_data.utm_zone = utm?.[0].toString(); // RJSF expects this value to be a string
+          draftState.activity.form_data.activity_data.utm_easting = utm?.[1];
+          draftState.activity.form_data.activity_data.utm_northing = utm?.[2];
+          draftState.activity.form_data.activity_data.reported_area = reported_area;
+          draftState.activity.form_data.activity_subtype_data.Well_Information = Well_Information;
+        }
       } else if (Activity.OnFormChangeRequestSuccess.match(action)) {
         draftState.pristine = false;
         draftState.activity.form_data = JSON.parse(JSON.stringify(action.payload.form_data));
@@ -243,5 +334,11 @@ function createActivityReducer() {
 
 const selectActivity: (state) => ActivityState = (state) => state.ActivityPage;
 
-export { createActivityReducer, selectActivity };
+const isActivityObservation: (state: RootState) => boolean | undefined = (state) =>
+  state.ActivityPage.formType &&
+  [ActivitySubtypes.Observation_Plant_Aquatic, ActivitySubtypes.Observation_Plant_Terrestrial].includes(
+    state.ActivityPage.formType
+  );
+
+export { createActivityReducer, selectActivity, isActivityObservation };
 export type { ActivityState };

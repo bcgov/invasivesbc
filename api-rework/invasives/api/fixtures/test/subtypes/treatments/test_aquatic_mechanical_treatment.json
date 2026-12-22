@@ -1,0 +1,157 @@
+[
+  {
+    "model": "api.Activity",
+    "pk": "6BBA2749-EE3D-41B6-A9F1-4A0CB37029F7",
+    "fields": {
+      "short_id": "25PAM6BBA2749",
+      "type": "ActivityType.Treatment",
+      "date": "2025-09-29",
+      "created_by": "janedoe@identifier",
+      "form_status": "Submitted",
+      "access_description": "Fixture access description",
+      "comment": "Fixture for: Treatment_Mechanical_Plant_Aquatic",
+      "created_timestamp": "2026-01-07T23:44:38.874Z",
+      "received_timestamp": "2026-01-07T23:44:38.874Z",
+      "subtype": "Treatment_Mechanical_Plant_Aquatic",
+      "location_description": "",
+      "latitude": 52.1525346,
+      "longitude": -122.1771416,
+      "area_m": 79901.8,
+      "utm_zone": 10,
+      "utm_northing": 5779069.3,
+      "utm_easting": 556272.2,
+      "batch_id": 12,
+      "batch_row_id": 34,
+      "linked_activities": [
+        "CD542709-F767-402F-818E-117B3FBC797D"
+      ],
+      "shape": "SRID=4326;POLYGON ((-122.177141614583 52.1532521915262, -122.177829032404 52.1531151489405, -122.178253871019 52.1527563687912, -122.178253859939 52.1523128961334, -122.177829014477 52.1519541224493, -122.177141614583 52.1518170838594, -122.176454214689 52.1519541224493, -122.176029369227 52.1523128961334, -122.176029358147 52.1527563687912, -122.176454196762 52.1531151489405, -122.177141614583 52.1532521915262))",
+      "computed_tile_shape": "SRID=3857;POLYGON ((-13600697.19 6827882.99, -13600773.71 6827858.13, -13600821.01 6827793.03, -13600821.01 6827712.57, -13600773.71 6827647.48, -13600697.19 6827622.62, -13600620.67 6827647.48, -13600573.38 6827712.57, -13600573.38 6827793.03, -13600620.67 6827858.13, -13600697.19 6827882.99))",
+      "computed_map_symbol": ""
+    }
+  },
+  {
+    "model": "api.Activity",
+    "pk": "CD542709-F767-402F-818E-117B3FBC797D",
+    "fields": {
+      "short_id": "25PAMCD542709",
+      "type": "ActivityType.Treatment",
+      "date": "2025-10-03",
+      "created_by": "johnsmith@identifier",
+      "form_status": "Submitted",
+      "location_description": "",
+      "latitude": 52.1525346,
+      "longitude": -122.1771416,
+      "area_m": 79901.8,
+      "utm_zone": 10,
+      "utm_northing": 5779069.3,
+      "utm_easting": 556272.2,
+      "access_description": "Fixture access description",
+      "comment": "Fixture for: Treatment_Mechanical_Plant_Aquatic",
+      "created_timestamp": "2026-01-07T23:44:38.919Z",
+      "received_timestamp": "2026-01-07T23:44:38.919Z",
+      "subtype": "Treatment_Mechanical_Plant_Aquatic",
+      "batch_id": 56,
+      "batch_row_id": 78,
+      "shape": "SRID=4326;POLYGON ((-122.177141614583 52.1532521915262, -122.177829032404 52.1531151489405, -122.178253871019 52.1527563687912, -122.178253859939 52.1523128961334, -122.177829014477 52.1519541224493, -122.177141614583 52.1518170838594, -122.176454214689 52.1519541224493, -122.176029369227 52.1523128961334, -122.176029358147 52.1527563687912, -122.176454196762 52.1531151489405, -122.177141614583 52.1532521915262))",
+      "computed_tile_shape": "SRID=3857;POLYGON ((-13600697.19 6827882.99, -13600773.71 6827858.13, -13600821.01 6827793.03, -13600821.01 6827712.57, -13600773.71 6827647.48, -13600697.19 6827622.62, -13600620.67 6827647.48, -13600573.38 6827712.57, -13600573.38 6827793.03, -13600620.67 6827858.13, -13600697.19 6827882.99))",
+      "computed_map_symbol": ""
+    }
+  },
+  {
+    "model": "api.ActivityDataRecord",
+    "pk": 1000,
+    "fields": {
+      "activity_id": "6BBA2749-EE3D-41B6-A9F1-4A0CB37029F7"
+    }
+  },
+  {
+    "model": "api.ActivityDataRecord",
+    "pk": 1001,
+    "fields": {
+      "activity_id": "CD542709-F767-402F-818E-117B3FBC797D"
+    }
+  },
+  {
+    "model": "api.AquaticPlantMechanicalTreatmentEntry",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "disposed_material_amount": 544,
+      "disposed_material_format": "weight",
+      "disposal_method": "II",
+      "invasive_plant": "CT",
+      "mechanical_method": "DIG",
+      "treated_area_msq": 33
+    }
+  },
+  {
+    "model": "api.AquaticPlantMechanicalTreatmentEntry",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "disposed_material_amount": 544,
+      "disposed_material_format": "volume (m3)",
+      "disposal_method": "II",
+      "invasive_plant": "JK",
+      "mechanical_method": "DIG",
+      "treated_area_msq": 33
+    }
+  },
+  {
+    "model": "api.AquaticPlantMechanicalTreatmentEntry",
+    "pk": 3,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "invasive_plant": "JK",
+      "disposed_material_amount": 544,
+      "disposed_material_format": "number of plants",
+      "disposal_method": "LDB",
+      "mechanical_method": "CNV",
+      "treated_area_msq": 512
+    }
+  },
+  {
+    "model": "api.ShorelineTypes",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "percent_covered": 100,
+      "shoreline_type": "RR"
+    }
+  },
+  {
+    "model": "api.ShorelineTypes",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "percent_covered": 66,
+      "shoreline_type": "RR"
+    }
+  },
+  {
+    "model": "api.ShorelineTypes",
+    "pk": 3,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "percent_covered": 33,
+      "shoreline_type": "T"
+    }
+  },
+  {
+    "model": "api.AquaticMechanicalAuthorization",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "authorization_information": "The test looks for this"
+    }
+  },
+  {
+    "model": "api.AquaticMechanicalAuthorization",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "authorization_information": "The test looks for this"
+    }
+  }
+]

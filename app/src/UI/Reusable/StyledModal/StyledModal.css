@@ -1,6 +1,6 @@
-.styled-modal-outter {
+#styled-modal-outter {
   display: flex;
-  z-index: 100000000;
+  z-index: 1000;
   position: fixed;
   background-color: #00000035;
   box-sizing: border-box;
@@ -13,11 +13,10 @@
   overflow: auto;
 
   .styled-modal {
-    --title-control-height: 45px;
-    overflow: hidden;
+    --title-control-height: 55px;
+
+    max-width: 100%;
     background-color: white;
-    width: 100%;
-    max-width: 550px;
     box-sizing: border-box;
 
     /* Set Colour Variables depending on Variant Choice */
@@ -35,34 +34,57 @@
     }
 
     .header {
-      height: var(--title-control-height);
+      min-height: var(--title-control-height);
       background-color: var(--header-color);
       border-bottom: 2pt solid var(--header-border-color);
       color: var(--header-text-color);
       align-items: center;
       display: flex;
       padding-left: 0.5rem;
-      font-size: 1.25rem;
+      font-size: 1.35rem;
+      box-sizing: border-box;
       text-transform: capitalize;
     }
 
     .content {
+      display: flex;
+      flex-direction: column;
       min-height: 115px;
+      max-height: 80vh;
+      box-sizing: border-box;
       padding: 0.75rem 0.5rem;
       text-align: left;
+      margin: 0;
+
+      img {
+        object-fit: contain;
+        max-height: 80vh;
+        height: 100%;
+        width: 100%;
+      }
     }
 
     .control {
       display: flex;
       box-sizing: border-box;
-      height: var(--title-control-height);
+      min-height: var(--title-control-height);
       padding: 5pt;
       border-top: 1pt solid #cdcdcd;
-      width: 100%;
       justify-content: flex-end;
 
-      button:not(:first-child) {
+      button:not(:first-child),
+      input[type='button']:not(:first-child) {
         margin-left: 5pt;
+      }
+
+      .close-button {
+        background-color: transparent;
+        border: none;
+        cursor: pointer;
+        font-size: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
     }
   }

@@ -1,11 +1,12 @@
-import { MobileOnly } from 'UI/Reusable/Predicates/MobileOnly';
-import { RecordSetCacheButtons } from 'UI/Features/Records/RecordSetCacheButtons';
-import { IconButton, Tooltip } from '@mui/material';
-import { UserRecordSet } from 'interfaces/UserRecordSet';
+import { IconButton } from '@mui/material';
 import { ColorLens, Delete, Label, LabelOff, Layers, LayersClear } from '@mui/icons-material';
 import { useState } from 'react';
-import { useSelector } from 'utils/use_selector';
+import { MobileOnly } from 'UI/Reusable/Predicates/MobileOnly';
+import { RecordSetCacheButtons } from 'UI/Features/Records/RecordSetCacheButtons';
+import { UserRecordSet } from 'interfaces/UserRecordSet';
 import { useRecordSetControls } from 'utils/useRecordSetControls';
+import HoverTooltip from 'UI/Reusable/HoverTooltip/HoverTooltip';
+import { FeatureGated } from 'UI/Reusable/Predicates/FeatureGated';
 import './recordsetControl.css';
 
 type PropTypes = {
@@ -37,9 +38,6 @@ const RecordSetControl = ({
   const RECORD_ID = recordset.id;
   const { cycleRecordsetColour, toggleRecordsetLabel, toggleRecordsetLayer, deleteRecordSet } =
     useRecordSetControls(RECORD_ID);
-  const hasLayerIndex = useSelector(
-    (state) => !!state.Map.layers.find((layer) => layer?.recordSetID === RECORD_ID)?.layerState
-  );
   const [isProgressBar, setIsProgressBar] = useState(false);
 
   const handleProgressStateChange = (state: boolean) => {
@@ -50,70 +48,54 @@ const RecordSetControl = ({
     <div className={isProgressBar ? 'record-set-control record-set-progressbar' : 'record-set-control '}>
       {!isDefaultRecordset && !hideCache && (
         <MobileOnly>
-          <div>
-            <RecordSetCacheButtons
-              recordSet={recordset}
-              setId={RECORD_ID}
-              onCacheStateChange={handleProgressStateChange}
-            />
-          </div>
+          <FeatureGated requires="CACHE_RECORDSETS">
+            <div>
+              <RecordSetCacheButtons
+                recordSet={recordset}
+                setId={RECORD_ID}
+                onCacheStateChange={handleProgressStateChange}
+              />
+            </div>
+          </FeatureGated>
         </MobileOnly>
       )}
       <div className="record-set-buttons">
         {!hideLabel && (
-          <Tooltip classes={{ tooltip: 'toolTip' }} title={LABEL_TOGGLE_TIP}>
-            <span>
-              <IconButton
-                disabled={!recordset?.mapToggle || !hasLayerIndex}
-                onClick={toggleRecordsetLabel}
-                color="primary"
-                data-testid="label-toggle"
-              >
-                {recordset?.labelToggle && recordset?.mapToggle ? <Label /> : <LabelOff />}
-              </IconButton>
-            </span>
-          </Tooltip>
+          <HoverTooltip tooltipText={LABEL_TOGGLE_TIP}>
+            <IconButton
+              disabled={!recordset?.mapToggle}
+              onClick={toggleRecordsetLabel}
+              color="primary"
+              data-testid="label-toggle"
+            >
+              {recordset?.labelToggle && recordset?.mapToggle ? <Label /> : <LabelOff />}
+            </IconButton>
+          </HoverTooltip>
         )}
 
         {!hideLayer && (
-          <Tooltip classes={{ tooltip: 'toolTip' }} title={LAYER_TOGGLE_TIP}>
-            <span>
-              <IconButton
-                data-testid="layer-toggle"
-                onClick={toggleRecordsetLayer}
-                color="primary"
-                disabled={!hasLayerIndex}
-              >
-                {recordset?.mapToggle ? <Layers /> : <LayersClear />}
-              </IconButton>
-            </span>
-          </Tooltip>
+          <HoverTooltip tooltipText={LAYER_TOGGLE_TIP}>
+            <IconButton data-testid="layer-toggle" onClick={toggleRecordsetLayer} color="primary">
+              {recordset?.mapToggle ? <Layers /> : <LayersClear />}
+            </IconButton>
+          </HoverTooltip>
         )}
 
         {!isDefaultRecordset && (
           <>
             {!hideColour && !isDefaultRecordset && (
-              <Tooltip placement="bottom-start" classes={{ tooltip: 'toolTip' }} title={COLOUR_CYCLE_TIP}>
-                <span>
-                  <IconButton
-                    data-testid="cycle-color"
-                    onClick={cycleRecordsetColour}
-                    color="primary"
-                    disabled={!hasLayerIndex}
-                  >
-                    <ColorLens />
-                  </IconButton>
-                </span>
-              </Tooltip>
+              <HoverTooltip tooltipText={COLOUR_CYCLE_TIP}>
+                <IconButton data-testid="cycle-color" onClick={cycleRecordsetColour} color="primary">
+                  <ColorLens />
+                </IconButton>
+              </HoverTooltip>
             )}
             {!hideDelete && (
-              <Tooltip classes={{ tooltip: 'toolTip' }} title={DELETE_TIP}>
-                <span>
-                  <IconButton data-testid="delete-recordset" onClick={deleteRecordSet} color="primary">
-                    <Delete />
-                  </IconButton>
-                </span>
-              </Tooltip>
+              <HoverTooltip tooltipText={DELETE_TIP}>
+                <IconButton data-testid="delete-recordset" onClick={deleteRecordSet} color="primary">
+                  <Delete />
+                </IconButton>
+              </HoverTooltip>
             )}
           </>
         )}

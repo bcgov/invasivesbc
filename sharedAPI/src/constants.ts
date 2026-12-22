@@ -15,6 +15,42 @@ export enum ActivityType {
   FREP = 'FREP'
 }
 
+/**
+ * @desc Activity Subtype Titles
+ */
+export enum ActivitySubtypes {
+  Observation_Plant_Terrestrial = 'Observation_Plant_Terrestrial',
+  Observation_Plant_Aquatic = 'Observation_Plant_Aquatic',
+  Monitoring_Chemical_Plant_Terrestrial_Aquatic = 'Monitoring_Chemical_Plant_Terrestrial_Aquatic',
+  Monitoring_Mechanical_Plant_Terrestrial_Aquatic = 'Monitoring_Mechanical_Plant_Terrestrial_Aquatic',
+  Monitoring_Biocontrol_Release_Plant_Terrestrial = 'Monitoring_Biocontrol_Release_Plant_Terrestrial',
+  Treatment_Mechanical_Plant_Terrestrial = 'Treatment_Mechanical_Plant_Terrestrial',
+  Treatment_Mechanical_Plant_Aquatic = 'Treatment_Mechanical_Plant_Aquatic',
+  Treatment_Chemical_Plant_Terrestrial = 'Treatment_Chemical_Plant_Terrestrial',
+  Treatment_Chemical_Plant_Aquatic = 'Treatment_Chemical_Plant_Aquatic',
+  Monitoring_Biocontrol_Dispersal_Plant_Terrestrial = 'Monitoring_Biocontrol_Dispersal_Plant_Terrestrial',
+  Biocontrol_Collection = 'Biocontrol_Collection',
+  Biocontrol_Release = 'Biocontrol_Release'
+}
+
+export enum ActivitySubtypesShortLabels {
+  Observation_Plant_Terrestrial = 'Terrestrial Invasive Plant Observation', //
+  Observation_Plant_Aquatic = 'Aquatic Invasive Plant Observation', //
+  Monitoring_Chemical_Plant_Terrestrial_Aquatic = 'Chemical Treatment Monitoring',
+  Monitoring_Mechanical_Plant_Terrestrial_Aquatic = 'Mechanical Treatment Monitoring',
+  Monitoring_Biocontrol_Release_Plant_Terrestrial = 'Biocontrol Release Monitoring', //
+  Treatment_Mechanical_Plant_Terrestrial = 'Mechanical - Terrestrial Plant Treatment', //
+  Treatment_Mechanical_Plant_Aquatic = 'Mechanical - Aquatic Plant Treatment', //
+  Treatment_Chemical_Plant_Terrestrial = 'Chemical - Terrestrial Plant Treatment', //
+  Treatment_Chemical_Plant_Aquatic = 'Chemical - Aquatic Plant Treatment', //
+  Monitoring_Biocontrol_Dispersal_Plant_Terrestrial = 'Biocontrol Dispersal Monitoring', //
+  Biocontrol_Collection = 'Biocontrol Collection', //
+  Biocontrol_Release = 'Biocontrol Release' //
+}
+
+/**
+ * @deprecated succeeded by ActivitySubtypes
+ */
 export enum ActivitySubtype {
   // Observations:
   Observation_PlantTerrestrial = 'Activity_Observation_PlantTerrestrial',
@@ -61,6 +97,9 @@ export enum ActivitySubtype {
   Activity_FREP_FormC = 'Activity_FREP_FormC'
 }
 
+/**
+ * @deprecated
+ */
 export const ActivitySubtypeTargetKey = {
   [ActivitySubtype.Observation_PlantTerrestrial]: 'TerrestrialPlants',
   [ActivitySubtype.Observation_PlantAquatic]: 'AquaticPlants',
@@ -78,6 +117,34 @@ export const ActivitySubtypeTargetKey = {
   [ActivitySubtype.Monitoring_BiologicalTerrestrialPlant]: 'Monitoring_BiocontrolRelease_TerrestrialPlant_Information'
 };
 
+export const ActivitySubtypesRelations = {
+  [ActivityCategory.Plant]: {
+    [ActivityType.Observation]: [
+      ActivitySubtypes.Observation_Plant_Terrestrial,
+      ActivitySubtypes.Observation_Plant_Aquatic
+    ],
+    [ActivityType.Treatment]: [
+      ActivitySubtypes.Treatment_Chemical_Plant_Aquatic,
+      ActivitySubtypes.Treatment_Chemical_Plant_Terrestrial,
+      ActivitySubtypes.Treatment_Mechanical_Plant_Aquatic,
+      ActivitySubtypes.Treatment_Mechanical_Plant_Terrestrial
+    ],
+    [ActivityType.Biocontrol]: [
+      ActivitySubtypes.Biocontrol_Release,
+      ActivitySubtypes.Monitoring_Biocontrol_Release_Plant_Terrestrial,
+      ActivitySubtypes.Monitoring_Biocontrol_Dispersal_Plant_Terrestrial,
+      ActivitySubtypes.Biocontrol_Collection
+    ],
+    [ActivityType.Monitoring]: [
+      ActivitySubtypes.Monitoring_Chemical_Plant_Terrestrial_Aquatic,
+      ActivitySubtypes.Monitoring_Mechanical_Plant_Terrestrial_Aquatic
+    ]
+  }
+};
+
+/**
+ * @deprecated succeeded by ActivitySubtypesRelations
+ */
 export const ActivitySubtypeRelations = {
   [ActivityCategory.Plant]: {
     [ActivityType.Observation]: [
@@ -116,6 +183,9 @@ export const ActivitySubtypeRelations = {
   [ActivityCategory.FREP]: { [ActivityType.FREP]: [ActivitySubtype.Activity_FREP_FormC] }
 };
 
+/**
+ * @deprecated succeeded by ActivitySubtypesShortLabels
+ */
 export enum ActivitySubtypeShortLabels {
   // Observations:
   Activity_Observation_PlantTerrestrial = 'Terrestrial Invasive Plant Observation',
@@ -157,6 +227,9 @@ export enum ActivitySubtypeShortLabels {
   Activity_FREP_FormC = 'Form C'
 }
 
+/**
+ * @deprecated succeeded by ActivityLetters
+ */
 export enum ActivityLetter {
   // Observations:
   Activity_Observation_PlantTerrestrial = 'PTO',
@@ -204,6 +277,20 @@ export enum ActivityLetter {
   Activity_FREP_FormC = 'PFC'
 }
 
+export enum ActivityLetters {
+  Observation_Plant_Terrestrial = 'PTO',
+  Observation_Plant_Aquatic = 'PAO',
+  Monitoring_Chemical_Plant_Terrestrial_Aquatic = 'PMC',
+  Monitoring_Mechanical_Plant_Terrestrial_Aquatic = 'PMM',
+  Monitoring_Biocontrol_Release_Plant_Terrestrial = 'PBM',
+  Treatment_Mechanical_Plant_Terrestrial = 'PTM',
+  Treatment_Mechanical_Plant_Aquatic = 'PAM',
+  Treatment_Chemical_Plant_Terrestrial = 'PTC',
+  Treatment_Chemical_Plant_Aquatic = 'PAC',
+  Monitoring_Biocontrol_Dispersal_Plant_Terrestrial = 'PBD',
+  Biocontrol_Collection = 'PBC',
+  Biocontrol_Release = 'PBR'
+}
 export enum ActivityStatus {
   DRAFT = 'Draft',
   SUBMITTED = 'Submitted',
@@ -231,6 +318,20 @@ export enum ReviewStatus {
   DISAPPROVED = 'Disapproved' // deemed invalid by review process - can be resubmitted for review
 }
 
+export const ActivitySubtypesToType = {
+  [ActivitySubtypes.Observation_Plant_Terrestrial]: ActivityType.Observation,
+  [ActivitySubtypes.Observation_Plant_Aquatic]: ActivityType.Observation,
+  [ActivitySubtypes.Monitoring_Chemical_Plant_Terrestrial_Aquatic]: ActivityType.Monitoring,
+  [ActivitySubtypes.Monitoring_Mechanical_Plant_Terrestrial_Aquatic]: ActivityType.Monitoring,
+  [ActivitySubtypes.Monitoring_Biocontrol_Release_Plant_Terrestrial]: ActivityType.Biocontrol,
+  [ActivitySubtypes.Treatment_Mechanical_Plant_Terrestrial]: ActivityType.Treatment,
+  [ActivitySubtypes.Treatment_Mechanical_Plant_Aquatic]: ActivityType.Treatment,
+  [ActivitySubtypes.Treatment_Chemical_Plant_Terrestrial]: ActivityType.Treatment,
+  [ActivitySubtypes.Treatment_Chemical_Plant_Aquatic]: ActivityType.Treatment,
+  [ActivitySubtypes.Monitoring_Biocontrol_Dispersal_Plant_Terrestrial]: ActivityType.Biocontrol,
+  [ActivitySubtypes.Biocontrol_Collection]: ActivityType.Biocontrol,
+  [ActivitySubtypes.Biocontrol_Release]: ActivityType.Biocontrol
+};
 export const ReviewActionDescriptions: { [key: string]: string } = {
   [ReviewStatus.PREAPPROVED]:
     'Submit this for Review by InvasivesBC staff. Currently pre-approved and does not require further review.',

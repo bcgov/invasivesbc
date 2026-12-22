@@ -1,15 +1,17 @@
 import { FilterAlt, FilterAltOff } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
-import { EFilterType, IFilter } from 'state/actions/userSettings/RecordSet';
+import Filter from './Filter';
+import EFilterType from 'constants/EFilterType';
+import { IFilter } from 'state/actions/userSettings/RecordSet';
 import Accordion from 'UI/Reusable/Accordion/Accordion';
 import { RecordCacheServiceFactory } from 'utils/record-cache/context';
 import { useDispatch, useSelector } from 'utils/use_selector';
-import Filter from './Filter';
 import './filters.css';
 import UserSettings from 'state/actions/userSettings/UserSettings';
 import { RecordSetId, RecordSetType } from 'interfaces/UserRecordSet';
 import TooltipWithIcon from 'UI/Reusable/TooltipWithIcon/TooltipWithIcon';
+import { Debug } from 'UI/Reusable/Predicates/Debug';
 
 type PropTypes = {
   recordsetId: string;
@@ -126,18 +128,21 @@ const Filters = ({ recordsetId }: PropTypes) => {
         </div>
         <div className="filter-toggles">
           <ul>
-            {recordset.recordSetType === RecordSetType.Activity && (
-              <li className="row">
-                <input
-                  type="checkbox"
-                  id="most-recent-observations"
-                  checked={filters.some((f) => f.filterType === EFilterType.MostRecentObservation)}
-                  onChange={handleMostRecentFilter}
-                />
-                <label htmlFor="most-recent-observations">Most Recent Observations Only</label>
-                <TooltipWithIcon tooltipText={MOST_RECENT_TOOLTIP} />
-              </li>
-            )}
+            <Debug>
+              {/* TODO: Re-implement when decision made on Most Recent Observations */}
+              {recordset.recordSetType === RecordSetType.Activity && (
+                <li className="row">
+                  <input
+                    type="checkbox"
+                    id="most-recent-observations"
+                    checked={filters.some((f) => f.filterType === EFilterType.MostRecentObservation)}
+                    onChange={handleMostRecentFilter}
+                  />
+                  <label htmlFor="most-recent-observations">Most Recent Observations Only</label>
+                  <TooltipWithIcon tooltipText={MOST_RECENT_TOOLTIP} />
+                </li>
+              )}
+            </Debug>
           </ul>
         </div>
         {shouldRenderTable && (

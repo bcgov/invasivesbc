@@ -1,11 +1,12 @@
-import IappRecord from './IappRecord';
-import UserRecord from './UserRecord';
+import IIappTableRow from './TableRows/IIappTableRow';
+import { ActivityPlantRowOut } from 'api/api-schema';
 
 interface IRecordTable {
   limit: number;
   loading: boolean;
   page: number;
-  rows: Array<IappRecord | UserRecord>;
+  totalRecords: number;
+  rows: Array<IIappTableRow> | Array<ActivityPlantRowOut>;
   tableFiltersHash: string | null;
 }
 

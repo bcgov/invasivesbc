@@ -1,0 +1,363 @@
+[
+  {
+    "model": "api.Activity",
+    "pk": "6BBA2749-EE3D-41B6-A9F1-4A0CB37029F7",
+    "fields": {
+      "short_id": "25PAO6BBA2749",
+      "type": "ActivityType.Observation",
+      "date": "2025-09-29",
+      "created_by": "janedoe@identifier",
+      "form_status": "Submitted",
+      "access_description": "Fixture access description",
+      "location_description": "",
+      "latitude": 52.1525346,
+      "longitude": -122.1771416,
+      "area_m": 79901.8,
+      "utm_zone": 10,
+      "utm_northing": 5779069.3,
+      "utm_easting": 556272.2,
+      "comment": "Fixture for: Observation_Plant_Aquatic",
+      "created_timestamp": "2026-01-07T23:44:38.874Z",
+      "received_timestamp": "2026-01-07T23:44:38.874Z",
+      "subtype": "Observation_Plant_Aquatic",
+      "batch_id": 12,
+      "batch_row_id": 34,
+      "linked_activities": [
+        "CD542709-F767-402F-818E-117B3FBC797D"
+      ],
+      "shape": "SRID=4326;POLYGON ((-122.177141614583 52.1532521915262, -122.177829032404 52.1531151489405, -122.178253871019 52.1527563687912, -122.178253859939 52.1523128961334, -122.177829014477 52.1519541224493, -122.177141614583 52.1518170838594, -122.176454214689 52.1519541224493, -122.176029369227 52.1523128961334, -122.176029358147 52.1527563687912, -122.176454196762 52.1531151489405, -122.177141614583 52.1532521915262))",
+      "computed_tile_shape": "SRID=3857;POLYGON ((-13600697.19 6827882.99, -13600773.71 6827858.13, -13600821.01 6827793.03, -13600821.01 6827712.57, -13600773.71 6827647.48, -13600697.19 6827622.62, -13600620.67 6827647.48, -13600573.38 6827712.57, -13600573.38 6827793.03, -13600620.67 6827858.13, -13600697.19 6827882.99))",
+      "computed_map_symbol": ""
+    }
+  },
+  {
+    "model": "api.Activity",
+    "pk": "CD542709-F767-402F-818E-117B3FBC797D",
+    "fields": {
+      "short_id": "25PAOCD542709",
+      "type": "ActivityType.Observation",
+      "date": "2025-10-03",
+      "created_by": "johnsmith@identifier",
+      "access_description": "Fixture access description",
+      "location_description": "",
+      "latitude": 52.1525346,
+      "longitude": -122.1771416,
+      "area_m": 79901.8,
+      "utm_zone": 10,
+      "utm_northing": 5779069.3,
+      "utm_easting": 556272.2,
+      "comment": "Fixture for: Observation_Plant_Aquatic",
+      "created_timestamp": "2026-01-07T23:44:38.919Z",
+      "received_timestamp": "2026-01-07T23:44:38.919Z",
+      "subtype": "Observation_Plant_Aquatic",
+      "batch_id": 56,
+      "batch_row_id": 78,
+      "shape": "SRID=4326;POLYGON ((-122.177141614583 52.1532521915262, -122.177829032404 52.1531151489405, -122.178253871019 52.1527563687912, -122.178253859939 52.1523128961334, -122.177829014477 52.1519541224493, -122.177141614583 52.1518170838594, -122.176454214689 52.1519541224493, -122.176029369227 52.1523128961334, -122.176029358147 52.1527563687912, -122.176454196762 52.1531151489405, -122.177141614583 52.1532521915262))",
+      "computed_tile_shape": "SRID=3857;POLYGON ((-13600697.19 6827882.99, -13600773.71 6827858.13, -13600821.01 6827793.03, -13600821.01 6827712.57, -13600773.71 6827647.48, -13600697.19 6827622.62, -13600620.67 6827647.48, -13600573.38 6827712.57, -13600573.38 6827793.03, -13600620.67 6827858.13, -13600697.19 6827882.99))",
+      "computed_map_symbol": ""
+    }
+  },
+  {
+    "model": "api.ActivityDataRecord",
+    "pk": 1000,
+    "fields": {
+      "activity_id": "6BBA2749-EE3D-41B6-A9F1-4A0CB37029F7"
+    }
+  },
+  {
+    "model": "api.ActivityDataRecord",
+    "pk": 1001,
+    "fields": {
+      "activity_id": "CD542709-F767-402F-818E-117B3FBC797D"
+    }
+  },
+  {
+    "model": "api.AquaticPlantObservationContext",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "suitable_for_biocontrol": "No"
+    }
+  },
+  {
+    "model": "api.AquaticPlantObservationContext",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "suitable_for_biocontrol": "Yes"
+    }
+  },
+  {
+    "model": "api.PretreatmentObservation",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "pre_treatment_observation": "Yes"
+    }
+  },
+  {
+    "model": "api.PretreatmentObservation",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "pre_treatment_observation": "No"
+    }
+  },
+  {
+    "model": "api.AquaticPlantObservationEntry",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "observation_type": "Positive",
+      "density": "D",
+      "distribution": "WS",
+      "invasive_plant": "JK",
+      "life_stage": "U",
+      "sample_point_id": "123A"
+    }
+  },
+  {
+    "model": "api.AquaticPlantObservationEntry",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "observation_type": "Positive",
+      "density": "D",
+      "distribution": "WS",
+      "invasive_plant": "JK",
+      "life_stage": "U",
+      "sample_point_id": "456BD"
+    }
+  },
+  {
+    "model": "api.AquaticPlantObservationEntry",
+    "pk": 3,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "invasive_plant": "CT",
+      "observation_type": "Negative",
+      "sample_point_id": "567SP"
+    }
+  },
+  {
+    "model": "api.AquaticVoucherSpecimen",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "invasive_plant": "JK",
+      "voucher_sample_id": "123Vouch",
+      "date_collected": "2025-01-21",
+      "date_verified": "2025-01-22",
+      "herbarium": "Johns Herbarium",
+      "accession_number": "123Acc",
+      "completed_by_person": "Jane Doe",
+      "completed_by_org": "BC Gov",
+      "utm_zone": 10,
+      "utm_easting": 6543232,
+      "utm_northing": 123456
+    }
+  },
+  {
+    "model": "api.ShorelineTypes",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "shoreline_type": "LGA",
+      "percent_covered": 100
+    }
+  },
+  {
+    "model": "api.ShorelineTypes",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "shoreline_type": "RR",
+      "percent_covered": 67
+    }
+  },
+  {
+    "model": "api.ShorelineTypes",
+    "pk": 3,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "shoreline_type": "LGA",
+      "percent_covered": 33
+    }
+  },
+  {
+    "model": "api.WaterbodyOutflowSeasonal",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "flow_code": "WET"
+    }
+  },
+  {
+    "model": "api.WaterbodyOutflowSeasonal",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "flow_code": "WET"
+    }
+  },
+  {
+    "model": "api.WaterbodyOutflowPermanent",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "flow_code": "WET"
+    }
+  },
+  {
+    "model": "api.WaterbodyOutflowPermanent",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "flow_code": "WET"
+    }
+  },
+  {
+    "model": "api.WaterbodyInflowSeasonal",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "flow_code": "DISP"
+    }
+  },
+  {
+    "model": "api.WaterbodyInflowSeasonal",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "flow_code": "DISP"
+    }
+  },
+  {
+    "model": "api.WaterbodyInflowPermanent",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "flow_code": "WET"
+    }
+  },
+  {
+    "model": "api.WaterbodyInflowPermanent",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "flow_code": "WET"
+    }
+  },
+  {
+    "model": "api.WaterbodyLevelManagement",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "waterlevel_management": "Dam"
+    }
+  },
+  {
+    "model": "api.WaterbodyLevelManagement",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "waterlevel_management": "Weir"
+    }
+  },
+  {
+    "model": "api.WaterbodyUse",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "waterbody_use": "AI"
+    }
+  },
+  {
+    "model": "api.WaterbodyUse",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "waterbody_use": "S"
+    }
+  },
+  {
+    "model": "api.WaterbodySubstrateType",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "substrate_type": "Gravel"
+    }
+  },
+  {
+    "model": "api.WaterbodySubstrateType",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "substrate_type": "Sand"
+    }
+  },
+  {
+    "model": "api.WaterbodyAdjacentLandUse",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "waterbody_adjacent_land_use": "H"
+    }
+  },
+  {
+    "model": "api.WaterbodyAdjacentLandUse",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "waterbody_adjacent_land_use": "PL"
+    }
+  },
+  {
+    "model": "api.WaterbodyContext",
+    "pk": 1,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "type": "Discharging Pond",
+      "name_gazetted": "Big Lake",
+      "name_local": "Small Pond",
+      "access": "Drive up to loading ramp",
+      "max_depth_m": 22,
+      "secchi_depth": 9,
+      "colour": "Teal",
+      "tidal_influence": "Yes",
+      "comment": "Full of plants"
+    }
+  },
+  {
+    "model": "api.WaterbodyContext",
+    "pk": 2,
+    "fields": {
+      "activity_data_record_id": 1000,
+      "type": "Discharging Pond",
+      "name_gazetted": "Big Lake",
+      "name_local": "Small Pond",
+      "access": "Drive up to loading ramp",
+      "max_depth_m": 22,
+      "secchi_depth": 9,
+      "colour": "Teal",
+      "tidal_influence": "Yes",
+      "comment": "Full of plants"
+    }
+  },
+  {
+    "model": "api.WaterbodyContext",
+    "pk": 3,
+    "fields": {
+      "activity_data_record_id": 1001,
+      "type": "Confined Pond",
+      "name_gazetted": "Small Pond",
+      "name_local": "Big Lake",
+      "access": "Walk onto Dock",
+      "max_depth_m": 11,
+      "secchi_depth": 4,
+      "colour": "Turquoise",
+      "tidal_influence": "No",
+      "comment": "Full of plants"
+    }
+  }
+]

@@ -1,4 +1,3 @@
-import { useInvasivesApi } from 'hooks/useInvasivesApi';
 import { ChangeEvent, useEffect, useState } from 'react';
 import {
   Button,
@@ -14,6 +13,7 @@ import {
   SelectChangeEvent,
   TextField
 } from '@mui/material';
+import { useInvasivesApi } from 'hooks/useInvasivesApi';
 import { selectAuth } from 'state/reducers/auth';
 import { useSelector } from 'utils/use_selector';
 import TooltipWithIcon from 'UI/Reusable/TooltipWithIcon/TooltipWithIcon';
@@ -449,7 +449,7 @@ const AccessRequestPage = () => {
             value={pacNumber ?? ''}
             onChange={(e) => {
               const userInput = e.target.value;
-              if (RegExp(/^\d+$/).test(e.target.value)) {
+              if (new RegExp(/^\d+$/).test(e.target.value)) {
                 setPacNumber(Number.parseInt(e.target.value) ?? '');
               } else if (userInput === '') {
                 setPacNumber(undefined);

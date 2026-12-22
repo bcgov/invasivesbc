@@ -1,14 +1,13 @@
 import { useContext, useEffect, useRef } from 'react';
-import { refreshWhatsHereFeature } from 'UI/Features/LegacyMap/helpers/functional/whats-here';
+import pointOnFeature from '@turf/point-on-feature';
+import maplibregl, { LngLatLike } from 'maplibre-gl';
+import circle from '@turf/circle';
+import { refreshWhatsHereFeature } from '../functional/whats-here';
 import {
   refreshCurrentRecMakers,
   refreshHighlightedRecord
 } from 'UI/Features/LegacyMap/helpers/functional/current-record';
-import centroid from '@turf/centroid';
-import * as maplibregl from 'maplibre-gl/dist/maplibre-gl-dev';
-import { LngLatLike } from 'maplibre-gl/dist/maplibre-gl-dev';
 import { useSelector } from 'utils/use_selector';
-import circle from '@turf/circle';
 import { MapContext } from 'UI/Features/LegacyMap/helpers/components/MapContext';
 import { handlePositionTracking } from 'UI/Features/LegacyMap/helpers/functional/position-tracking';
 import { buildTimeConfig } from 'state/configuration/build-time-config';
@@ -16,7 +15,7 @@ import { RecordSetType } from 'interfaces/UserRecordSet';
 import { makeMapMarker, makeMarkerElement } from 'utils/makeMapMarker';
 
 const PositionMarkers = ({ mapReady }) => {
-  const map = useContext(MapContext);
+  const map = useContext(MapContext) as maplibregl.Map;
 
   // User tracking coords jump and markers/indicators
   const userCoords = useSelector((state) => state.Map.userCoords);
@@ -34,8 +33,7 @@ const PositionMarkers = ({ mapReady }) => {
   });
 
   // Draw tools - determine who needs edit and where the geos get dispatched, what tools to display etc
-  const hoveredFeature = useSelector((state) => state.Map.whatsHere?.feature);
-  const appModeUrl = useSelector((state) => state.AppMode.url);
+  const whatsHereBoundaryGeom = useSelector((state) => state.Map.whatsHere?.feature);
 
   const activityGeo = useSelector((state) => state.ActivityPage.activity?.geometry);
 
@@ -51,9 +49,9 @@ const PositionMarkers = ({ mapReady }) => {
   const readableIdentifier = useSelector((state) => state.Map?.readableIdentifier);
 
   // Map Marker Refs
-  const activityMarker = useRef<maplibregl.Marker>();
-  const IAPPMarker = useRef<maplibregl.Marker>();
-  const hoveredFeatureMarker = useRef<maplibregl.Marker>();
+  const activityMarker = useRef<maplibregl.Marker>(null);
+  const IAPPMarker = useRef<maplibregl.Marker>(null);
+  const hoveredFeatureMarker = useRef<maplibregl.Marker>(null);
   const positionMarker = useRef(
     new maplibregl.Marker({
       element: makeMarkerElement(
@@ -75,19 +73,25 @@ const PositionMarkers = ({ mapReady }) => {
       id: readableIdentifier,
       recordType: userRecordOnHoverRecordType
     });
+
     refreshCurrentRecMakers(map, {
       userRecordOnHoverRecordGeometry,
       whatsHereMarker: hoveredFeatureMarker.current,
-      whatsHereFeature: hoveredFeature
+      whatsHereFeature: hoveredFeatureMarker
     });
-  }, [hoveredFeature, userRecordOnHoverRecordID, readableIdentifier, mapReady, map]);
+  }, [userRecordOnHoverRecordID, userRecordOnHoverRecordGeometry, readableIdentifier, mapReady, map]);
 
+  useEffect(() => {
+    if (!mapReady) return;
+    if (map == null) return;
+    whatsHereBoundaryGeom?.current?.remove();
+    refreshWhatsHereFeature(map, { whatsHereFeature: whatsHereBoundaryGeom });
+  }, [whatsHereBoundaryGeom]);
   // Sets Map Marker for Active IAPP
   useEffect(() => {
     if (!mapReady) return;
     if (map == null) return;
 
-    hoveredFeature?.current?.remove();
     IAPPMarker?.current?.remove();
     IAPPMarker.current = makeMapMarker({
       ref: IAPPMarker,
@@ -107,7 +111,6 @@ const PositionMarkers = ({ mapReady }) => {
   useEffect(() => {
     if (!mapReady) return;
     if (map == null) return;
-    hoveredFeature?.current?.remove();
     activityMarker?.current?.remove();
     activityMarker.current = makeMapMarker({
       ref: activityMarker,
@@ -128,10 +131,9 @@ const PositionMarkers = ({ mapReady }) => {
   useEffect(() => {
     if (!mapReady) return;
     if (map == null) return;
-
     refreshHighlightedRecord(map, { userRecordOnHoverRecordGeometry, userRecordOnHoverRecordType });
     if (quickPanToRecord && userRecordOnHoverRecordGeometry) {
-      const c = centroid(userRecordOnHoverRecordGeometry).geometry.coordinates as LngLatLike;
+      const c = pointOnFeature(userRecordOnHoverRecordGeometry).geometry.coordinates as LngLatLike;
       if (c) {
         map.easeTo({
           center: c,
@@ -141,15 +143,6 @@ const PositionMarkers = ({ mapReady }) => {
       }
     }
   }, [userRecordOnHoverRecordGeometry, quickPanToRecord, map, mapReady]);
-
-  useEffect(() => {
-    if (!mapReady) return;
-    if (map == null) {
-      return;
-    }
-
-    refreshWhatsHereFeature(map, { whatsHereFeature: hoveredFeature });
-  }, [hoveredFeature, appModeUrl, map, mapReady]);
 
   useEffect(() => {
     try {
@@ -167,18 +160,16 @@ const PositionMarkers = ({ mapReady }) => {
   // User position tracking marker
   useEffect(() => {
     if (!mapReady) return;
-    if (map == null) return;
-    if (positionTracking) {
-      handlePositionTracking(
-        map,
-        positionMarker.current,
-        userCoords,
-        accuracyCircle,
-        accuracyToggle,
-        positionTracking,
-        panned
-      );
-    } else {
+    handlePositionTracking(
+      map,
+      positionMarker.current,
+      userCoords,
+      accuracyCircle,
+      accuracyToggle,
+      positionTracking,
+      panned
+    );
+    if (!positionTracking) {
       positionMarker?.current?.remove();
     }
   }, [userCoords, positionTracking, accuracyToggle, mapReady, map, panned]);

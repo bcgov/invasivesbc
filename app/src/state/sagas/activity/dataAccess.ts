@@ -1,17 +1,16 @@
-import { all, call, put, select, take } from 'redux-saga/effects';
-import center from '@turf/center';
-import centroid from '@turf/centroid';
+import { call, put, select, take } from 'redux-saga/effects';
+import pointOnFeature from '@turf/point-on-feature';
 import {
   activity_create_function,
   ActivityStatus,
   ActivitySubtype,
-  ActivitySubtypeShortLabels,
+  ActivitySubtypes,
   ActivityType,
   MAX_AREA,
   populateSpeciesArrays
 } from 'sharedAPI';
-import { kinks } from '@turf/turf';
-import { Feature, FeatureCollection } from 'geojson';
+import { circle, kinks } from '@turf/turf';
+import { Feature, GeoJSON } from 'geojson';
 
 import { PayloadAction } from '@reduxjs/toolkit';
 import cloneDeep from 'lodash.clonedeep';
@@ -21,15 +20,15 @@ import {
   autoFillTotalBioAgentQuantity,
   autoFillTotalReleaseQuantity
 } from 'rjsf/business-rules/populateCalculatedFields';
-import { selectActivity } from 'state/reducers/activity';
+import { ActivityState, isActivityObservation, selectActivity } from 'state/reducers/activity';
 import { selectAuth } from 'state/reducers/auth';
-import { isLinkedTreatmentSubtype, populateJurisdictionArray } from 'utils/addActivity';
+import { populateJurisdictionArray } from 'utils/addActivity';
 import { getFieldsToCopy } from 'rjsf/business-rules/formDataCopyFields';
 import { getClosestWells } from 'utils/closestWellsHelpers';
 import { calc_utm } from 'utils/utm';
 import { calculateGeometryArea, calculateLatLng } from 'utils/geometryHelpers';
 import { InvasivesAPI_Call } from 'hooks/useInvasivesApi';
-import { selectNetworkConnected, selectNetworkState } from 'state/reducers/network';
+import { selectNetworkState } from 'state/reducers/network';
 import GeoShapes from 'constants/geoShapes';
 import geomWithinBC from 'utils/geomWithinBC';
 import mappingAlertMessages from 'constants/alerts/mappingAlerts';
@@ -42,7 +41,6 @@ import UploadedPhoto from 'interfaces/UploadedPhoto';
 import { RecordCacheServiceFactory } from 'utils/record-cache/context';
 import UserRecord from 'interfaces/UserRecord';
 import MapActions from 'state/actions/map';
-import { TreatmentIdsRequestOnline } from 'state/actions/activity/Suggestions';
 import { selectUserSettings } from 'state/reducers/userSettings';
 import { buildTimeConfig } from 'state/configuration/build-time-config';
 import DrawToolActions, { IUpdateShapeSuccess } from 'state/actions/drawtool/drawToolActions';
@@ -121,8 +119,11 @@ export function* handle_ACTIVITY_UPDATE_GEO_REQUEST(action: PayloadAction<Featur
             min: 1,
             max: 10,
             callback: (userEnteredArea: number) => {
-              const radiusBasedOnArea = Math.sqrt(userEnteredArea / Math.PI);
-              modifiedPayload[0].properties.radius = radiusBasedOnArea;
+              // For a Hexagon (6 steps) to have exactly 'finalArea'
+              const STEPS = 6;
+              const adjustedRadius = Math.sqrt((2 * userEnteredArea) / (STEPS * Math.sin((2 * Math.PI) / STEPS)));
+              const buffered = circle(modifiedPayload[0], adjustedRadius, { units: 'meters', steps: STEPS }) as Feature;
+              modifiedPayload[0] = buffered;
               return [DrawToolActions.updateGeo(modifiedPayload)];
             }
           })
@@ -176,12 +177,7 @@ export function* handle_ACTIVITY_UPDATE_GEO_REQUEST(action: PayloadAction<Featur
     if (reported_area < MAX_AREA && !isWIPLinestring && latitude && longitude) {
       const nearestWells = yield getClosestWells(sanitizedGeo);
       wellsAreWithinRecordArea = nearestWells.areWellsInside;
-      if (nearestWells?.well_objects.length === 0) {
-        wellInformationArr.push({
-          well_id: 'No wells found',
-          well_proximity: 'No wells found'
-        });
-      } else {
+      if (nearestWells?.well_objects.length > 0) {
         nearestWells.well_objects.forEach((well) => {
           if (well.proximity || well.inside) {
             wellInformationArr.push({
@@ -207,7 +203,7 @@ export function* handle_ACTIVITY_UPDATE_GEO_REQUEST(action: PayloadAction<Featur
 
     if (
       wellsAreWithinRecordArea &&
-      activityState.activity.activity_subtype === ActivitySubtype.Treatment_ChemicalPlant
+      activityState.formState?.subtype === ActivitySubtypes.Treatment_Chemical_Plant_Terrestrial
     ) {
       yield put(Alerts.create(mappingAlertMessages.wellsInsideTreatmentArea));
     }
@@ -216,7 +212,7 @@ export function* handle_ACTIVITY_UPDATE_GEO_REQUEST(action: PayloadAction<Featur
       return;
     }
     const payload: IUpdateShapeSuccess = {
-      geometry: [JSON.parse(JSON.stringify(sanitizedGeo))] as Feature[],
+      geometry: [structuredClone(sanitizedGeo)],
       lat: latitude,
       long: longitude,
       reported_area,
@@ -305,7 +301,6 @@ export function* handle_ACTIVITY_CREATE_SUCCESS(action: PayloadAction<string>) {
   try {
     const userSettingsState = yield select(selectUserSettings);
 
-    yield put(UserSettings.Activity.setActiveActivityId(action.payload));
     yield put(UserSettings.closeNewRecordDialogue());
     yield put(Activity.get(action.payload));
 
@@ -454,140 +449,43 @@ export function* handle_ACTIVITY_DELETE_REQUEST() {
   }
 }
 
-export function* handle_ACTIVITY_UPDATE_GEO_SUCCESS() {
+export function* handle_ACTIVITY_UPDATE_GEO_SUCCESS(action: PayloadAction<IUpdateShapeSuccess>) {
   try {
-    const currentState = yield select(selectActivity);
-    const currentActivity = currentState.activity;
-    let hasSelfIntersections = false;
-    if (
-      currentActivity?.geometry?.[0]?.geometry &&
-      currentActivity?.geometry?.[0]?.geometry?.type !== GeoShapes.Point
-    ) {
-      hasSelfIntersections = kinks(currentActivity?.geometry?.[0]?.geometry).features.length > 0;
-    }
-    const wipLinestring = currentActivity?.geometry?.[0]?.geometry?.type === GeoShapes.LineString;
-    const reportedAreaLessThanMaxArea =
-      currentActivity?.geometry && currentActivity?.form_data?.activity_data?.reported_area < MAX_AREA;
-    if (reportedAreaLessThanMaxArea && !wipLinestring && !hasSelfIntersections) {
-      yield put(Activity.Suggestions.jurisdictions(currentActivity.geometry));
-      if (isLinkedTreatmentSubtype(currentActivity.activity_subtype)) {
-        yield put(Activity.Suggestions.treatmentIdsRequest(currentActivity));
+    const activityState: ActivityState = yield select(selectActivity);
+    const { geometry, reported_area } = action.payload;
+    const currentShape = geometry?.[0];
+
+    if (!currentShape || !reported_area) return;
+    const wipLinestring = currentShape.geometry.type === GeoShapes.LineString;
+    const reportedAreaLessThanMaxArea = reported_area < MAX_AREA;
+
+    if (reportedAreaLessThanMaxArea && !wipLinestring) {
+      yield put(Activity.Suggestions.getJurisdictions(currentShape));
+
+      const isLinkableRecord = !(yield select(isActivityObservation));
+      if (isLinkableRecord) {
+        yield put(
+          Activity.Suggestions.getLinkedRecordIDs({
+            subtype: activityState?.formType,
+            bounds: currentShape.geometry
+          })
+        );
       }
     }
   } catch (e) {
     console.error(e);
   }
-}
-
-export function* handle_GET_SUGGESTED_JURISDICTIONS_REQUEST(action) {
-  const connected = yield select(selectNetworkConnected);
-
-  try {
-    if (connected) {
-      yield put(Activity.Suggestions.jurisdictionsOnline(action.payload ?? null));
-    }
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-export function* handle_ACTIVITY_GET_SUGGESTED_PERSONS_REQUEST() {
-  const connected = yield select(selectNetworkConnected);
-
-  try {
-    if (connected) {
-      yield put(Activity.Suggestions.personsOnline());
-    }
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-export function* handle_ACTIVITY_GET_SUGGESTED_TREATMENT_IDS_REQUEST(action) {
-  const payloadActivity = action.payload;
-  const [AuthState, networkState] = yield all([select(selectAuth), select(selectNetworkState)]);
-
-  try {
-    // filter Treatments and/or Biocontrol
-    const linkedActivitySubtypes: ActivitySubtypeShortLabels[] = (() => {
-      switch (payloadActivity.activity_subtype) {
-        case 'Activity_Monitoring_MechanicalTerrestrialAquaticPlant':
-          return [
-            ActivitySubtypeShortLabels.Activity_Treatment_MechanicalPlantTerrestrial,
-            ActivitySubtypeShortLabels.Activity_Treatment_MechanicalPlantAquatic
-          ];
-        case 'Activity_Monitoring_ChemicalTerrestrialAquaticPlant':
-          return [
-            ActivitySubtypeShortLabels.Activity_Treatment_ChemicalPlantTerrestrial,
-            ActivitySubtypeShortLabels.Activity_Treatment_ChemicalPlantAquatic
-          ];
-        case 'Activity_Monitoring_BiocontrolRelease_TerrestrialPlant':
-          return [ActivitySubtypeShortLabels.Activity_Biocontrol_Release];
-        default:
-          return [];
-      }
-    })();
-    const search_feature = payloadActivity.geometry?.[0]
-      ? ({
-          type: 'FeatureCollection',
-          features: payloadActivity.geometry
-        } as FeatureCollection)
-      : false;
-
-    if (linkedActivitySubtypes.length > 0 && search_feature) {
-      const payload = {
-        activity_subtype: linkedActivitySubtypes,
-        user_roles: AuthState.accessRoles,
-        search_feature: search_feature
-      };
-      if (networkState.connected) {
-        yield put(Activity.Suggestions.treatmentIdsRequestOnline(payload));
-      } else {
-        yield getLinkedTreatmentsFromCachedRecords(payload);
-      }
-    }
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-export function* getLinkedTreatmentsFromCachedRecords(req: TreatmentIdsRequestOnline) {
-  const service = yield RecordCacheServiceFactory.getPlatformInstance();
-  const overlappingRecords = yield service.getRecordIdsOverlappingFeature(req.search_feature);
-  const treatmentRecords: UserRecord[] = (yield service.getPaginatedCachedActivityRecords(overlappingRecords)).filter(
-    (record: UserRecord) => req.activity_subtype.includes(record.activity_subtype_full)
-  );
-
-  yield put(
-    Activity.Suggestions.treatmentIdsSuccess(
-      treatmentRecords.map((record, i) => ({
-        label: record.short_id,
-        title: record.short_id,
-        value: record.activity_id,
-        'x-code_sort_order': i + 1
-      }))
-    )
-  );
 }
 
 export function* handle_PAN_AND_ZOOM_TO_ACTIVITY() {
-  const activityState = yield select(selectActivity);
-
-  const geometry = activityState?.activity?.geometry?.[0];
-  if (geometry) {
-    const isPoint = geometry.geometry?.type === GeoShapes.Point;
-    let target;
-    if (isPoint) {
-      target = geometry.geometry;
-    } else {
-      const acentroid = centroid(geometry);
-
-      target = acentroid.geometry;
-    }
+  const activityState: ActivityState = yield select(selectActivity);
+  const shape = activityState.formState?.shape as unknown as GeoJSON;
+  if (shape) {
+    const { coordinates } = pointOnFeature(shape).geometry;
     yield put(
       MapActions.centerMap({
-        lat: target.coordinates[1],
-        lng: target.coordinates[0],
+        lat: coordinates[1],
+        lng: coordinates[0],
         zoom: 16
       })
     );
@@ -595,37 +493,9 @@ export function* handle_PAN_AND_ZOOM_TO_ACTIVITY() {
 }
 
 // some form autofill on create stuff will likely need to go here
-export function* handle_ACTIVITY_GET_SUCCESS(action: PayloadAction<Record<string, any>>) {
+export function* handle_ACTIVITY_GET_SUCCESS(_: PayloadAction<Record<string, any>>) {
   try {
-    const activityState = yield select(selectActivity);
-    const type = activityState?.activity?.activity_subtype;
-
-    // needs to be latlng expression
-    const isGeo = !!action.payload?.geometry?.[0]?.geometry?.coordinates;
-
-    let centerPoint;
-    if (isGeo) {
-      centerPoint = center(action.payload?.geometry[0]?.geometry);
-    }
-    if (centerPoint && isGeo) {
-      yield put(UserSettings.Map.setCenter(centerPoint.geometry.coordinates));
-    }
-
-    const authState = yield select(selectAuth);
-    const userName = authState.username;
-    const created_by = action.payload.created_by;
-    const createdByUser = userName === created_by;
-
-    // Don't fetch suggestions if the record doesn't belong to the user
-    if (createdByUser) {
-      yield put(Activity.Suggestions.persons());
-      yield put(Activity.Suggestions.jurisdictions(activityState.activity.geometry));
-      if (isLinkedTreatmentSubtype(type)) {
-        yield put(Activity.Suggestions.treatmentIdsRequest(action.payload));
-      }
-    }
-
-    yield put(Activity.buildFormSchema(createdByUser));
+    yield put(Activity.buildFormSchema(false));
   } catch (e) {
     console.error(e);
   }

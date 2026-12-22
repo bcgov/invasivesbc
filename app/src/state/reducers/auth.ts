@@ -22,7 +22,7 @@ interface OfflineUserState {
   extendedInfo: IUserExtendedInfo;
 
   email: string | null;
-  displayName: string | null;
+  displayName: string | undefined;
   username: string | null;
 
   idir_userid: string | null;
@@ -42,7 +42,7 @@ interface AuthState {
   disrupted: boolean;
 
   email: string | null;
-  displayName: string | null;
+  displayName?: string;
   username: string | null;
 
   idir_userid: string | null;
@@ -59,11 +59,7 @@ interface AuthState {
   loggedInOrWorkingOffline: boolean;
   loginInProgress: boolean;
 
-  roles: {
-    role_description: string;
-    role_id: number;
-    role_name: string;
-  }[];
+  roles: Array<{ role_id: number; role_name: string; role_description: string }>;
   writePrivilege: Array<ActivitySubtype>;
   accessRoles: { role_id: number; role_name: string; role_description: string }[];
   rolesInitialized: boolean;

@@ -1,14 +1,14 @@
 import { createAction } from '@reduxjs/toolkit';
-import { Feature, Point, Polygon } from 'geojson';
+import { Feature, GeoJSON } from 'geojson';
 import RecordSet from './RecordSet';
 import Boundary from 'interfaces/Boundary';
 import { RecordSetType, UserRecordSet } from 'interfaces/UserRecordSet';
 import { MapRecordsetLayerFilterCategory } from 'state/reducers/map';
 
 interface IHoverRecordset {
-  recordType: RecordSetType;
+  recordType: RecordSetType | `${RecordSetType}`;
   id: string | number;
-  geom: Point | Polygon | undefined;
+  geom?: GeoJSON;
   quickPan?: boolean; // Map should pan to this site when update occurs
   readableIdentifier?: string; // Readable ID Format. e.g. Short ID or Site ID
 }
@@ -85,9 +85,7 @@ class IAPP {
 
 class Activity {
   private static readonly PREFIX = 'UserSettings/Activity';
-
-  static readonly setActiveActivityId = createAction<string>(`${this.PREFIX}/setActiveActivityId`);
-  static readonly setActiveActivityIdSuccess = createAction<string>(`${this.PREFIX}/setActiveActivityIdSuccess`);
+  static readonly updateActiveActivity = createAction<string>(`${this.PREFIX}/`);
 }
 
 class Map {
@@ -139,3 +137,4 @@ class UserSettings {
 }
 
 export default UserSettings;
+export type { IHoverRecordset };

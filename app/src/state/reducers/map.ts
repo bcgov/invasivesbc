@@ -1,17 +1,17 @@
 import { createNextState, createSelector, nanoid } from '@reduxjs/toolkit';
 import { Draft } from 'immer';
-import { Feature, GeoJSON, Point, Polygon } from 'geojson';
-import { FilterSpecification } from 'maplibre-gl/dist/maplibre-gl-dev';
+import { GeoJSON, Position } from 'geojson';
+import { FilterSpecification } from 'maplibre-gl';
+import { ActivitySubtypes } from 'sharedAPI';
 import { CURRENT_MIGRATION_VERSION, MIGRATION_VERSION_KEY } from 'constants/offline_state_version';
 import GeoShapes from 'constants/geoShapes';
 import UserSettings from 'state/actions/userSettings/UserSettings';
-import { RecordSetId, RecordSetType } from 'interfaces/UserRecordSet';
+import { RecordSetType } from 'interfaces/UserRecordSet';
 import WhatsHere from 'state/actions/whatsHere/WhatsHere';
 import { SortFilter } from 'interfaces/filterParams';
 import GeoTracking from 'state/actions/geotracking/GeoTracking';
 import IappActions from 'state/actions/activity/Iapp';
 import Activity from 'state/actions/activity/Activity';
-import RecordCache from 'state/actions/cache/RecordCache';
 import IRecordTable from 'interfaces/recordTable';
 import { GeoTrackingStatus } from 'constants/geoTrackingStatus';
 import MapActions from 'state/actions/map';
@@ -62,7 +62,6 @@ interface MapState {
   drawingCustomLayerName: string;
   error: boolean;
   initialized: boolean;
-  layers: any[];
   linkToCSV: string | null;
   map_center: [number, number];
   map_zoom: number;
@@ -79,12 +78,14 @@ interface MapState {
   recordTables: Record<PropertyKey, IRecordTable>;
   serverBoundaries: IServerLayer[];
 
+  readonlyActivityShape?: GeoJSON;
   userCoords: any;
   userRecordOnHoverRecordID?: string | number;
-  userRecordOnHoverRecordGeometry?: Feature | Polygon | Point;
-  userRecordOnHoverRecordType?: RecordSetType;
+  userRecordOnHoverRecordGeometry?: GeoJSON;
+  userRecordOnHoverRecordType?: `${RecordSetType}`;
   globalMapFilters: MapRecordsetLayerFilters;
   whatsHere: {
+    shapeCentre?: Position;
     toggle: boolean;
     feature: any | null;
     limit: number;
@@ -104,7 +105,7 @@ interface MapState {
     ActivitySortField: string;
     ActivitySortDirection: string;
 
-    IAPPIDs: string[];
+    IAPPIDs: Array<string> | Array<number>;
     iappRows: any[];
     IAPPPage: number;
     IAPPLimit: number;
@@ -147,7 +148,6 @@ const initialState: MapState = {
     [MapRecordsetLayerFilterCategory.Monitoring]: true,
     [MapRecordsetLayerFilterCategory.Biocontrol]: true
   },
-  layers: [],
   linkToCSV: '',
   panned: false,
   positionTracking: false,
@@ -169,8 +169,9 @@ const initialState: MapState = {
   userRecordOnHoverRecordGeometry: undefined,
   userRecordOnHoverRecordType: undefined,
   whatsHere: {
+    shapeCentre: [0, 0],
     toggle: false,
-    limit: 5,
+    limit: 20,
     page: 0,
     feature: null,
 
@@ -182,7 +183,7 @@ const initialState: MapState = {
     activityRows: [],
     ActivityIDs: [],
     ActivityPage: 0,
-    ActivityLimit: 5,
+    ActivityLimit: 20,
     ActivitySortField: 'created',
     ActivitySortDirection: SortFilter.Desc,
 
@@ -190,7 +191,7 @@ const initialState: MapState = {
     iappRows: [],
     IAPPIDs: [],
     IAPPPage: 0,
-    IAPPLimit: 5,
+    IAPPLimit: 20,
     IAPPSortField: 'earliest_survey',
     IAPPSortDirection: SortFilter.Desc
   },
@@ -212,19 +213,31 @@ function createMapReducer(): (MapState, AnyAction) => MapState {
        in) and builder.addCase instead of switches, although I assume you lose fallthrough cases then.
       */
     return createNextState(state, (draftState: Draft<MapState>) => {
-      if (UserSettings.RecordSet.requestRemoval.fulfilled.match(action)) {
-        const index = draftState.layers.findIndex((layer) => layer.recordSetID === action.meta.arg.setId);
-        if (index !== -1) {
-          draftState.layers.splice(index, 1);
-        }
-      } else if (UserSettings.RecordSet.set.match(action)) {
-        const layerIndex = draftState.layers.findIndex((layer) => layer.recordSetID === action.payload.setName);
-        if (layerIndex === -1) return;
-        Object.keys(action.payload.updatedSet).forEach((key) => {
-          if (['color', 'mapToggle', 'drawOrder', 'labelToggle'].includes(key)) {
-            draftState.layers[layerIndex].layerState[key] = action.payload.updatedSet[key];
-          }
-        });
+      if (WhatsHere.processWhatsHereIds.pending.match(action)) {
+        // Reset State
+        draftState.whatsHere.shapeCentre = [0, 0];
+        draftState.whatsHere.limit = 20;
+        draftState.whatsHere.page = 0;
+
+        draftState.whatsHere.loadingActivities = false;
+        draftState.whatsHere.activityRows = [];
+        draftState.whatsHere.ActivityIDs = [];
+        draftState.whatsHere.ActivityPage = 0;
+        draftState.whatsHere.ActivityLimit = 20;
+        draftState.whatsHere.ActivitySortDirection = SortFilter.Desc;
+
+        draftState.whatsHere.loadingIAPP = false;
+        draftState.whatsHere.iappRows = [];
+        draftState.whatsHere.IAPPIDs = [];
+        draftState.whatsHere.IAPPPage = 0;
+        draftState.whatsHere.IAPPLimit = 20;
+        draftState.whatsHere.IAPPSortDirection = SortFilter.Desc;
+
+        draftState.whatsHere.feature = action.meta.arg.shape;
+      } else if (WhatsHere.processWhatsHereIds.fulfilled.match(action)) {
+        draftState.whatsHere.shapeCentre = action.payload.shapeCentre;
+        draftState.whatsHere.ActivityIDs = action.payload.ibcIds;
+        draftState.whatsHere.IAPPIDs = action.payload.iapp;
       } else if (
         UserSettings.RecordSet.updateFilter.match(action) ||
         UserSettings.RecordSet.removeFilter.match(action)
@@ -283,11 +296,6 @@ function createMapReducer(): (MapState, AnyAction) => MapState {
       } else if (WhatsHere.server_filtered_ids_fetched.match(action)) {
         draftState.whatsHere.ActivityIDs = Array.from(new Set(action.payload.activities));
         draftState.whatsHere.IAPPIDs = Array.from(new Set(action.payload.iapp));
-      } else if (RecordCache.requestCaching.fulfilled.match(action)) {
-        const index = draftState.layers.findIndex((layer) => layer.recordSetID === action.meta.arg.setId);
-        if (index !== -1) {
-          draftState.layers[index].layerState.cacheMetadataStatus = action.payload.status;
-        }
       } else if (WhatsHere.sort_filter_update.match(action)) {
         const { field, direction } = action.payload;
         if (action.payload.type === RecordSetType.IAPP) {
@@ -396,7 +404,7 @@ function createMapReducer(): (MapState, AnyAction) => MapState {
         });
       } else if (IappActions.getRowsSuccess.match(action)) {
         // the hash, page, and limit all need to line up
-        const { recordSetID, tableFiltersHash, limit, page, rows } = action.payload;
+        const { recordSetID, tableFiltersHash, limit, page, rows, totalCount } = action.payload;
         const recordTable = draftState.recordTables?.[recordSetID];
         if (recordTable?.tableFiltersHash !== tableFiltersHash) {
           console.warn('hash mismatch', draftState.recordTables?.[recordSetID]?.tableFiltersHash, tableFiltersHash);
@@ -412,13 +420,21 @@ function createMapReducer(): (MapState, AnyAction) => MapState {
         }
         if (recordTable) {
           draftState.recordTables[recordSetID].rows = rows;
+          draftState.recordTables[recordSetID].totalRecords = totalCount;
         } else {
-          draftState.recordTables[recordSetID] = { loading: false, limit, page, rows, tableFiltersHash };
+          draftState.recordTables[recordSetID] = {
+            loading: false,
+            limit,
+            page,
+            rows,
+            totalRecords: totalCount,
+            tableFiltersHash
+          };
         } // set defaults
         draftState.recordTables[recordSetID].loading = false;
       } else if (Activity.getRowsSuccess.match(action)) {
         // the hash, page, and limit all need to line up
-        const { recordSetID, tableFiltersHash, limit, page, rows } = action.payload;
+        const { recordSetID, tableFiltersHash, limit, page, rows, totalRecords } = action.payload;
         const recordTable = draftState.recordTables?.[recordSetID];
         if (recordTable?.tableFiltersHash !== tableFiltersHash) {
           console.warn('hash mismatch', recordTable?.tableFiltersHash, tableFiltersHash);
@@ -434,42 +450,26 @@ function createMapReducer(): (MapState, AnyAction) => MapState {
         }
         if (draftState.recordTables?.[recordSetID]) {
           draftState.recordTables[recordSetID].rows = rows;
+          draftState.recordTables[recordSetID].totalRecords = totalRecords;
         } else {
           draftState.recordTables[recordSetID] = { loading: false, limit, page, rows, tableFiltersHash };
         } // set defaults
         draftState.recordTables[action.payload.recordSetID].loading = false;
-      } else if (AppActions.prepOfflineActivityLayer.match(action)) {
-        let index = draftState.layers.findIndex((layer) => layer.recordSetID === RecordSetId.OfflineActivities);
-        if (index === -1) {
-          draftState.layers.push({
-            recordSetID: RecordSetId.OfflineActivities,
-            type: RecordSetType.Activity,
-            layerState: { mapToggle: action.payload.mapToggle, labelToggle: action.payload.labelToggle }
-          });
-          index = draftState.layers.findIndex((layer) => layer.recordSetID === RecordSetId.OfflineActivities);
-        }
-        draftState.layers[index].loading = false;
-      } else if (WhatsHere.getIdsForRecordsetSuccess.match(action)) {
-        let index = draftState.layers.findIndex((layer) => layer.recordSetID === action.payload.recordSetID);
-        if (index === -1) {
-          draftState.layers.push({ recordSetID: action.payload.recordSetID, type: RecordSetType.Activity });
-          index = draftState.layers.findIndex((layer) => layer.recordSetID === action.payload.recordSetID);
-        }
-        if (action.payload.tableFiltersHash !== draftState.layers[index]?.tableFiltersHash) return;
-
-        draftState.layers[index].loading = false;
       } else if (UserSettings.Map.setHoveredRecordset.match(action)) {
-        draftState.userRecordOnHoverRecordType = action.payload.recordType;
-        draftState.userRecordOnHoverRecordID = action.payload.id;
-        draftState.userRecordOnHoverRecordGeometry = action.payload.geom;
-        draftState.quickPanToRecord = !!action.payload?.quickPan;
-        draftState.readableIdentifier = action.payload?.readableIdentifier;
+        const { recordType, id, geom, quickPan = false, readableIdentifier } = action.payload;
+        draftState.userRecordOnHoverRecordType = recordType;
+        draftState.userRecordOnHoverRecordID = id;
+        draftState.userRecordOnHoverRecordGeometry = geom;
+        draftState.quickPanToRecord = !!quickPan;
+        draftState.readableIdentifier = readableIdentifier;
       } else if (UserSettings.Map.markCoordinate.match(action)) {
         draftState.userRecordOnHoverRecordType = undefined;
         draftState.userRecordOnHoverRecordID = undefined;
         draftState.userRecordOnHoverRecordGeometry = action.payload.feature;
         draftState.quickPanToRecord = true;
         draftState.readableIdentifier = action.payload?.readableIdentifier;
+      } else if (MapActions.setCurrentReadonlyActivityShape.match(action)) {
+        draftState.readonlyActivityShape = action.payload;
       } else if (UserSettings.Boundaries.drawCustomLayerRequest.match(action)) {
         draftState.drawingCustomLayer = true;
         draftState.drawingCustomLayerName = action.payload;
@@ -543,24 +543,6 @@ function createMapReducer(): (MapState, AnyAction) => MapState {
         draftState.map_zoom = zoom;
         draftState.map_center = [lng, lat];
         draftState.panned = false;
-      } else if (AppActions.vectorFiltersPrepped.match(action)) {
-        const ap = action.payload;
-        let index = draftState.layers.findIndex((layer) => layer.recordSetID === action.payload.recordSetID);
-        if (!draftState.layers[index]) {
-          draftState.layers.push({
-            recordSetID: ap.recordSetID,
-            type: ap.recordSetType,
-            layerState: {
-              color: ap.color,
-              mapToggle: ap.mapToggle,
-              labelToggle: ap.labelToggle,
-              cacheMetadataStatus: ap.cacheMetadataStatus
-            }
-          });
-          index = draftState.layers.findIndex((layer) => layer.recordSetID === ap.recordSetID);
-        }
-        draftState.layers[index].filterObject = ap.filterObject;
-        draftState.layers[index].tableFiltersHash = ap.tableFiltersHash;
       } else if (ExportActions.requestExcel.pending.match(action)) {
         draftState.CanTriggerCSV = false;
       } else if (ExportActions.requestExcel.fulfilled.match(action)) {
@@ -595,27 +577,27 @@ const selectMap: (state) => MapState = (state) => state.Map;
 const selectGlobalRecordsetFilters = createSelector(selectMap, (mapState): FilterSpecification | undefined => {
   const MAP_RECORDSET_BUCKETS = {
     [MapRecordsetLayerFilterCategory.Observations]: [
-      'Activity_Observation_PlantAquatic',
-      'Activity_Observation_PlantTerrestrial'
+      ActivitySubtypes.Observation_Plant_Aquatic,
+      ActivitySubtypes.Observation_Plant_Terrestrial
     ],
 
     [MapRecordsetLayerFilterCategory.Treatments]: [
-      'Activity_Treatment_ChemicalPlantAquatic',
-      'Activity_Treatment_ChemicalPlantTerrestrial',
-      'Activity_Treatment_MechanicalPlantAquatic',
-      'Activity_Treatment_MechanicalPlantTerrestrial'
+      ActivitySubtypes.Treatment_Chemical_Plant_Aquatic,
+      ActivitySubtypes.Treatment_Chemical_Plant_Terrestrial,
+      ActivitySubtypes.Treatment_Mechanical_Plant_Aquatic,
+      ActivitySubtypes.Treatment_Mechanical_Plant_Terrestrial
     ],
 
     [MapRecordsetLayerFilterCategory.Monitoring]: [
-      'Activity_Monitoring_ChemicalTerrestrialAquaticPlant',
-      'Activity_Monitoring_MechanicalTerrestrialAquaticPlant'
+      ActivitySubtypes.Monitoring_Chemical_Plant_Terrestrial_Aquatic,
+      ActivitySubtypes.Monitoring_Mechanical_Plant_Terrestrial_Aquatic
     ],
 
     [MapRecordsetLayerFilterCategory.Biocontrol]: [
-      'Activity_Biocontrol_Collection',
-      'Activity_Biocontrol_Release',
-      'Activity_Monitoring_BiocontrolDispersal_TerrestrialPlant',
-      'Activity_Monitoring_BiocontrolRelease_TerrestrialPlant'
+      ActivitySubtypes.Biocontrol_Collection,
+      ActivitySubtypes.Biocontrol_Release,
+      ActivitySubtypes.Monitoring_Biocontrol_Dispersal_Plant_Terrestrial,
+      ActivitySubtypes.Monitoring_Biocontrol_Release_Plant_Terrestrial
     ]
   };
   const keys = Object.entries(mapState.globalMapFilters)
@@ -630,7 +612,7 @@ const selectGlobalRecordsetFilters = createSelector(selectMap, (mapState): Filte
     return undefined; // no filter applied
   }
 
-  return ['!in', 'activity_subtype', ...filteredOutSubtypes];
+  return ['!in', 'subtype', ...filteredOutSubtypes];
 });
 
 export { createMapReducer, selectMap, selectGlobalRecordsetFilters, MapRecordsetLayerFilterCategory };

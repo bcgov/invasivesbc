@@ -9,6 +9,7 @@ import { Photos } from 'UI/Features/IAPP/Photos';
 import IappActions from 'state/actions/activity/Iapp';
 import { useSelector } from 'utils/use_selector';
 import MapActions from 'state/actions/map';
+import BackButton from 'UI/Reusable/BackButton/BackButton';
 
 const RenderIAPPPhotos = () => {
   const IAPPState = useSelector((state) => state.IAPPSitePage);
@@ -79,9 +80,7 @@ export const IAPPRecord = () => {
         </div>
       </div>
       <div className="control">
-        <Button variant="contained" color="primary" onClick={() => navigate(-1)}>
-          {'< Back'}
-        </Button>
+        <BackButton />
       </div>
 
       {mode === 'photos' && <RenderIAPPPhotos />}

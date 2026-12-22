@@ -1,4 +1,4 @@
-import centroid from '@turf/centroid';
+import pointOnFeature from '@turf/point-on-feature';
 import { RecordSetType } from 'interfaces/UserRecordSet';
 import { LAYER_Z_FOREGROUND } from 'UI/Features/LegacyMap/helpers/functional/layer-definitions/types';
 
@@ -8,19 +8,18 @@ export const refreshCurrentRecMakers = (map, options: any) => {
     options.IAPPMarker.addTo(map);
   }
   if (options.activityMarker && options.activityGeo?.[0]?.geometry && options.currentActivityShortID) {
-    options.activityMarker.setLngLat(centroid(options.activityGeo[0]).geometry.coordinates);
+    options.activityMarker.setLngLat(pointOnFeature(options.activityGeo[0]).geometry.coordinates);
     options.activityMarker.addTo(map);
   }
 
-  if (
-    options.whatsHereMarker &&
-    (options.userRecordOnHoverRecordGeometry?.geometry?.[0] || options.userRecordOnHoverRecordGeometry?.geometry)
-  ) {
-    options.whatsHereMarker.setLngLat(
-      centroid(
-        options.userRecordOnHoverRecordGeometry?.geometry?.[0] || options.userRecordOnHoverRecordGeometry?.geometry
-      ).geometry?.coordinates
-    );
+  if (options.userRecordOnHoverRecordGeometry) {
+    if (options.userRecordOnHoverRecordGeometry.type === 'Point') {
+      options.whatsHereMarker.setLngLat(options.userRecordOnHoverRecordGeometry.coordinates);
+    } else {
+      options.whatsHereMarker.setLngLat(
+        pointOnFeature(options.userRecordOnHoverRecordGeometry?.geometry).geometry.coordinates
+      );
+    }
     options.whatsHereMarker.addTo(map);
   }
 };

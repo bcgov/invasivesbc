@@ -1,0 +1,47 @@
+name: eslint+stylelint
+
+on:
+  push:
+    branches:
+      - "normalized-database"
+  pull_request:
+    branches:
+      - "normalized-database"
+
+permissions:
+  contents: read
+  # Lock down everything else explicitly
+  checks: none
+  actions: none
+  deployments: none
+  discussions: none
+  id-token: none
+  issues: none
+  packages: none
+  pages: none
+  pull-requests: none
+  repository-projects: none
+  security-events: none
+  statuses: none
+
+jobs:
+  linters:
+    name: "ESLint and Stylelint"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: install deps
+        working-directory: ./api-rework/client
+        run: npm ci
+      - name: eslint
+        working-directory: ./api-rework/client
+        run: npx eslint src
+      - name: install app deps
+        working-directory: ./app
+        run: npm ci
+      - name: eslint app
+        working-directory: ./app
+        run: npx eslint src --quiet
+      - name: stylelint
+        working-directory: ./api-rework/client
+        run: npx stylelint "src/**/*.css" "src/**/*.scss" --mw 0

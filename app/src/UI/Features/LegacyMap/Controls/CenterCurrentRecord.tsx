@@ -1,51 +1,73 @@
-import { IconButton, Tooltip } from '@mui/material';
-import React, { useRef } from 'react';
-import { useDispatch } from 'react-redux';
-import AssignmentIcon from '@mui/icons-material/Assignment';
-import 'UI/Global.css';
+import { IconButton } from '@mui/material';
 import MapActions from 'state/actions/map';
-import { RecordSetType } from 'interfaces/UserRecordSet';
+import { useDispatch, useSelector } from 'utils/use_selector';
+import HoverTooltip from 'UI/Reusable/HoverTooltip/HoverTooltip';
+import InvBcLogo from 'UI/Reusable/InvBcLogo/InvBcLogo';
+import IappLogo from 'UI/Reusable/IappLogo';
+import { EditDocument } from '@mui/icons-material';
+import { ReactNode } from 'react';
+import pointOnFeature from '@turf/point-on-feature';
 
-export const CenterCurrentRecord = (props) => {
+type PropTypes = {
+  type: 'readonly-activity' | 'iapp' | 'submission';
+};
+type Config = {
+  icon: ReactNode;
+  tooltip: string;
+};
+
+export const CenterCurrentRecord = ({ type }: PropTypes) => {
+  const shape = useSelector((state) => {
+    if (type === 'submission') {
+      return state.ActivityPage?.formState?.shape;
+    } else if (type === 'iapp') {
+      return state.IAPPSitePage?.site?.geom;
+    } else if (type === 'readonly-activity') {
+      return state.Map?.readonlyActivityShape;
+    }
+  });
+
+  const CONFIG: Record<PropTypes['type'], Config> = {
+    ['readonly-activity']: {
+      icon: <InvBcLogo />,
+      tooltip: 'Move to Current Activity'
+    },
+    ['iapp']: {
+      icon: <IappLogo />,
+      tooltip: 'Move to Current IAPP Record'
+    },
+    ['submission']: {
+      icon: <EditDocument />,
+      tooltip: 'Move to Submission'
+    }
+  };
+  const { icon, tooltip } = CONFIG[type];
   const dispatch = useDispatch();
-  /**
-   * TrackMeButton
-   * @description Component to handle the functionality of the find me button
-   * @returns {void}
-   */
-  // const toolClass = toolStyles();
-  const [show, setShow] = React.useState(false);
-  const divRef = useRef<HTMLDivElement | null>(null);
 
-  // this is to stop user from clicking it again while things are happening
+  const handleCentreClick = () => {
+    if (!shape) return;
+    try {
+      const coordinates = pointOnFeature(shape)?.geometry?.coordinates;
+      if (coordinates) {
+        dispatch(
+          MapActions.centerMap({
+            lat: coordinates[1],
+            lng: coordinates[0],
+            zoom: 16
+          })
+        );
+      }
+    } catch (e) {
+      console.error('Failed to get center coordinates', e);
+    }
+  };
   return (
-    <div ref={divRef} className="map-btn">
-      <Tooltip
-        open={show}
-        classes={{ tooltip: 'toolTip' }}
-        onMouseEnter={() => setShow(true)}
-        onMouseLeave={() => setShow(false)}
-        title={props.type === 'Activity' ? 'Center Current Activity' : 'Center Current IAPP'}
-        placement="top-end"
-      >
-        <span>
-          <IconButton
-            className={'button'}
-            onClick={() => {
-              setShow(false);
-              const panAction =
-                props.type === RecordSetType.Activity ? MapActions.panToActivity() : MapActions.panToIAPP();
-              dispatch(panAction);
-            }}
-          >
-            {props.type === 'Activity' ? (
-              <AssignmentIcon />
-            ) : (
-              <img alt="iapp logo" src={'/assets/iapp_logo.gif'} style={{ maxWidth: '1rem', marginBottom: '0px' }} />
-            )}
-          </IconButton>
-        </span>
-      </Tooltip>
+    <div className={'map-btn'}>
+      <HoverTooltip tooltipText={tooltip}>
+        <IconButton className={'button'} disabled={!shape} onClick={handleCentreClick}>
+          {icon}
+        </IconButton>
+      </HoverTooltip>
     </div>
   );
 };

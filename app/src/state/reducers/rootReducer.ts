@@ -119,7 +119,7 @@ function createRootReducer(config: UnifiedConfig) {
         storage: platformStorage,
         stateReconciler: autoMergeLevel1,
         migrate: purgeOldStateOnVersionUpgrade,
-        whitelist: [MIGRATION_VERSION_KEY, 'biocontrol']
+        whitelist: [MIGRATION_VERSION_KEY, 'biocontrol', 'formCodes']
       },
       createActivityReducer()
     ),
@@ -133,7 +133,6 @@ function createRootReducer(config: UnifiedConfig) {
         whitelist: [
           MIGRATION_VERSION_KEY,
           'activeActivity',
-          'activeActivityDescription',
           'activeIAPP',
           'recordSets',
           'recordsExpanded',
