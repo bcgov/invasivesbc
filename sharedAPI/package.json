@@ -31,6 +31,6 @@
     "eslint-plugin-prettier": "^5.5.5",
     "lint-staged": "^16.4.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.59.0"
+    "typescript-eslint": "^8.77.0"
   }
 }
