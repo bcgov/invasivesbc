@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("api", "0059_etlrecord_host_runtime_default"),
+        ("api", "0061_alter_activity_computed_biogeoclimatic_zone_and_more"),
     ]
 
     operations = [
