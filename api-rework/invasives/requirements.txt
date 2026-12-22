@@ -67,7 +67,7 @@ s3transfer==0.19.3
 setuptools==84.2.1
 shapely==2.2.0
 six==1.17.0
-sqlparse==0.6.0
+sqlparse==0.6.1
 types-awscrt==0.37.0
 types-PyYAML==6.0.12.20260906
 types-requests==2.33.0.20261006
