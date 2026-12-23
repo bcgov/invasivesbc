@@ -35,6 +35,15 @@ class Migration(migrations.Migration):
                         to=settings.AUTH_USER_MODEL,
                     ),
                 ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("Quarantined", "Quarantined"),
+                            ("Valid", "Valid"),
+                        ]
+                    ),
+                ),
             ],
             options={
                 "db_table": '"app_report"."files"',
@@ -46,5 +55,10 @@ class Migration(migrations.Migration):
             field=models.ManyToManyField(
                 db_table='"app_report"."bug_report_to_file"', to="api.file"
             ),
+        ),
+        migrations.AddField(
+            model_name="bugreport",
+            name="additional_notes",
+            field=models.CharField(blank=True, max_length=8192, null=True),
         ),
     ]
