@@ -52,15 +52,13 @@ const useReportBugPage = () => {
 
   const handleTakePhotoFromCamera = async () => {
     const result = await takeMediaFromCamera();
-    if (result) {
-      const file = await convertMediaResultToFile(result);
-      const renderPath = result.webPath ?? result.uri;
+    if (!result) return;
 
-      if (file && renderPath) {
-        setFiles((prev) => [...prev, { src: renderPath, fileObj: file }]);
-      } else {
-        dispatch(Alerts.create(alertMessages.choose_image_fail));
-      }
+    const file = await convertMediaResultToFile(result);
+    const renderPath = result.webPath ?? result.uri;
+
+    if (file && renderPath) {
+      setFiles((prev) => [...prev, { src: renderPath, fileObj: file }]);
     } else {
       dispatch(Alerts.create(alertMessages.choose_image_fail));
     }
@@ -68,25 +66,23 @@ const useReportBugPage = () => {
 
   const handleChooseMediaFromLibrary = async () => {
     const results = await chooseMediaFromLibrary();
-    if (!!results?.length) {
-      const filesToSave = (
-        await Promise.all(
-          results.map(async (result) => {
-            try {
-              const file = await convertMediaResultToFile(result);
-              const renderPath = result.webPath ?? result.uri;
-              return file && renderPath ? { src: renderPath, fileObj: file } : null;
-            } catch (err) {
-              dispatch(Alerts.create(alertMessages.choose_image_fail));
-              return null;
-            }
-          })
-        )
-      ).filter((r): r is { src: string; fileObj: File } => r !== null);
-      setFiles((prev) => [...prev, ...filesToSave]);
-    } else {
-      dispatch(Alerts.create(alertMessages.choose_image_fail));
-    }
+    if (!results?.length) return;
+
+    const filesToSave = (
+      await Promise.all(
+        results.map(async (result) => {
+          try {
+            const file = await convertMediaResultToFile(result);
+            const renderPath = result.webPath ?? result.uri;
+            return file && renderPath ? { src: renderPath, fileObj: file } : null;
+          } catch {
+            dispatch(Alerts.create(alertMessages.choose_image_fail));
+            return null;
+          }
+        })
+      )
+    ).filter((r): r is { src: string; fileObj: File } => r !== null);
+    setFiles((prev) => [...prev, ...filesToSave]);
   };
 
   // keep track of files that were successfully uploaded to S3
@@ -99,11 +95,13 @@ const useReportBugPage = () => {
     const uploadFileOnly = async (file: UploadedFile) => {
       const cached = uploadCache.current.get(file.fileObj);
       if (cached) return cached;
+
       const presigned: GetPresignedUrlOut = await getPresignedUrl({
         directory: 'bug_report',
         name: file.fileObj.name,
         mime_type: file.fileObj.type || ''
       });
+
       await uploadFile({
         file: file.fileObj,
         presignedUrl: presigned.presigned_url || ''
