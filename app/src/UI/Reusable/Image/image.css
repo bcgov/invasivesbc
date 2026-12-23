@@ -1,22 +1,26 @@
 .photo-card {
-  display: flex;
-  flex-direction: column;
+  border: 1pt solid #888;
   box-sizing: border-box;
   box-shadow: #ccc 2px 2px 1px 1px;
-  border: 1pt solid #888;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
   padding: 5px;
   position: relative;
-  max-width: 100%;
 }
 
 .missing-image {
-  display: flex;
-  color: gray;
   align-items: center;
+  color: gray;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
 }
 
 img {
   object-fit: fill;
+  position: relative;
 
   &:hover {
     cursor: zoom-in;
@@ -26,6 +30,15 @@ img {
 .delete-button {
     color: black;
     position: absolute;
-    top: -15px;
-    right: -15px;
+    top: 0;
+    right: 0;
+}
+
+.image-overlay {
+  align-items: center;
+  background-color: white;
+  display: flex;
+  justify-content: center;
+  opacity: 0.8;
+  position: absolute;
 }
