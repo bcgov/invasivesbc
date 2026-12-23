@@ -12,7 +12,7 @@ type MediaDescriptor = {
   reference_no: string;
   perspective_code?: string;
 };
-
+console.log('test');
 export const Photos: React.FC<{ media: MediaDescriptor[] }> = ({ media }) => {
   const [mediaURLs, setMediaURLs] = useState<MediaDescriptor[]>([]);
   const [error, setError] = useState(false);
