@@ -6,13 +6,14 @@ from ninja import Router, Schema
 from django.db import transaction
 from django.http import JsonResponse
 from api.ninja_authentication import NinjaAnyRoleRequired, NinjaRoleRequired
-from api.models.app_report import BugReport, File
+from api.models.app_report import BugReport
 from . import CreateBugReportInSchema
 from api.schemas.app_report import SingleBugReportOut
 from api.schemas.app_report.bug_report_out import BugReportResponseOut
 from api.constants import WellKnownRoles
 from django.shortcuts import get_object_or_404
-from api.utils.s3_media_files import S3MediaFiles
+from api.services.file import create_files
+from api.models.app_report import File
 
 ROOT_PATH = "/app_report"
 router = Router(auth=NinjaAnyRoleRequired())
@@ -33,23 +34,6 @@ ERROR_RESPONSES = {
 
 @router.post("/bug_report", response={201: SingleBugReportOut, **ERROR_RESPONSES})
 def create_bug_report(request, data: CreateBugReportInSchema):
-    valid_files = []
-    # Check if files are in S3
-    for f in data.files:
-        try:
-            exists = S3MediaFiles().check_file_in_s3(f.relative_path)
-        except Exception as e:
-            log.error(f"Something went wrong when finding file in storage: {e}")
-            return JsonResponse(
-                {"error": "storage_failed"}, status=status.HTTP_503_SERVICE_UNAVAILABLE
-            )
-        if exists:
-            valid_files.append(f)
-        else:
-            return JsonResponse(
-                {"error": "file_not_found"}, status=status.HTTP_400_BAD_REQUEST
-            )
-
     payload = data.model_dump(mode="python", exclude_unset=True, exclude={"files"})
     try:
         with transaction.atomic():
@@ -57,18 +41,16 @@ def create_bug_report(request, data: CreateBugReportInSchema):
                 **payload,
                 created_by=request.auth,
             )
-
-            created_files = [
-                File.objects.create(uploaded_by=request.auth, **f.model_dump())
-                for f in valid_files
-            ]
-            bug_report.linked_files.add(*created_files)
-
+            create_files_result = create_files(request.auth, data.files, File)
+            if create_files_result.status_code is not 201:
+                return create_files_result
     except Exception as e:
         log.error(f"Failed to create bug report with files: {e}")
         return JsonResponse(
             {"error": "save_failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+    # TODO - call celery task to verify files before linking them to the bug report
 
     return JsonResponse(data={"id": bug_report.id}, status=status.HTTP_201_CREATED)
 
