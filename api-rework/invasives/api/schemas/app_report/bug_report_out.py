@@ -83,7 +83,9 @@ class SingleBugReportOut(ModelSchema):
     @staticmethod
     def resolve_files(obj):
         s3 = S3MediaFiles()
+
+        # only return files that are no longer Quarantined status
         return [
             s3.generate_presigned_url_with_key(file.relative_path)
-            for file in obj.linked_files.all()
+            for file in obj.linked_files.filter(status="Valid")
         ]
