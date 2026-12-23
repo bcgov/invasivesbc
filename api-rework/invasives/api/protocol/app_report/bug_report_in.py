@@ -5,6 +5,12 @@ from api.models.enums import PlatformSource
 from api.protocol.activity.validators.code_validation import BugReportTypeCodeType
 
 
+class BugReportFileInSchema(Schema):
+    name: str
+    relative_path: str
+    mime_type: str
+
+
 class CreateBugReportInSchema(Schema):
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
@@ -17,9 +23,3 @@ class CreateBugReportInSchema(Schema):
     online: bool
     issue_type: BugReportTypeCodeType
     files: List[BugReportFileInSchema] = []
-
-
-class BugReportFileInSchema(Schema):
-    name: str
-    relative_path: str
-    mime_type: str

@@ -1,6 +1,5 @@
 import logging
 from ninja import Router
-from django.db import transaction
 from django.http import JsonResponse
 from api.ninja_authentication import NinjaKeycloakAuthentication
 from api.protocol.files import GetPresignedUrlSchema
@@ -17,7 +16,6 @@ log = logging.getLogger(__name__)
     response={200: GetPresignedUrlOut},
 )
 def get_presigned_url(request, data: GetPresignedUrlSchema):
-    with transaction.atomic():
         try:
             directory = data.directory
             relative_file_path = f"{directory}/{data.name}" if directory else data.name
