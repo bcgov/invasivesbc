@@ -1,25 +1,27 @@
-import { DataGrid, GridColDef } from '@mui/x-data-grid';
-import React, { useState } from 'react';
+import { DataGrid, GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { BugReportRowOut } from 'api/api-schema';
+
+import Alerts from 'state/actions/alerts/Alerts';
+import { useDispatch } from 'utils/use_selector';
 import { CustomNoRowsOverlay } from 'UI/Features/Admin/components/CustomNoRowsOverlay';
 import Button from 'UI/Reusable/Button/Button';
 import useBugReportPage from 'UI/Features/BugReportPage/bugReportPage.hooks';
 import LoadingPage from 'UI/Features/SystemStatusPages/LoadingPage/LoadingPage';
-import './bugReports.css';
+import { alertMessages } from 'UI/Features/BugReportPage/bugReportPage.consts';
+import 'UI/Features/BugReportPage/BugReports/bugReports.css';
 
-// TODO - Add actions for changing status of report (Closed, Resolved)
 const BugReports = () => {
   const { fetchBugReports } = useBugReportPage();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   const [rows, setRows] = useState<BugReportRowOut[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
 
   const load = async () => {
-    setLoading(true);
-
     try {
       const res = await fetchBugReports();
       if (res?.ok) {
@@ -27,19 +29,18 @@ const BugReports = () => {
         setRows(reports.entries);
       }
     } catch (e) {
-      console.error('[onSubmit]', e);
+      dispatch(Alerts.create(alertMessages.fetch_all_fail));
     } finally {
       setLoading(false);
     }
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     load();
   }, []);
 
   const requestColumns: GridColDef[] = [
-    //1185 max width
-    { field: 'id', headerName: 'ID', width: 50 },
+    { field: 'id', headerName: 'ID', width: 80 },
     {
       field: 'date',
       headerName: 'Date',
@@ -53,12 +54,13 @@ const BugReports = () => {
     { field: 'title', headerName: 'Title', width: 200 },
     { field: 'reproducible', headerName: 'Reproducible', width: 120 },
     { field: 'issue_type', headerName: 'Issue Type', width: 200 },
-    { field: 'device', headerName: 'Device', width: 120 },
+    { field: 'device', headerName: 'Device', width: 100 },
     { field: 'offline_online', headerName: 'Offline or Online', width: 120 },
+    { field: 'has_attachments', headerName: 'Attachments', width: 100 },
     {
       field: 'status',
       headerName: 'Status',
-      width: 159
+      width: 100
     },
     {
       cellClassName: 'grid-action-cell',
@@ -67,9 +69,10 @@ const BugReports = () => {
       width: 100,
       renderCell: (row) => renderViewReportButton(row)
     }
+    // TODO: Add action to update status of report (closed, resolved)
   ];
 
-  const renderViewReportButton = (params) => {
+  const renderViewReportButton = (params: GridRenderCellParams) => {
     return (
       <Button
         variant="contained"
@@ -84,17 +87,17 @@ const BugReports = () => {
   };
 
   if (loading) {
-    return <LoadingPage />;
+    return <LoadingPage borderless msg="Fetching bug reports..." />;
   }
 
   return (
-    <>
+    <div id="bug-reports-page">
       <h2>Bug Reports</h2>
 
       <DataGrid
         initialState={{
           sorting: {
-            sortModel: [{ field: 'date', sort: 'desc' }]
+            sortModel: [{ field: 'id', sort: 'desc' }]
           }
         }}
         loading={loading}
@@ -104,7 +107,7 @@ const BugReports = () => {
         rows={rows}
         columns={requestColumns}
       />
-    </>
+    </div>
   );
 };
 

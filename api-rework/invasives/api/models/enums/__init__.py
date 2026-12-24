@@ -8,3 +8,4 @@ from .treatment_pass import *
 from .yes_no_unknown import *
 from .yes_no import *
 from .bug_report_status import *
+from .file_status import *

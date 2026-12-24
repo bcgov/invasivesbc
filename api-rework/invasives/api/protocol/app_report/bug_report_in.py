@@ -1,8 +1,14 @@
 from ninja import Schema
-from typing import Optional
+from typing import List, Optional
 from pydantic import Field, ConfigDict
 from api.models.enums import PlatformSource
 from api.protocol.activity.validators.code_validation import BugReportTypeCodeType
+
+
+class BugReportFileInSchema(Schema):
+    name: str
+    relative_path: str
+    mime_type: str
 
 
 class CreateBugReportInSchema(Schema):
@@ -16,3 +22,4 @@ class CreateBugReportInSchema(Schema):
     offline: bool
     online: bool
     issue_type: BugReportTypeCodeType
+    files: List[BugReportFileInSchema] = []

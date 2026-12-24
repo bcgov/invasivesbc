@@ -14,7 +14,7 @@ type PropTypes = {
 const LoadingPage = ({ msg, borderless = false }: PropTypes) => {
   if (borderless) {
     return (
-      <div>
+      <div id="system-status-borderless-loading">
         {msg ? msg : <p>Getting requested data...</p>}
         <Spinner />
       </div>
