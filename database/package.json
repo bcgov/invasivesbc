@@ -21,10 +21,10 @@
   },
   "dependencies": {
     "@turf/turf": "^7.2.0",
-    "axios": "^1.20.0",
-    "csv-parse": "^5.6.0",
+    "axios": "^1.22.0",
+    "csv-parse": "^7.0.2",
     "csv-parser": "^3.2.0",
-    "csvtojson": "^2.0.10",
+    "csvtojson": "^2.0.14",
     "knex": "^3.1.0",
     "meow": "^13.2.0",
     "moment": "^2.31.0",
