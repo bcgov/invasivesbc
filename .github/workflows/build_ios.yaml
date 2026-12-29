@@ -49,7 +49,7 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_27.0.0.app/Contents/Developer
 
       - name: Install sharedAPI dependencies
-        working-directory: ./sharedAPI
+        working-directory: ./node-api-shared
         run: |
           npm ci
 

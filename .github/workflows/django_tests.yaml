@@ -53,7 +53,7 @@ jobs:
           python-version: '3.14'
           cache: 'pip'
       - run: pip install -r requirements.txt --no-deps
-        working-directory: ./api-rework/invasives
+        working-directory: ./django-api
       - env:
           DB_NAME: django
           TEST_DB_NAME: django_test
@@ -61,7 +61,7 @@ jobs:
           DB_PASSWORD: testtest
           DB_HOST: localhost
           DB_PORT: 5432
-        working-directory: ./api-rework/invasives
+        working-directory: ./django-api
         run: python manage.py test --noinput -v 2 --keepdb
 
 

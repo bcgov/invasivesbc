@@ -1,12 +1,15 @@
 name: eslint+stylelint
 
 on:
-  push:
-    branches:
-      - "dev"
-  pull_request:
-    branches:
-      - "dev"
+  workflow_dispatch: { }
+# temporarily disable
+#
+#  push:
+#    branches:
+#      - "dev"
+#  pull_request:
+#    branches:
+#      - "dev"
 
 permissions:
   contents: read

@@ -48,7 +48,7 @@ jobs:
           log-accepted-android-sdk-licenses: false
 
       - name: Install sharedAPI dependencies
-        working-directory: ./sharedAPI
+        working-directory: ./node-api-shared
         run: |
           npm ci
 

@@ -1,16 +1,16 @@
 #!/bin/sh
 set -e
 
-cd api
+cd node-api
 npm run pre-commit
 
-cd ../sharedAPI
+cd ../node-api-shared
 npm run pre-commit
 
 cd ../app
 npm run pre-commit
 
-cd ../api-rework/invasives
+cd ../django-api
 black --check .
 
 cd ../..

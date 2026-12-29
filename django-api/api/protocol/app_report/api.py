@@ -42,7 +42,7 @@ def create_bug_report(request, data: CreateBugReportInSchema):
                 created_by=request.auth,
             )
             create_files_result = create_files(request.auth, data.files, File)
-            if create_files_result.status_code is not 201:
+            if create_files_result.status_code != 201:
                 return create_files_result
     except Exception as e:
         log.error(f"Failed to create bug report with files: {e}")
