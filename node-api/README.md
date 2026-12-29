@@ -180,7 +180,7 @@ npm run lint-fix
 
 # Logging
 
-A centralized logger has been created (see `api/utils/logger.ts`).
+A centralized logger has been created (see ``).
 
 ## Logger configuration
 

@@ -111,7 +111,7 @@ knex seed:run --env local --specific 09_pmp.ts --knexfile knexfile-local.ts
 
 For custom datasets that are too large to store in Github, we use an object store owned by the Ministry. The technology follows the Amazon S3 standard. Thus allowing us to use the AWS SDK to upload and manage large SQL backups.
 
-There are helper functions for uploading and downloading S3 data in [file-utils.ts](../api/src/utils/file-utils.ts). You can see them being utilized in [media.ts](../api/src/paths/media.ts). This works well for software but isn't ideal for managing data and performing custom tasks.
+There are helper functions for uploading and downloading S3 data in [file-utils.ts](../node-api/src/utils/file-utils.ts). You can see them being utilized in [media.ts](../node-api/src/paths/media.ts). This works well for software but isn't ideal for managing data and performing custom tasks.
 
 ## Installing the AWS-SDK
 

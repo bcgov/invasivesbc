@@ -74,7 +74,7 @@
     "redux-persist": "^6.0.0",
     "redux-saga": "^1.6.0",
     "reproject": "^1.2.7",
-    "sharedAPI": "file:../sharedAPI",
+    "sharedAPI": "file:../node-api-shared",
     "temporal-polyfill": "^1.0.8",
     "ts-md5": "^2.0.1",
     "typescript": "^6.0.3",

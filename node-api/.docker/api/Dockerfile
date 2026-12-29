@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:24-alpine
 
 # set variables
 ENV HOME=/opt/app-root
@@ -8,14 +8,14 @@ RUN mkdir -p $HOME
 
 WORKDIR $HOME
 
-ADD ./api api
-ADD ./sharedAPI sharedAPI
+ADD ./node-api node-api
+ADD ./node-api-shared node-api-shared
 
-WORKDIR $HOME/sharedAPI
+WORKDIR $HOME/node-api-shared
 
 RUN [ "npm", "ci"]
 
-WORKDIR $HOME/api
+WORKDIR $HOME/node-api
 
 RUN [ "npm", "ci"]
 

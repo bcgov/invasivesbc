@@ -10,7 +10,7 @@
   },
   "scripts": {
     "pre-commit": "lint-staged",
-    "dev": "nodemon --exec 'tsx'  --inspect src/server --watch ../sharedAPI --watch .",
+    "dev": "nodemon --exec 'tsx'  --inspect src/server --watch ../node-api-shared --watch .",
     "start": "tsx src/server",
     "export-map": "tsx src/map-exporter",
     "worker": "tsx src/celery/worker",
@@ -63,7 +63,7 @@
     "pg-format": "^1.0.4",
     "proj4": "^2.19.10",
     "reproject": "^1.2.7",
-    "sharedAPI": "file:../sharedAPI",
+    "sharedAPI": "file:../node-api-shared",
     "slugify": "^1.6.6",
     "sql-template-strings": "^2.2.2",
     "swagger-ui-express": "5.0.1",
