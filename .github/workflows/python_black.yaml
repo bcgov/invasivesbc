@@ -33,5 +33,5 @@ jobs:
       - uses: psf/black@stable
         with:
           options: '--check --verbose'
-          src: './api-rework/invasives/api'
+          src: './django-api/api'
           version: '~= 26.10.1'
